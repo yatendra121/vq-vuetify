@@ -137,6 +137,33 @@ describe("list & table behaviour", () => {
             action.unmount();
         });
 
+        it("VqDatatableItemAction reloads the table its current id names", async () => {
+            mountTable({ id: "other" });
+            mountTable();
+            await flushPromises();
+
+            vi.mocked(useAsyncAxios).mockResolvedValue({ message: "Done" } as never);
+            const action = mount(VqDatatableItemAction, {
+                props: { id: "t", action: "users/delete", itemId: 7 },
+                ...plugins()
+            });
+            await action.setProps({ id: "other" });
+            await action.find(".v-btn").trigger("click");
+            await flushPromises();
+
+            const reload = vi.spyOn(useFormFilterStore(), "setReloadValue");
+            vi.mocked(useAsyncAxios).mockResolvedValue(page([], 0) as never);
+            vi.mocked(useAsyncAxios).mockResolvedValueOnce({ message: "Done" } as never);
+            Array.from(document.body.querySelectorAll<HTMLElement>(".v-btn"))
+                .find((b) => b.textContent?.trim() === "Confirm")!
+                .click();
+            await flushPromises();
+
+            expect(reload).toHaveBeenCalledWith("other_filter", true);
+            expect(reload).not.toHaveBeenCalledWith("t_filter", true);
+            action.unmount();
+        });
+
         it("cleans up the store entry a list created", async () => {
             const wrapper = mountList();
             await flushPromises();
@@ -452,6 +479,21 @@ describe("list & table behaviour", () => {
 
             expect(urls().length).toBe(before + 1);
             expect(urls().at(-1)).toContain("search=ab");
+        });
+
+        it("drops a pending debounced change when reset() refetches first", async () => {
+            const wrapper = mount(Pair, { props: { debounce: 30 }, ...plugins() });
+            await flushPromises();
+            const before = urls().length;
+
+            await wrapper.find("input").setValue("a");
+            useFormFilterRepository("l_filter").reset();
+            await flushPromises();
+            await new Promise((r) => setTimeout(r, 60));
+            await flushPromises();
+
+            expect(urls().length).toBe(before + 1);
+            expect(urls().at(-1)).toContain("search=a");
         });
     });
 });

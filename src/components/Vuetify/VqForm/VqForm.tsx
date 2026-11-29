@@ -87,11 +87,11 @@ interface SubmitProps {
 const submitEmits = {
     /** The request succeeded (and no `successResponseHandler` is set). */
     submittedSuccess: (_response: ApiResponse) => true,
-    /** The server rejected the values (400, 401 or 422); field errors are already shown. */
+    /** The server rejected the values (400 or 422) with an error body; field errors are already shown. */
     submittedError: (_response: ApiResponse) => true,
     /** Client-side validation failed, so nothing was sent. Gets vee-validate's invalid-submission context. */
     submittedClientError: null,
-    /** The request failed without a usable error response (5xx, network error). Gets the AxiosError. */
+    /** The request failed without a usable error response (5xx, network error, a 400/422 with no body). Gets the AxiosError. A 401 goes to `setHandleUnauthenticated` instead. */
     submittedRequestError: null,
     /** @deprecated Use `submittedSuccess` (`@submitted-success`); this name is still emitted. */
     submitedSuccess: (_response: ApiResponse) => true,
@@ -155,7 +155,16 @@ const createSubmitHandler = (
             if (errors) actions.setErrors(errors);
             emit("submittedError", apiResponse);
             emit("submitedError", apiResponse);
+            return;
         }
+
+        // A 401 has been passed to the app's unauthenticated handler (`setHandleUnauthenticated`).
+        if (response.response?.status === 401) return;
+
+        // A 400/422 without a body: nothing to show on the fields, but the submit
+        // still failed, and without an event the form would just do nothing.
+        emit("submittedRequestError", response);
+        emit("submitedRequestError", response);
     };
 
     const onSubmit: SubmissionHandler<GenericFormValues> = (values, actions) => {

@@ -104,5 +104,19 @@ describe("VSnackbarQueue + MessageQueue", () => {
 
             expect(store.items).toHaveLength(0);
         });
+
+        it("removes a message by id, and ignores an id that is already gone", () => {
+            const store = useMessageStore();
+            store.addMessage({ message: "a", color: "success" });
+            store.addMessage({ message: "b", color: "success" });
+            const [first, second] = store.items;
+
+            store.removeMessage(second.id);
+            store.removeMessage(second.id);
+            expect(store.items.map((item) => item.id)).toEqual([first.id]);
+
+            store.removeMessage();
+            expect(store.items).toHaveLength(0);
+        });
     });
 });

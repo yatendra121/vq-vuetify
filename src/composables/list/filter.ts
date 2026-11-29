@@ -32,11 +32,16 @@ export const useListFilter = (filterId: string, options: UseListFilterOptions) =
 
     const values = computed(() => store.forms[filterId]?.values);
 
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const clearTimer = () => clearTimeout(timer);
+
     watch(
         () => store.forms[filterId]?.reloadRequired,
         (required) => {
             if (!required) return;
             store.setReloadValue(filterId, false);
+            // The reload fetches the current filter values, so a pending change is covered.
+            clearTimer();
             options.onReload();
         }
     );
@@ -46,12 +51,10 @@ export const useListFilter = (filterId: string, options: UseListFilterOptions) =
         (required) => {
             if (!required) return;
             store.setResetValue(filterId, false);
+            clearTimer();
             options.onReset();
         }
     );
-
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const clearTimer = () => clearTimeout(timer);
 
     watch(
         values,

@@ -72,6 +72,38 @@ describe("VqForm behaviour", () => {
         errorSpy.mockRestore();
     });
 
+    it("emits submittedRequestError for a 422 without an error body", async () => {
+        const failure = Object.assign(new Error("422"), { response: { status: 422 } });
+        vi.mocked(useAsyncAxios).mockRejectedValue(failure as never);
+        vi.mocked(useErrorResponse).mockReturnValue({
+            getErrorResponse: vi.fn().mockResolvedValue({ eResponse: { value: undefined } })
+        } as never);
+
+        const wrapper = mountForm();
+        await wrapper.find("form").trigger("submit");
+        await flushPromises();
+
+        expect(wrapper.emitted("submittedRequestError")?.[0]).toEqual([failure]);
+        expect(wrapper.emitted("submitedRequestError")?.[0]).toEqual([failure]);
+        expect(wrapper.emitted("submittedError")).toBeUndefined();
+    });
+
+    it("leaves a 401 to the unauthenticated handler without an event", async () => {
+        const failure = Object.assign(new Error("401"), { response: { status: 401 } });
+        vi.mocked(useAsyncAxios).mockRejectedValue(failure as never);
+        vi.mocked(useErrorResponse).mockReturnValue({
+            getErrorResponse: vi.fn().mockResolvedValue({ eResponse: { value: undefined } })
+        } as never);
+
+        const wrapper = mountForm();
+        await wrapper.find("form").trigger("submit");
+        await flushPromises();
+
+        expect(wrapper.emitted("submittedRequestError")).toBeUndefined();
+        expect(wrapper.emitted("submittedError")).toBeUndefined();
+        expect(useFormStore().forms["f"].busy).toBe(false);
+    });
+
     it("emits success and server errors under both spellings", async () => {
         vi.mocked(useAsyncAxios).mockResolvedValueOnce({ data: { message: "ok" } } as never);
         const wrapper = mountForm();

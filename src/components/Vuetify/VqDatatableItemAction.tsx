@@ -68,7 +68,6 @@ const VqDatatableItemActionImpl = defineComponent({
         }
     },
     setup(props, { attrs }) {
-        const { reload } = useFormFilterRepository(`${props.id}_filter`);
         const useMessage = useMessageInstance();
         const locale = useVqLocale();
 
@@ -97,7 +96,8 @@ const VqDatatableItemActionImpl = defineComponent({
                     const message = apiRes.getMessage();
                     if (message) useMessage.success(message);
                     dialog.value = false;
-                    reload();
+                    // Resolved now, so a changed `id` reloads the table it names today.
+                    useFormFilterRepository(`${props.id}_filter`).reload();
                 })
                 .catch((err) => {
                     if (err?.name !== "CanceledError") useMessage.error(locale.submitErrorMessage);

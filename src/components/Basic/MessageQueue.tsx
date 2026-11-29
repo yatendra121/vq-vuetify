@@ -15,7 +15,7 @@ export const VqMessageQueue = defineComponent({
             <VSnackbarQueue
                 timeout={2500}
                 items={messageStore.items}
-                onRemove={() => messageStore.removeMessage()}
+                onRemove={(id: number) => messageStore.removeMessage(id)}
             />
         );
     }

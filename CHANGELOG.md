@@ -1,3 +1,12 @@
+## Unreleased
+
+Fixes
+
+- `VqForm` and `useVqForm` emit `submitted-request-error` when a 400 or 422 response has no error body; before, the submit failed with no event. A 401 still goes only to the handler set with `setHandleUnauthenticated`
+- `VqDatatableItemAction` reloads the table named by its current `id`, not the `id` it was mounted with
+- A table or list no longer sends an extra request when `reload()` or `reset()` runs while a debounced filter change is pending
+- `VqMessageQueue` removes the message that was dismissed or timed out, by its `id`, instead of always the first one
+
 ## 0.9.0 (2026-11-09)
 
 Upgrade notes

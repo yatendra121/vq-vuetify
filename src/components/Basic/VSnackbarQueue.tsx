@@ -23,7 +23,10 @@ export const VSnackbarQueue = defineComponent({
             default: false
         }
     },
-    emits: ["remove"],
+    emits: {
+        /** The message with this `id` was dismissed or timed out. */
+        remove: (_id: number) => true
+    },
     setup(props, { emit }) {
         const locale = useVqLocale();
 
@@ -33,7 +36,7 @@ export const VSnackbarQueue = defineComponent({
                     <VSnackbar
                         key={item.id}
                         modelValue={i === 0}
-                        onUpdate:modelValue={() => emit("remove", item.id)}
+                        onUpdate:modelValue={(open: boolean) => !open && emit("remove", item.id)}
                         timeout={props.timeout}
                         color={item.color}
                         absolute={props.absolute}

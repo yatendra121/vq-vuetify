@@ -31,8 +31,10 @@ export const useMessageStore = defineStore("message_lib", {
         addMessage(item: MessageItemWithoutId) {
             this.items.push({ id: this.id++, ...item });
         },
-        removeMessage() {
-            this.items.splice(0, 1);
+        /** Removes the message with `id`; without one, the first (shown) message. */
+        removeMessage(id?: number) {
+            const index = id === undefined ? 0 : this.items.findIndex((item) => item.id === id);
+            if (index >= 0) this.items.splice(index, 1);
         }
     }
 });

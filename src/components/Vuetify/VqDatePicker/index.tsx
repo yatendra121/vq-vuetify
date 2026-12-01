@@ -6,12 +6,14 @@ import { openPickerOnKeydown, splitPickerAttrs, useVqField } from "../../../comp
 type DateValue = string | Date;
 type Value = DateValue | DateValue[] | undefined;
 
-const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+// `2024-01-15`, or a date serialized at UTC midnight such as Laravel's
+// `2024-01-15T00:00:00.000000Z`.
+const CALENDAR_DAY = /^(\d{4})-(\d{2})-(\d{2})(?:T00:00(?::00(?:\.0+)?)?(?:Z|[+-]00:?00))?$/;
 
-// `new Date("2024-01-15")` is UTC midnight, which is the previous day anywhere
-// west of Greenwich. A date-only value has to stay on its calendar day.
+// Both forms are UTC midnight to `new Date()`, which is the previous day anywhere
+// west of Greenwich. A calendar day has to stay on that day.
 const parseDate = (value: DateValue): Date | undefined => {
-    const dateOnly = typeof value === "string" ? DATE_ONLY.exec(value) : null;
+    const dateOnly = typeof value === "string" ? CALENDAR_DAY.exec(value) : null;
     const date = dateOnly
         ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
         : new Date(value);
@@ -52,12 +54,13 @@ const VqDatePickerImpl = defineComponent({
             default: false
         },
         /**
-         * Store `YYYY-MM-DD` strings instead of Date objects. A Date is local midnight,
-         * so JSON turns it into the previous day anywhere east of Greenwich.
+         * Store `YYYY-MM-DD` strings, the same in every time zone. Set it to `false` to store
+         * Date objects at local midnight instead, which JSON turns into the previous day
+         * anywhere east of Greenwich.
          */
         dateOnly: {
             type: Boolean,
-            default: false
+            default: true
         },
         /** Props for the text field; other attrs go to the VDatePicker. */
         fieldProps: {
@@ -136,4 +139,5 @@ const VqDatePickerImpl = defineComponent({
  * Other attrs, events and slots go to the VDatePicker; `fieldProps` goes to the text field.
  */
 export const VqDatePicker = VqDatePickerImpl as typeof VqDatePickerImpl & typeof VDatePicker;
-export type VqDatePicker = typeof VDatePicker & typeof VqDatePickerImpl;
+/** The instance a template ref to `VqDatePicker` holds. */
+export type VqDatePicker = ComponentInstance<typeof VqDatePickerImpl>;

@@ -1,6 +1,7 @@
 import { defineComponent, toRef } from "vue";
 import { useVqField } from "../../../composables/field";
 import { VTextarea } from "vuetify/components";
+import type { ComponentInstance } from "../../../types/component";
 
 const VqTextareaImpl = defineComponent({
     name: "VqTextarea",
@@ -35,4 +36,5 @@ const VqTextareaImpl = defineComponent({
  * validation error. Takes every VTextarea prop, event and slot.
  */
 export const VqTextarea = VqTextareaImpl as typeof VqTextareaImpl & typeof VTextarea;
-export type VqTextarea = typeof VTextarea & typeof VqTextareaImpl;
+/** The instance a template ref to `VqTextarea` holds. */
+export type VqTextarea = ComponentInstance<typeof VqTextareaImpl>;

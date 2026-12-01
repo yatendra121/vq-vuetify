@@ -83,4 +83,5 @@ const VqTimePickerImpl = defineComponent({
  * Other attrs, events and slots go to the VTimePicker; `fieldProps` goes to the text field.
  */
 export const VqTimePicker = VqTimePickerImpl as typeof VqTimePickerImpl & typeof VTimePicker;
-export type VqTimePicker = typeof VTimePicker & typeof VqTimePickerImpl;
+/** The instance a template ref to `VqTimePicker` holds. */
+export type VqTimePicker = ComponentInstance<typeof VqTimePickerImpl>;

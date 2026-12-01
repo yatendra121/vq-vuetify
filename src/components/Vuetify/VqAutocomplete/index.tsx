@@ -2,6 +2,7 @@ import { computed, defineComponent, onBeforeUnmount, onMounted, ref, toRef, watc
 import { useAsyncAxios } from "@qnx/composables/axios";
 import { VAutocomplete } from "vuetify/components";
 import { useVqField } from "../../../composables/field";
+import type { ComponentInstance } from "../../../types/component";
 
 const VqAutocompleteImpl = defineComponent({
     name: "VqAutoComplete",
@@ -88,4 +89,5 @@ const VqAutocompleteImpl = defineComponent({
  * validation error. Takes every VAutocomplete prop, event and slot.
  */
 export const VqAutocomplete = VqAutocompleteImpl as typeof VqAutocompleteImpl & typeof VAutocomplete;
-export type VqAutocomplete = typeof VAutocomplete & typeof VqAutocompleteImpl;
+/** The instance a template ref to `VqAutocomplete` holds. */
+export type VqAutocomplete = ComponentInstance<typeof VqAutocompleteImpl>;

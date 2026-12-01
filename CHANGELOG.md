@@ -1,10 +1,22 @@
 ## Unreleased
 
+Upgrade notes
+
+Each component's same-name type (`VqDataTable`, `VqForm`, `VqSubmitBtn`, ...) is now the instance a template ref holds, as `VqTextField` already was and as `VTextField` is in Vuetify, so `ref<VqDataTable>()` types the ref. Before, most were constructor types, some of them wrong: `VqForm` was typed as vee-validate's `Form`, which it doesn't render. Nothing changes at runtime. Code that used one of these types as the component itself needs `typeof`:
+
+```ts
+const table = ref<VqDataTable>(); // a template ref
+const Table: typeof VqDataTable = VqDataTable; // the component
+```
+
+`VqDatePicker` now stores the picked date as a `YYYY-MM-DD` string by default (`date-only` defaults to `true`). The `Date` it stored before reached the server as the previous day anywhere east of Greenwich, since JSON writes it in UTC. Code or schemas that expect a `Date` (for example `z.date()`) can set `:date-only="false"` to keep the old value.
+
 Fixes
 
 - `VqForm` and `useVqForm` emit `submitted-request-error` when a 400 or 422 response has no error body; before, the submit failed with no event. A 401 still goes only to the handler set with `setHandleUnauthenticated`
 - `VqDatatableItemAction` reloads the table named by its current `id`, not the `id` it was mounted with
 - A table or list no longer sends an extra request when `reload()` or `reset()` runs while a debounced filter change is pending
+- `VqDatePicker` shows a date sent at UTC midnight (Laravel's `2024-01-15T00:00:00.000000Z`) on that day, instead of the day before west of Greenwich
 - `VqMessageQueue` removes the message that was dismissed or timed out, by its `id`, instead of always the first one
 
 ## 0.9.0 (2026-11-09)

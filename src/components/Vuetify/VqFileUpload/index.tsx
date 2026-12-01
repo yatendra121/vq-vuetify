@@ -1,6 +1,7 @@
 import { defineComponent, toRef } from "vue";
 import { useVqField } from "../../../composables/field";
 import { VFileUpload } from "vuetify/components";
+import type { ComponentInstance } from "../../../types/component";
 
 const VqFileUploadImpl = defineComponent({
     name: "VqFileUpload",
@@ -33,4 +34,5 @@ const VqFileUploadImpl = defineComponent({
  * validation error. Takes every VFileUpload prop, event and slot.
  */
 export const VqFileUpload = VqFileUploadImpl as typeof VqFileUploadImpl & typeof VFileUpload;
-export type VqFileUpload = typeof VFileUpload & typeof VqFileUploadImpl;
+/** The instance a template ref to `VqFileUpload` holds. */
+export type VqFileUpload = ComponentInstance<typeof VqFileUploadImpl>;

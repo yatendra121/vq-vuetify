@@ -2,6 +2,7 @@ import { computed, defineComponent, inject, watch } from "vue";
 import { FormContextKey } from "vee-validate";
 import { VFileInput } from "vuetify/components";
 import { useVqField } from "../../../composables/field";
+import type { ComponentInstance } from "../../../types/component";
 
 const VqFileInputImpl = defineComponent({
     name: "VqFileInput",
@@ -69,4 +70,5 @@ const VqFileInputImpl = defineComponent({
  * The value is stored at `name[file]` unless `raw-name` is set.
  */
 export const VqFileInput = VqFileInputImpl as typeof VqFileInputImpl & typeof VFileInput;
-export type VqFileInput = typeof VFileInput & typeof VqFileInputImpl;
+/** The instance a template ref to `VqFileInput` holds. */
+export type VqFileInput = ComponentInstance<typeof VqFileInputImpl>;

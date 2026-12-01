@@ -77,6 +77,24 @@ describe("field wrappers behaviour", () => {
             expect(wrapper.find("input").element.value).toBe("2024-01-15");
         });
 
+        it.each([
+            "2024-01-15T00:00:00.000000Z",
+            "2024-01-15T00:00:00Z",
+            "2024-01-15T00:00:00+00:00"
+        ])("shows %s (a date at UTC midnight) on its own day west of Greenwich", (value) => {
+            process.env.TZ = "America/New_York";
+            const wrapper = inForm(() => <VqDatePicker name="d" />, { initialValues: { d: value } });
+            expect(wrapper.find("input").element.value).toBe("2024-01-15");
+        });
+
+        it("keeps the local time of a timestamp that isn't at UTC midnight", () => {
+            process.env.TZ = "America/New_York";
+            const wrapper = inForm(() => <VqDatePicker name="d" />, {
+                initialValues: { d: "2024-01-15T03:00:00Z" }
+            });
+            expect(wrapper.find("input").element.value).toBe("2024-01-14");
+        });
+
         it("shows nothing for an unparseable value", () => {
             const wrapper = inForm(() => <VqDatePicker name="d" />, {
                 initialValues: { d: "not a date" }
@@ -115,21 +133,21 @@ describe("field wrappers behaviour", () => {
                 return vi.mocked(useAsyncAxios).mock.calls[0][1].data as { d: unknown };
             };
 
-            it("stays a Date by default, as existing consumers expect", async () => {
-                const picked = new Date(2024, 0, 15);
-                const { d } = await pick({}, picked);
-                expect(d).toEqual(picked);
-                // Why dateOnly exists: local midnight serializes to the previous day.
-                expect(JSON.stringify(d)).toBe('"2024-01-14T18:30:00.000Z"');
-            });
-
-            it("is a calendar-day string with dateOnly, even east of Greenwich", async () => {
-                const { d } = await pick({ dateOnly: true }, new Date(2024, 0, 15));
+            it("is the picked calendar day by default, even east of Greenwich", async () => {
+                const { d } = await pick({}, new Date(2024, 0, 15));
                 expect(d).toBe("2024-01-15");
             });
 
-            it("maps every date in multiple mode with dateOnly", async () => {
-                const { d } = await pick({ dateOnly: true, multiple: true }, [
+            it("stays a Date with :date-only=false", async () => {
+                const picked = new Date(2024, 0, 15);
+                const { d } = await pick({ dateOnly: false }, picked);
+                expect(d).toEqual(picked);
+                // Why it isn't the default: local midnight serializes to the previous day.
+                expect(JSON.stringify(d)).toBe('"2024-01-14T18:30:00.000Z"');
+            });
+
+            it("maps every date in multiple mode", async () => {
+                const { d } = await pick({ multiple: true }, [
                     new Date(2024, 0, 15),
                     new Date(2024, 0, 16)
                 ]);

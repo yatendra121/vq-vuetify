@@ -233,7 +233,8 @@ export type VqListComponent<TItem = any> = typeof VqListImpl &
  * For typed items in slots, use `useVqList<Item>()`.
  */
 export const VqList = VqListImpl as VqListComponent;
-export type VqList = typeof VList & typeof VqListImpl;
+/** The instance a template ref to `VqList` holds. */
+export type VqList = ComponentInstance<typeof VqListImpl>;
 
 /**
  * Creating composable function types to create strong typed component

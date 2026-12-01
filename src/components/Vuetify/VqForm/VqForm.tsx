@@ -19,15 +19,11 @@ import { ApiResponse, objectToFormData } from "@qnx/composables";
 import { useFormStore } from "../../../store/reactivity/form";
 
 //types
-import type {
-    FormContext,
-    FormOptions,
-    SubmissionContext,
-    Form as VFormType
-} from "vee-validate";
+import type { FormContext, FormOptions, SubmissionContext } from "vee-validate";
 import type { AxiosError, Method } from "axios";
 import type { ApiResponseValue } from "@qnx/composables";
 import type { InitialValues } from "../../../types";
+import type { ComponentInstance } from "../../../types/component";
 
 // axios's methods are suggested, but any string is accepted, as axios itself does.
 type SubmitMethod = Method | (string & {});
@@ -415,4 +411,5 @@ const transformObjValues = (item: any, schema: { [key: string]: string } | undef
     return { ...item, ...mapped };
 };
 
-export type VqForm = typeof VFormType & typeof VqForm;
+/** The instance a template ref to `VqForm` holds. */
+export type VqForm = ComponentInstance<typeof VqForm>;

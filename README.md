@@ -336,7 +336,7 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 
 `VqDatePicker`, `VqTimePicker`, and `VqColorPicker` render a read-only text field that opens the picker. `id` and `placeholder` go to the text field, and other attributes go to the picker; use `field-props` for anything else on the text field, e.g. `:field-props="{ variant: 'outlined' }"`. Set `type` to open the picker in a dialog instead of a menu. Space or ArrowDown opens the picker from the keyboard; Enter still submits the form.
 
-> **`VqDatePicker` values.** Picking a date stores a `Date` at local midnight, which JSON serializes to the previous day anywhere east of Greenwich. Add `date-only` to store a `YYYY-MM-DD` string instead.
+> **`VqDatePicker` values.** Picking a date stores a `YYYY-MM-DD` string, the same day in every time zone. Initial values can be `YYYY-MM-DD`, a date at UTC midnight such as Laravel's `2024-01-15T00:00:00.000000Z`, or a `Date`. Set `:date-only="false"` to store a `Date` at local midnight instead, which JSON serializes to the previous day anywhere east of Greenwich.
 
 > **`VqFileInput` validation.** By default the value is stored under the literal key `name[file]`, so a schema must use that exact key: `object({ 'avatar[file]': mixed().required() })`. A schema on `avatar` or `avatar.file` never sees the value, so the form can't submit. For a schema on `avatar`, add `raw-name`, which stores the value at `avatar` and changes the submitted key from `avatar[file]` to `avatar`.
 

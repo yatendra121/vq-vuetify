@@ -1,6 +1,7 @@
 import { defineComponent, toRef } from "vue";
 import { useVqField } from "../../../composables/field";
 import { VCheckbox } from "vuetify/components";
+import type { ComponentInstance } from "../../../types/component";
 
 const VqCheckboxImpl = defineComponent({
     name: "VqCheckbox",
@@ -35,4 +36,5 @@ const VqCheckboxImpl = defineComponent({
  * validation error. Takes every VCheckbox prop, event and slot.
  */
 export const VqCheckbox = VqCheckboxImpl as typeof VqCheckboxImpl & typeof VCheckbox;
-export type VqCheckbox = typeof VCheckbox & typeof VqCheckboxImpl;
+/** The instance a template ref to `VqCheckbox` holds. */
+export type VqCheckbox = ComponentInstance<typeof VqCheckboxImpl>;

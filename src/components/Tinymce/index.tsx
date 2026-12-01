@@ -4,6 +4,7 @@ import plugins from "./plugins";
 import toolbar from "./toolbar";
 import { config } from "./config";
 import { useVqField } from "../../composables/field";
+import type { ComponentInstance } from "../../types/component";
 
 /**
  * TinyMCE options for `VqTextEditor`'s `init`. The common ones are typed; any other
@@ -124,4 +125,5 @@ export const VqTextEditor = defineComponent({
     }
 });
 
-export type VqTextEditor = typeof TinyEditor & typeof VqTextEditor;
+/** The instance a template ref to `VqTextEditor` holds. */
+export type VqTextEditor = ComponentInstance<typeof VqTextEditor>;

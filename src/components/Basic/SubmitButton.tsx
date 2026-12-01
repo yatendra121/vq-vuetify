@@ -2,6 +2,7 @@ import { Ref, computed, defineComponent, inject, PropType } from "vue";
 import { useFormStore } from "../../store/reactivity/form";
 import { useVqLocale } from "../../config/locale";
 import { VBtn } from "vuetify/components";
+import type { ComponentInstance } from "../../types/component";
 
 const VqSubmitBtnImpl = defineComponent({
     name: "VqSubmitButton",
@@ -55,4 +56,5 @@ const VqSubmitBtnImpl = defineComponent({
  * Takes every VBtn prop, event and slot.
  */
 export const VqSubmitBtn = VqSubmitBtnImpl as typeof VqSubmitBtnImpl & typeof VBtn;
-export type VqSubmitBtn = typeof VBtn & typeof VqSubmitBtnImpl;
+/** The instance a template ref to `VqSubmitBtn` holds. */
+export type VqSubmitBtn = ComponentInstance<typeof VqSubmitBtnImpl>;

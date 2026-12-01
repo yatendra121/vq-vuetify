@@ -1,5 +1,15 @@
 ## Unreleased
 
+Upgrade notes
+
+Each component's same-name type (`VqDataTable`, `VqForm`, `VqSubmitBtn`, ...) is now the instance a template ref holds, as `VqTextField` already was and as `VTextField` is in Vuetify, so `ref<VqDataTable>()` types the ref. Before, most were constructor types, some of them wrong: `VqForm` was typed as vee-validate's `Form`, which it doesn't render. Nothing changes at runtime. Code that used one of these types as the component itself needs `typeof`:
+
+```ts
+const table = ref<VqDataTable>(); // a template ref
+const Table: typeof VqDataTable = VqDataTable; // the component
+```
+
+
 Fixes
 
 - `VqForm` and `useVqForm` emit `submitted-request-error` when a 400 or 422 response has no error body; before, the submit failed with no event. A 401 still goes only to the handler set with `setHandleUnauthenticated`

@@ -1,6 +1,7 @@
 import { defineComponent } from "vue";
 import { VSnackbarQueue } from "./VSnackbarQueue";
 import { useMessageStore } from "../../store/reactivity/message";
+import type { ComponentInstance } from "../../types/component";
 
 /**
  * Renders the messages pushed through `useMessageInstance()`. Mount it once,
@@ -21,4 +22,5 @@ export const VqMessageQueue = defineComponent({
     }
 });
 
-export type VqMessageQueue = typeof VqMessageQueue;
+/** The instance a template ref to `VqMessageQueue` holds. */
+export type VqMessageQueue = ComponentInstance<typeof VqMessageQueue>;

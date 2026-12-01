@@ -136,4 +136,5 @@ const VqDatePickerImpl = defineComponent({
  * Other attrs, events and slots go to the VDatePicker; `fieldProps` goes to the text field.
  */
 export const VqDatePicker = VqDatePickerImpl as typeof VqDatePickerImpl & typeof VDatePicker;
-export type VqDatePicker = typeof VDatePicker & typeof VqDatePickerImpl;
+/** The instance a template ref to `VqDatePicker` holds. */
+export type VqDatePicker = ComponentInstance<typeof VqDatePickerImpl>;

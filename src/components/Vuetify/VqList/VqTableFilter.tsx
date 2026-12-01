@@ -49,4 +49,5 @@ export const VqTableFilter = VqTableFilterImpl as typeof VqTableFilterImpl &
             ComponentInstance<typeof VqTableFilterImpl>["$props"],
         { default?: () => VNode[] }
     >;
-export type VqTableFilter = typeof VFormType & typeof VqTableFilterImpl;
+/** The instance a template ref to `VqTableFilter` holds. */
+export type VqTableFilter = ComponentInstance<typeof VqTableFilterImpl>;

@@ -88,4 +88,5 @@ const VqColorPickerImpl = defineComponent({
  * Other attrs, events and slots go to the VColorPicker; `fieldProps` goes to the text field.
  */
 export const VqColorPicker = VqColorPickerImpl as typeof VqColorPickerImpl & typeof VColorPicker;
-export type VqColorPicker = typeof VColorPicker & typeof VqColorPickerImpl;
+/** The instance a template ref to `VqColorPicker` holds. */
+export type VqColorPicker = ComponentInstance<typeof VqColorPickerImpl>;

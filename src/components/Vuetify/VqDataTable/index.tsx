@@ -245,7 +245,8 @@ export type VqDataTableComponent<TItem = any> = typeof VqDataTableImpl &
  * For typed rows in slots, use `useVqDataTable<Row>()`.
  */
 export const VqDataTable = VqDataTableImpl as VqDataTableComponent;
-export type VqDataTable = typeof VDataTableServer & typeof VqDataTableImpl;
+/** The instance a template ref to `VqDataTable` holds. */
+export type VqDataTable = ComponentInstance<typeof VqDataTableImpl>;
 
 /**
  * Creating composable function types to create strong typed component
@@ -319,4 +320,5 @@ export const VqSerialNo = defineComponent({
 });
 
  
-export type VqSerialNo = typeof VqSerialNo;
+/** The instance a template ref to `VqSerialNo` holds. */
+export type VqSerialNo = ComponentInstance<typeof VqSerialNo>;

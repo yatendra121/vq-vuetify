@@ -166,4 +166,5 @@ export const VqDatatableItemAction = VqDatatableItemActionImpl as typeof VqDatat
         // eslint-disable-next-line @typescript-eslint/no-empty-object-type
         {}
     >;
-export type VqDatatableItemAction = typeof VqDatatableItemActionImpl;
+/** The instance a template ref to `VqDatatableItemAction` holds. */
+export type VqDatatableItemAction = ComponentInstance<typeof VqDatatableItemActionImpl>;

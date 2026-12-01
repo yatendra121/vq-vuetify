@@ -13,7 +13,7 @@ importers:
         version: 0.8.10
       '@qnx/composables':
         specifier: ^0.8.1
-        version: 0.8.1(axios@1.21.0)(vue@3.5.44(typescript@6.0.3))
+        version: 0.8.1(axios@1.21.0(debug@4.4.3))(vue@3.5.44(typescript@6.0.3))
       '@rollup/plugin-alias':
         specifier: ^6.0.1
         version: 6.0.1(rollup@4.67.4)
@@ -40,7 +40,7 @@ importers:
         version: 2.5.1(@vue/compiler-dom@3.5.44)(@vue/server-renderer@3.5.44)(vue@3.5.44(typescript@6.0.3))
       axios:
         specifier: ^1.21.0
-        version: 1.21.0
+        version: 1.21.0(debug@4.4.3)
       eslint:
         specifier: ^10.14.0
         version: 10.14.0
@@ -1181,8 +1181,8 @@ packages:
     resolution: {integrity: sha512-vePst2VLTSqPglW7Q98VwFpGiGpOHTyXIo81MO5VyLecA5zMbZw/P/V1vmwD1jksa2iJpn/YkDrJ3XhTfzUyhQ==}
     engines: {node: '>=18'}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   css-tree@3.2.1:
@@ -2754,9 +2754,9 @@ snapshots:
 
   '@qnx/client@0.8.10': {}
 
-  '@qnx/composables@0.8.1(axios@1.21.0)(vue@3.5.44(typescript@6.0.3))':
+  '@qnx/composables@0.8.1(axios@1.21.0(debug@4.4.3))(vue@3.5.44(typescript@6.0.3))':
     optionalDependencies:
-      axios: 1.21.0
+      axios: 1.21.0(debug@4.4.3)
       vue: 3.5.44(typescript@6.0.3)
 
   '@rolldown/binding-android-arm-eabi@1.2.16':
@@ -3282,9 +3282,9 @@ snapshots:
 
   asynckit@0.4.0: {}
 
-  axios@1.21.0:
+  axios@1.21.0(debug@4.4.3):
     dependencies:
-      follow-redirects: 1.16.2
+      follow-redirects: 1.16.2(debug@4.4.3)
       form-data: 4.0.6
       https-proxy-agent: 5.0.1
       proxy-from-env: 2.1.0
@@ -3362,7 +3362,7 @@ snapshots:
 
   copy-anything@4.1.5: {}
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -3486,7 +3486,7 @@ snapshots:
       '@humanwhocodes/retry': 0.4.3
       '@types/estree': 1.0.10
       ajv: 6.15.0
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       debug: 4.4.3
       escape-string-regexp: 4.0.0
       eslint-scope: 9.1.2
@@ -3581,7 +3581,9 @@ snapshots:
 
   flatted@3.4.4: {}
 
-  follow-redirects@1.16.2: {}
+  follow-redirects@1.16.2(debug@4.4.3):
+    optionalDependencies:
+      debug: 4.4.3
 
   form-data@4.0.6:
     dependencies:

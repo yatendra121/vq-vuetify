@@ -1,4 +1,4 @@
-## 0.9.1 (2026-12-01)
+## 0.10.0 (2026-12-01)
 
 Upgrade notes
 
@@ -13,10 +13,15 @@ const Table: typeof VqDataTable = VqDataTable; // the component
 
 Fixes
 
+- `VqDatePicker` shows a date sent at UTC midnight (Laravel's `2024-01-15T00:00:00.000000Z`) on that day, instead of the day before west of Greenwich
+
+## 0.9.1 (2026-12-01)
+
+Fixes
+
 - `VqForm` and `useVqForm` emit `submitted-request-error` when a 400 or 422 response has no error body; before, the submit failed with no event. A 401 still goes only to the handler set with `setHandleUnauthenticated`
 - `VqDatatableItemAction` reloads the table named by its current `id`, not the `id` it was mounted with
 - A table or list no longer sends an extra request when `reload()` or `reset()` runs while a debounced filter change is pending
-- `VqDatePicker` shows a date sent at UTC midnight (Laravel's `2024-01-15T00:00:00.000000Z`) on that day, instead of the day before west of Greenwich
 - `VqMessageQueue` removes the message that was dismissed or timed out, by its `id`, instead of always the first one
 
 ## 0.9.0 (2026-11-09)

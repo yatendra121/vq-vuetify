@@ -101,7 +101,7 @@ const VqDataTableImpl = defineComponent({
         /** A request failed. Superseded (aborted) requests don't emit. */
         error: (_error: unknown) => true
     },
-    setup(props, { attrs, slots, emit }) {
+    setup(props, { attrs, slots, emit, expose }) {
         const autoId = useAutoId("vq-table");
         const listId = computed(() => props.id ?? autoId);
         const filterId = computed(() => `${listId.value}_filter`);
@@ -150,7 +150,7 @@ const VqDataTableImpl = defineComponent({
 
         const { values: formFilterData } = useListFilter(filterId.value, {
             onChange: reloadFromFirstPage,
-            onReload: () => loadItems(defaultOptions),
+            onReload: () => reload(),
             onReset: reloadFromFirstPage,
             debounce: () => props.filterDebounce
         });
@@ -170,6 +170,10 @@ const VqDataTableImpl = defineComponent({
             items.value = page.items;
             totalItems.value = page.total;
         };
+
+        /** Fetches the current page again. */
+        const reload = () => loadItems(defaultOptions);
+        expose({ reload });
 
         // Rows on earlier pages; itemsPerPage is -1 when one page shows every row.
         const serialOffset = computed(() =>
@@ -223,8 +227,8 @@ export type VqDataTableComponent<TItem = any> = typeof VqDataTableImpl &
  * For typed rows in slots, use `useVqDataTable<Row>()`.
  */
 export const VqDataTable = VqDataTableImpl as VqDataTableComponent;
-/** The instance a template ref to `VqDataTable` holds. */
-export type VqDataTable = ComponentInstance<typeof VqDataTableImpl>;
+/** The instance a template ref to `VqDataTable` holds, with `reload()` to fetch the current page again. */
+export type VqDataTable = ComponentInstance<typeof VqDataTableImpl> & { reload: () => Promise<void> };
 
 /**
  * Returns `VqDataTable` typed for rows of `TItem`, so slot props such as `item` in

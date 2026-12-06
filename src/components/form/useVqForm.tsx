@@ -1,22 +1,29 @@
-import { defineComponent, isReactive, isRef, toValue, watch } from "vue";
+import { defineComponent, isReactive, isRef, toValue, watch, type SlotsType } from "vue";
 import { useForm, type GenericObject } from "vee-validate";
-import { submitEmits, submitProps, useFormSubmit } from "../../composables/useFormSubmit";
+import {
+    submitEmits,
+    submitProps,
+    useFormSubmit,
+    type VqFormSlotProps
+} from "../../composables/useFormSubmit";
 import { applyValuesSchema } from "../../utils/values";
 import { useAutoId } from "../../composables/context";
 import type { FormContext, FormOptions } from "vee-validate";
 
 /** The form component `useVqForm` returns, bound to the form it created. */
-const defineFormWrapper = (formId: string, handleSubmit: FormContext<any>["handleSubmit"]) =>
+const defineFormWrapper = (formId: string, form: FormContext<any>) =>
     defineComponent({
         inheritAttrs: false,
         props: submitProps,
         emits: submitEmits,
-        setup(props, { attrs, emit, slots }) {
-            const onSubmit = useFormSubmit(() => formId, props, emit, handleSubmit);
+        slots: Object as SlotsType<{ default?: (props: VqFormSlotProps) => any }>,
+        setup(props, { attrs, emit, slots, expose }) {
+            const { submit, slotProps, exposed } = useFormSubmit(() => formId, props, emit, form);
+            expose(exposed);
 
             return () => (
-                <form novalidate id={formId} onSubmit={onSubmit} {...attrs}>
-                    {slots.default?.()}
+                <form novalidate id={formId} onSubmit={submit} {...attrs}>
+                    {slots.default?.(slotProps())}
                 </form>
             );
         }
@@ -76,7 +83,7 @@ export const useVqForm = <TValues extends GenericObject = any>(
         ...formOptions,
         initialValues: applyValuesSchema(toValue(opts.initialValues), valuesSchema)
     });
-    const { resetForm, handleSubmit } = form;
+    const { resetForm } = form;
 
     // Plain objects are valid `initialValues` too; only reactive sources can change.
     const source = opts.initialValues as unknown;
@@ -88,7 +95,7 @@ export const useVqForm = <TValues extends GenericObject = any>(
         });
     }
 
-    const wrapper = defineFormWrapper(formId, handleSubmit);
+    const wrapper = defineFormWrapper(formId, form);
 
     return {
         wrapper,

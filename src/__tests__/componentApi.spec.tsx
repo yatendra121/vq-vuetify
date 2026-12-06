@@ -1,0 +1,182 @@
+import { mount, flushPromises } from "@vue/test-utils";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createVuetify } from "vuetify";
+import { createPinia, setActivePinia, type Pinia } from "pinia";
+import { defineComponent, h, ref } from "vue";
+import { object, string } from "yup";
+
+vi.mock("@qnx/composables/axios", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+    useAsyncAxios: vi.fn()
+}));
+
+import { useAsyncAxios } from "@qnx/composables/axios";
+import {
+    VqDataTable,
+    VqForm,
+    VqList,
+    VqTextField,
+    useMessageInstance,
+    useVqForm,
+    type VqFormSlotProps
+} from "..";
+import { useMessageStore } from "../stores/message";
+
+// vee-validate debounces schema validation past what flushPromises waits.
+const settle = async () => {
+    await flushPromises();
+    await new Promise((r) => setTimeout(r, 20));
+    await flushPromises();
+};
+
+describe("component API", () => {
+    const vuetify = createVuetify();
+    let pinia: Pinia;
+    const global = () => ({ plugins: [vuetify, pinia] });
+
+    beforeEach(() => {
+        pinia = createPinia();
+        setActivePinia(pinia);
+        vi.mocked(useAsyncAxios).mockReset();
+    });
+
+    describe("VqForm template ref", () => {
+        const schema = object({ email: string().required("Email is required") });
+        const mountForm = () => {
+            const form = ref<VqForm>();
+            const wrapper = mount(
+                () => (
+                    <VqForm
+                        ref={form}
+                        action="users"
+                        validationSchema={schema}
+                        initialValues={{ email: "a@b.c" }}
+                    >
+                        <VqTextField name="email" />
+                    </VqForm>
+                ),
+                { global: global() }
+            );
+            return { wrapper, form };
+        };
+
+        it("submit() validates and sends the values", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue({ message: "ok" } as never);
+            const { form } = mountForm();
+            await form.value!.submit();
+            await settle();
+            expect(vi.mocked(useAsyncAxios).mock.calls[0]).toEqual([
+                "users",
+                expect.objectContaining({ data: { email: "a@b.c" } })
+            ]);
+        });
+
+        it("validate() shows errors and resetValidation() clears them, keeping values", async () => {
+            const { wrapper, form } = mountForm();
+            form.value!.setFieldValue("email", "");
+            const result = await form.value!.validate();
+            await settle();
+            expect(result.valid).toBe(false);
+            expect(form.value!.errors.email).toBe("Email is required");
+            expect(wrapper.text()).toContain("Email is required");
+
+            form.value!.resetValidation();
+            await flushPromises();
+            expect(wrapper.text()).not.toContain("Email is required");
+            expect(form.value!.values.email).toBe("");
+        });
+
+        it("reset() restores the initial values", async () => {
+            const { wrapper, form } = mountForm();
+            await wrapper.find("input").setValue("changed");
+            form.value!.reset();
+            await flushPromises();
+            expect(wrapper.find("input").element.value).toBe("a@b.c");
+        });
+    });
+
+    describe("form slot props", () => {
+        it("VqForm passes values, errors, meta and loading", async () => {
+            let last: VqFormSlotProps | undefined;
+            let finish!: (v: unknown) => void;
+            vi.mocked(useAsyncAxios).mockReturnValue(new Promise((r) => (finish = r)) as never);
+            const wrapper = mount(VqForm, {
+                props: { action: "users", initialValues: { name: "Ann" } },
+                slots: {
+                    default: (props: VqFormSlotProps) => {
+                        last = props;
+                        return <VqTextField name="name" />;
+                    }
+                },
+                global: global()
+            });
+            await flushPromises();
+            expect(last).toMatchObject({ values: { name: "Ann" }, errors: {}, loading: false });
+            expect(last!.meta.dirty).toBe(false);
+
+            await wrapper.find("form").trigger("submit");
+            await settle();
+            expect(last!.loading).toBe(true);
+            finish({ message: "ok" });
+            await settle();
+            expect(last!.loading).toBe(false);
+        });
+
+        it("useVqForm's form component passes them too", async () => {
+            let last: VqFormSlotProps | undefined;
+            mount(
+                defineComponent({
+                    setup() {
+                        const { wrapper: Form } = useVqForm({ initialValues: { name: "Bob" } });
+                        return () =>
+                            h(Form, { action: "users" }, {
+                                default: (props: VqFormSlotProps) => {
+                                    last = props;
+                                    return h(VqTextField, { name: "name" });
+                                }
+                            });
+                    }
+                }),
+                { global: global() }
+            );
+            await flushPromises();
+            expect(last).toMatchObject({ values: { name: "Bob" }, loading: false });
+        });
+    });
+
+    describe("reload()", () => {
+        const page = { data: [{ id: 1 }], total: 30 };
+
+        it("VqDataTable fetches the current page again", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue(page as never);
+            const table = ref<VqDataTable>();
+            mount(() => <VqDataTable ref={table} action="users" page={2} />, { global: global() });
+            await flushPromises();
+            const calls = vi.mocked(useAsyncAxios).mock.calls.length;
+
+            await table.value!.reload();
+            expect(vi.mocked(useAsyncAxios).mock.calls.length).toBe(calls + 1);
+            expect(vi.mocked(useAsyncAxios).mock.calls.at(-1)![0]).toContain("page=2");
+        });
+
+        it("VqList fetches from the first page; loadMore() appends the next", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue(page as never);
+            const list = ref<VqList>();
+            mount(() => <VqList ref={list} action="posts" />, { global: global() });
+            await flushPromises();
+
+            list.value!.loadMore();
+            await flushPromises();
+            expect(vi.mocked(useAsyncAxios).mock.calls.at(-1)![0]).toContain("page=2");
+
+            list.value!.reload();
+            await flushPromises();
+            expect(vi.mocked(useAsyncAxios).mock.calls.at(-1)![0]).toContain("page=1");
+        });
+    });
+
+    it("useMessageInstance has an info message", () => {
+        useMessageInstance().info("Heads up");
+        expect(useMessageStore().items.at(-1)).toMatchObject({ message: "Heads up", color: "info" });
+    });
+});

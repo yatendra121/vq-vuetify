@@ -28,6 +28,7 @@ export type { VqPluginOptions };
 export type { VqDataTableComponent } from "./components/list/VqDataTable";
 export type { VqListComponent, VqListSlotProps } from "./components/list/VqList";
 export type { VqFormOption, VqFormWrapper, UseVqFormReturn } from "./components/form/useVqForm";
+export type { VqFormExposed, VqFormSlotProps } from "./composables/useFormSubmit";
 
 /** Options of `app.use(VqVuetify, options)`. */
 interface VqPluginOptions {

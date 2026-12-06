@@ -72,7 +72,7 @@ const VqListImpl = defineComponent({
         /** A request failed. Superseded (aborted) requests don't emit. */
         error: (_error: unknown) => true
     },
-    setup(props, { attrs, slots, emit }) {
+    setup(props, { attrs, slots, emit, expose }) {
         const autoId = useAutoId("vq-list");
         const listId = computed(() => props.id ?? autoId);
         const filterId = computed(() => `${listId.value}_filter`);
@@ -131,6 +131,7 @@ const VqListImpl = defineComponent({
         };
 
         onMounted(fetchPage);
+        expose({ reload: reloadFromFirstPage, loadMore });
 
         provideVqList({
             loading,
@@ -209,8 +210,11 @@ export type VqListComponent<TItem = any> = typeof VqListImpl &
  * For typed items in slots, use `useVqList<Item>()`.
  */
 export const VqList = VqListImpl as VqListComponent;
-/** The instance a template ref to `VqList` holds. */
-export type VqList = ComponentInstance<typeof VqListImpl>;
+/**
+ * The instance a template ref to `VqList` holds, with `reload()` to fetch from the first
+ * page again and `loadMore()` to append the next page.
+ */
+export type VqList = ComponentInstance<typeof VqListImpl> & { reload: () => void; loadMore: () => void };
 
 /**
  * Returns `VqList` typed for items of `TItem`, so `items` in the `default` and

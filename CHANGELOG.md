@@ -43,6 +43,9 @@ Features
 - The integrations plugin takes the TinyMCE base URL: `app.use(VqIntegrations, { baseUrl: '/tinymce' })`
 - `VqDataTable`'s `serial-no` prop adds a first `#` column numbered across pages, without `collectVqHeaders`, an `item` slot or `VqSerialNo`
 - `useVqListControls<Row>(id)` also returns `updateItem(itemId, row)`, `updateItem(itemId, key, value)` and `removeItem(itemId)`, so one composable reloads a list and changes its rows
+- `VqForm` and `useVqForm`'s form component give their default slot `{ values, errors, meta, loading }`, and a template ref to them has `submit()`, `validate()`, `reset()`, `resetValidation()`, `setValues`, `setFieldValue`, `setErrors`, `values`, `errors`, `meta` and `loading`, as Vuetify's `VForm` exposes `validate()` and `reset()`. The types are exported as `VqFormSlotProps` and `VqFormExposed`
+- A template ref to `VqDataTable` has `reload()`, and one to `VqList` has `reload()` and `loadMore()`, so a table or list in the same template is reloaded without an `id`
+- `useMessageInstance()` also returns `info()`
 - `VqDataTable`'s `loading-color` prop sets the colour of its loading bar, which was always `primary`. It can be set app-wide with `defaults: { VqDataTable: { loadingColor } }`
 - `VqSubmitBtn`, `VqListLoadMoreBtn`, `VqDatatableItemAction`, `VqOtpInput` and `VqMessageQueue` read their styling from `createVuetify({ defaults })` under their own name, like Vuetify's components: `defaults: { VqSubmitBtn: { color: 'secondary' } }`. A prop on the component still wins, and `defaults.VBtn` still applies inside them
 - `VqDataTable`, `VqList` and `VqAutocomplete` read a page as `@qnx/response` 1.0 sends it, `{ data: Row[], total }`. The nested `{ data: { data: Row[], total } }` still works

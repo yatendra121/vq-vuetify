@@ -1,20 +1,20 @@
-import { useMessageStore } from '../stores/message'
+import { useMessageStore } from "../stores/message";
 
 /**
- * Returns `success`, `warning` and `error`, which show a snackbar message through
- * `VqMessageQueue`. The Pinia store is resolved
- * on every call (not cached on a module-level singleton) so it always binds to
- * the active app instance — correct under SSR, tests, and multiple apps.
+ * Returns `success`, `info`, `warning` and `error`, which show a snackbar message in that
+ * colour through `VqMessageQueue`.
  *
- * Must be called where an active Pinia is available (e.g. component `setup`).
+ * Call it where an active Pinia is available, such as in `setup`. The store is resolved
+ * per call, not cached in the module, so it belongs to the right app under SSR, in tests
+ * and with several apps on a page.
  */
-const useMessageInstance = () => {
-    const messageStore = useMessageStore()
+export const useMessageInstance = () => {
+    const messageStore = useMessageStore();
+    const show = (color: string) => (message: string) => messageStore.addMessage({ message, color });
     return {
-        success: (message: string) => messageStore.addMessage({ message, color: 'success' }),
-        warning: (message: string) => messageStore.addMessage({ message, color: 'warning' }),
-        error: (message: string) => messageStore.addMessage({ message, color: 'error' })
-    }
-}
-
-export { useMessageInstance }
+        success: show("success"),
+        info: show("info"),
+        warning: show("warning"),
+        error: show("error")
+    };
+};

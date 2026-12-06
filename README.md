@@ -288,7 +288,7 @@ A filter's `initial-values` apply from the first request, wherever the filter si
 
 ### Reloading and changing rows
 
-`useVqListControls(id)` controls the table or list with that `id` from anywhere. `reload()` keeps a table on its current page; `reset()` returns to the first page (lists restart from the first page for both). `updateItem` and `removeItem` change loaded rows, matched by their `id` key, without refetching. Pass the row type to have keys suggested and values checked:
+A template ref's `reload()` does this for a table or list in the same template. `useVqListControls(id)` controls the table or list with that `id` from anywhere. `reload()` keeps a table on its current page; `reset()` returns to the first page (lists restart from the first page for both). `updateItem` and `removeItem` change loaded rows, matched by their `id` key, without refetching. Pass the row type to have keys suggested and values checked:
 
 ```ts
 import { useVqListControls } from '@qnx/vuetify'
@@ -401,6 +401,23 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 | `invalid`       | vee-validate invalid-submit context | Client-side validation fails; nothing is sent |
 | `request-error` | `AxiosError`  | Request fails without an error body (network failures, a 5xx without an `errorCode`) |
 
+**Default slot** receives `{ values, errors, meta, loading }`, so the template can react to the form without a ref:
+
+```vue
+<VqForm action="users" v-slot="{ values, meta, loading }">
+  <VqTextField name="name" :disabled="loading" />
+  <VqSubmitBtn :disabled="!meta.dirty" :text="`Save ${values.name ?? ''}`" />
+</VqForm>
+```
+
+**Template ref.** Like Vuetify's `VForm`, a ref exposes `submit()`, `validate()`, `reset()` (back to the initial values) and `resetValidation()` (clears the errors, keeps the values), plus `setValues`, `setFieldValue`, `setErrors` and the current `values`, `errors`, `meta` and `loading`. `useVqForm`'s form component has the same slot props and ref.
+
+```ts
+const form = ref<VqForm>()
+await form.value?.validate()
+form.value?.reset()
+```
+
 </details>
 
 ### Data Table Components
@@ -430,7 +447,7 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 | `serialNo`     | `boolean`       | `false`                           | Adds a first `#` column numbered across pages (needs `headers`) |
 | `loadingColor` | `string`        | `primary`                         | Colour of the progress bar while a page loads |
 
-Changing `page`, `itemsPerPage`, `sortBy`, or `action` after mount refetches. Emits `error` when a fetch fails.
+Changing `page`, `itemsPerPage`, `sortBy`, or `action` after mount refetches. Emits `error` when a fetch fails. A template ref has `reload()`, which fetches the current page again.
 
 Requests send `page`, `itemsPerPage`, and `sortBy`. `VqList` sends `page` and `page_size` instead, so a shared endpoint has to accept both.
 
@@ -479,7 +496,7 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. Fo
 | `filterDebounce` | `number` | `0` | Delay (ms) before a filter change refetches |
 | `loadMoreBtn` | `boolean` | `true` | Shows a "Load more" button below the list |
 
-**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`; a `load-more` slot replaces the default button. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails.
+**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`; a `load-more` slot replaces the default button. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails. A template ref has `reload()` (from the first page) and `loadMore()`.
 
 **`VqTableFilter`**
 
@@ -498,7 +515,7 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. Fo
 | `useVqList<T>()`       | A typed `VqList` with inference for the default slot's `items`    |
 | `collectVqHeaders(h)`  | Prepends a `#` serial-number column to a headers array            |
 | `useVqListControls<T>(id)` | `reload()`, `reset()`, `updateItem()`, `removeItem()` for the table or list with that `id` |
-| `useMessageInstance()` | `success()` / `warning()` / `error()` snackbar helpers            |
+| `useMessageInstance()` | `success()` / `info()` / `warning()` / `error()` snackbar helpers |
 
 ```ts
 import { useVqForm } from '@qnx/vuetify'

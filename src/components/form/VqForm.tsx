@@ -1,6 +1,12 @@
-import { computed, defineComponent, toRef, watch, type PropType } from "vue";
+import { computed, defineComponent, toRef, watch, type PropType, type SlotsType } from "vue";
 import { useForm } from "vee-validate";
-import { submitEmits, submitProps, useFormSubmit } from "../../composables/useFormSubmit";
+import {
+    submitEmits,
+    submitProps,
+    useFormSubmit,
+    type VqFormExposed,
+    type VqFormSlotProps
+} from "../../composables/useFormSubmit";
 import { applyValuesSchema } from "../../utils/values";
 import { useAutoId } from "../../composables/context";
 import type { ComponentInstance } from "../../types";
@@ -44,32 +50,37 @@ export const VqForm = defineComponent({
         }
     },
     emits: submitEmits,
-    setup(props, { attrs, emit, slots }) {
+    slots: Object as SlotsType<{ default?: (props: VqFormSlotProps) => any }>,
+    setup(props, { attrs, emit, slots, expose }) {
         const autoId = useAutoId("vq-form");
         const formId = computed(() => props.id ?? autoId);
 
         // Same guard as vee-validate's own <Form>: useForm only enables schema
         // validation for a schema present at creation, but then follows the ref.
         const validationSchema = toRef(props, "validationSchema");
-        const { handleSubmit, resetForm } = useForm({
+        const form = useForm({
             validationSchema: validationSchema.value ? validationSchema : undefined,
             initialValues: applyValuesSchema(props.initialValues, props.valuesSchema)
         });
 
         watch(
             () => props.initialValues,
-            () => resetForm({ values: applyValuesSchema(props.initialValues, props.valuesSchema) })
+            () => form.resetForm({ values: applyValuesSchema(props.initialValues, props.valuesSchema) })
         );
 
-        const onSubmit = useFormSubmit(() => formId.value, props, emit, handleSubmit);
+        const { submit, slotProps, exposed } = useFormSubmit(() => formId.value, props, emit, form);
+        expose(exposed);
 
         return () => (
-            <form novalidate id={formId.value} onSubmit={onSubmit} {...attrs}>
-                {slots.default?.()}
+            <form novalidate id={formId.value} onSubmit={submit} {...attrs}>
+                {slots.default?.(slotProps())}
             </form>
         );
     }
 });
 
-/** The instance a template ref to `VqForm` holds. */
-export type VqForm = ComponentInstance<typeof VqForm>;
+/**
+ * The instance a template ref to `VqForm` holds, with `submit()`, `validate()`, `reset()`,
+ * `resetValidation()`, the setters, and the form's `values`, `errors`, `meta` and `loading`.
+ */
+export type VqForm = ComponentInstance<typeof VqForm> & VqFormExposed;

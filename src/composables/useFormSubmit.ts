@@ -76,6 +76,38 @@ export const submitEmits = {
     requestError: null
 };
 
+/** Props of the default slot of VqForm and of useVqForm's form component. */
+export interface VqFormSlotProps<TValues = any> {
+    /** The form's current values. */
+    values: TValues;
+    /** The first error of each invalid field, by field name. */
+    errors: Partial<Record<string, string>>;
+    /** vee-validate's form state: `valid`, `dirty`, `touched`, `pending`... */
+    meta: FormContext<any>["meta"]["value"];
+    /** The request is running. */
+    loading: boolean;
+}
+
+/** What a template ref to VqForm holds, besides the component instance. */
+export interface VqFormExposed<TValues = any> {
+    /** Validates and submits the form, as its submit button does. */
+    submit: () => Promise<void>;
+    /** Validates every field and shows their errors. */
+    validate: FormContext<any>["validate"];
+    /** Restores the initial values (or the given ones) and clears the errors. */
+    reset: FormContext<any>["resetForm"];
+    /** Clears the errors shown, keeping the values. */
+    resetValidation: () => void;
+    setValues: FormContext<any>["setValues"];
+    setFieldValue: FormContext<any>["setFieldValue"];
+    setErrors: FormContext<any>["setErrors"];
+    values: TValues;
+    errors: Partial<Record<string, string>>;
+    meta: FormContext<any>["meta"]["value"];
+    /** The request is running. */
+    loading: boolean;
+}
+
 export interface SubmitEmit {
     (event: "success", response: ApiResponse): void;
     (event: "error", response: ApiResponse): void;
@@ -93,9 +125,10 @@ export const useFormSubmit = (
     getFormId: () => string,
     props: SubmitProps,
     emit: SubmitEmit,
-    handleSubmit: FormContext<any>["handleSubmit"]
+    form: FormContext<any>
 ) => {
     const formStore = useFormStore();
+    const loading = computed(() => !!formStore.forms[getFormId()]?.busy);
 
     provideFormId(computed(getFormId));
     onMounted(() => formStore.addForm(getFormId()));
@@ -165,7 +198,33 @@ export const useFormSubmit = (
             });
     };
 
-    return handleSubmit(onSubmit, (context) => {
+    const submit = form.handleSubmit(onSubmit, (context) => {
         emit("invalid", context);
     });
+
+    const slotProps = (): VqFormSlotProps => ({
+        values: form.values,
+        errors: form.errors.value,
+        meta: form.meta.value,
+        loading: loading.value
+    });
+
+    // Refs here are unwrapped on the template ref, like a component's own state.
+    const exposed = {
+        submit: () => submit(),
+        validate: form.validate,
+        reset: form.resetForm,
+        // setErrors only touches the fields it is given, so name every one with an error.
+        resetValidation: () =>
+            form.setErrors(Object.fromEntries(Object.keys(form.errors.value).map((key) => [key, undefined]))),
+        setValues: form.setValues,
+        setFieldValue: form.setFieldValue,
+        setErrors: form.setErrors,
+        values: form.values,
+        errors: form.errors,
+        meta: form.meta,
+        loading
+    };
+
+    return { submit, slotProps, exposed };
 };

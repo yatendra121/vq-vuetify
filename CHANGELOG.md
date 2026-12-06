@@ -12,15 +12,15 @@ Upgrade notes
 Changes in behaviour:
 
 - `VqDataTable` and `VqList` leave empty filter values (`null`, `undefined`, `""`, an invalid Date) out of the query string instead of sending `search=`, as `objectToQueryString` now does. `0`, `false` and Dates are still sent
-- `VqForm` / `useVqForm` emit `submitted-error`, with the field errors shown, for an error body with an `errorCode` at any status (403, 404, 409, 500...), not only for a 400 or 422. Before, those emitted `submitted-request-error`. A 5xx without an `errorCode` still does
-- `VqForm` / `useVqForm` read a 401 like any other status: `submitted-error` with an `errorCode` body, else `submitted-request-error`. Before, a 401 emitted nothing and only ran the `setHandleUnauthenticated` handler
+- `VqForm` / `useVqForm` emit `error`, with the field errors shown, for an error body with an `errorCode` at any status (403, 404, 409, 500...), not only for a 400 or 422. Before, those emitted `submitted-request-error` (now `request-error`). A 5xx without an `errorCode` still does
+- `VqForm` / `useVqForm` read a 401 like any other status: `error` with an `errorCode` body, else `request-error`. Before, a 401 emitted nothing and only ran the `setHandleUnauthenticated` handler
 - `VqDataTable`'s `sortBy` defaults to `[]`, so no `sortBy` is sent unless you set one. Before, every table sent `sortBy[0][name]=asc`, even without a `name` column. Pass `:sort-by="[{ key: 'name', order: 'asc' }]"` to keep the old sort
 - `VqDatatableItemAction`'s `action` and `item-id` are required. Before, they defaulted to `user/change-status` and `0`, so a missing `item-id` sent a request for row `0`
 - `VqDatatableItemAction` shows the new locale string `requestErrorMessage` ("Something went wrong. Please try again.") when a request fails without an error body, such as a network error. `submitErrorMessage` is now only for an error body without a message
 - `VqTextEditor` loads TinyMCE from `/static/tinymce/tinymce.min.js` on the app's own origin by default, instead of from `http://localhost:3000/`. Its default plugins and toolbar no longer list ones TinyMCE 7 removed (`template`, `print`) or that need a paid plan (`permanentpen`, `formatpainter`, `pageembed`, `a11ycheck`, comments, `checklist`)
 - The published `exports` no longer have a `require` entry: the package is ES modules only, and that entry pointed CommonJS tools at ES module code
 - Peer dependency ranges are set: `vue` `^3.5`, `vee-validate` `^4.12`, `axios` `^1`, `yup` `^1`
-- `VqForm` / `useVqForm` no longer emit the misspelled `submited-*` events, deprecated since they were renamed. Listen for `submitted-success`, `submitted-error`, `submitted-client-error` and `submitted-request-error`
+- `VqForm` / `useVqForm` events are renamed to short names: `submitted-success` → `success`, `submitted-error` → `error`, `submitted-client-error` → `invalid`, `submitted-request-error` → `request-error`. The payloads are the same. The misspelled `submited-*` events, deprecated since 0.9, are removed too
 - `VqMessageQueue` uses Vuetify's `VSnackbarQueue`. A message leaves the message store when it is shown, and the snackbar is fixed to the window instead of positioned in its parent. The `Close` / `Next(n)` action stays
 - `VqFileUpload` shows its error state like the other fields, with the input in error colours
 - The default confirmation text of `VqDatatableItemAction` reads "Are you sure you want to delete this record?"

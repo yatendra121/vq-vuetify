@@ -27,7 +27,7 @@ export const submitProps = {
         type: Boolean,
         default: () => false
     },
-    /** Handles a successful response instead of emitting `submittedSuccess`. */
+    /** Handles a successful response instead of emitting `success`. */
     successResponseHandler: {
         type: Function as PropType<
             (response: ApiResponseValue, actions: SubmissionContext) => void
@@ -35,7 +35,7 @@ export const submitProps = {
     },
     /**
      * Handles a failed request instead of the default: showing 422 field errors and
-     * emitting `submittedError` or `submittedRequestError`.
+     * emitting `error` or `requestError`.
      */
     errorResponseHandler: {
         type: Function as PropType<
@@ -59,28 +59,28 @@ export interface SubmitProps {
 // typing them `unknown` would break handlers such as `(e) => e.message`.
 export const submitEmits = {
     /** The request succeeded (and no `successResponseHandler` is set). */
-    submittedSuccess: (_response: ApiResponse) => true,
+    success: (_response: ApiResponse) => true,
     /**
      * The server answered with an error body: a 400 or 422, or a `@qnx/response` error (one
      * with an `errorCode`) at any other status, such as 401, 403, 404 or 409. Its field errors
      * are already shown.
      */
-    submittedError: (_response: ApiResponse) => true,
+    error: (_response: ApiResponse) => true,
     /** Client-side validation failed, so nothing was sent. Gets vee-validate's invalid-submission context. */
-    submittedClientError: null,
+    invalid: null,
     /**
      * The request failed without a usable error body (a network error, a 5xx without an
      * `errorCode`, a 400/422 with no body). Gets the AxiosError. What a 401 does, such as
      * a redirect to the login page, is the app's to set, in an axios interceptor.
      */
-    submittedRequestError: null
+    requestError: null
 };
 
 export interface SubmitEmit {
-    (event: "submittedSuccess", response: ApiResponse): void;
-    (event: "submittedError", response: ApiResponse): void;
-    (event: "submittedClientError", payload: unknown): void;
-    (event: "submittedRequestError", payload: unknown): void;
+    (event: "success", response: ApiResponse): void;
+    (event: "error", response: ApiResponse): void;
+    (event: "invalid", payload: unknown): void;
+    (event: "requestError", payload: unknown): void;
 }
 
 /**
@@ -118,20 +118,20 @@ export const useFormSubmit = (
             error = readErrorResponse(response);
         } catch {
             console.error(response);
-            emit("submittedRequestError", response);
+            emit("requestError", response);
             return;
         }
 
         if (error.data) {
             const apiResponse = new ApiResponse(error.data);
             actions.setErrors(apiResponse.getErrors());
-            emit("submittedError", apiResponse);
+            emit("error", apiResponse);
             return;
         }
 
         // A 400/422 without a body: nothing to show on the fields, but the submit
         // still failed, and without an event the form would just do nothing.
-        emit("submittedRequestError", response);
+        emit("requestError", response);
     };
 
     const onSubmit: SubmissionHandler<Record<string, unknown>> = (values, actions) => {
@@ -156,7 +156,7 @@ export const useFormSubmit = (
                         return;
                     }
                     const apiResponse = new ApiResponse(response);
-                    emit("submittedSuccess", apiResponse);
+                    emit("success", apiResponse);
                 },
                 (response: AxiosError<ApiResponseValue>) => onFailure(response, actions)
             )
@@ -166,6 +166,6 @@ export const useFormSubmit = (
     };
 
     return handleSubmit(onSubmit, (context) => {
-        emit("submittedClientError", context);
+        emit("invalid", context);
     });
 };

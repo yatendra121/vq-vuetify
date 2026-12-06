@@ -180,7 +180,7 @@ Now a component `action="users"` resolves to `GET {baseURL}/users`. `setAxiosIns
 The components read the bodies [`@qnx/response`](https://www.npmjs.com/package/@qnx/response) sends:
 
 - `VqDataTable` and `VqList` read a page as `{ data: Row[], total }`. The shape earlier versions documented, `{ data: { data: Row[], total } }`, still works. `VqAutocomplete` reads its items the same way, without a total.
-- `VqForm` shows the field errors (`errors: { email: ['Taken'] }`) of a 400 or 422, or of an error body with an `errorCode` at any status, and emits `submitted-error` with it.
+- `VqForm` shows the field errors (`errors: { email: ['Taken'] }`) of a 400 or 422, or of an error body with an `errorCode` at any status, and emits `error` with it.
 - `VqDatatableItemAction` shows the success body's `message`.
 
 ### Required plugins
@@ -226,7 +226,7 @@ const onSuccess = (res) => console.log(res)
     action="user/create"
     method="POST"
     :validation-schema="schema"
-    @submitted-success="onSuccess"
+    @success="onSuccess"
   >
     <VqTextField name="name" label="Name" />
     <VqTextField name="email" label="Email" />
@@ -350,7 +350,7 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 
 > **`VqFileInput` validation.** By default the value is stored under the literal key `name[file]`, so a schema must use that exact key: `object({ 'avatar[file]': mixed().required() })`. A schema on `avatar` or `avatar.file` never sees the value, so the form can't submit. For a schema on `avatar`, add `raw-name`, which stores the value at `avatar` and changes the submitted key from `avatar[file]` to `avatar`.
 
-> **Event names.** Listen for `submitted-*`. The misspelled `submited-*` names are no longer emitted.
+> **Event names.** `success`, `error`, `invalid` and `request-error`. The 0.x names (`submitted-*`, `submited-*`) are no longer emitted.
 
 <details>
 <summary><b><code>VqForm</code> props &amp; events</b></summary>
@@ -373,10 +373,10 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 
 | Event                    | Payload       | Emitted when                       |
 | ------------------------ | ------------- | ---------------------------------- |
-| `submitted-success`       | `ApiResponse` | Server responds successfully       |
-| `submitted-error`         | `ApiResponse` | Server returns an error body: a 400 or 422, or a body with an `errorCode` at another status (401, 403, 404, 409…) |
-| `submitted-client-error`  | vee-validate invalid-submit context | Client-side validation fails |
-| `submitted-request-error` | `AxiosError`  | Request fails without an error body (network failures, a 5xx without an `errorCode`) |
+| `success`       | `ApiResponse` | Server responds successfully       |
+| `error`         | `ApiResponse` | Server returns an error body: a 400 or 422, or a body with an `errorCode` at another status (401, 403, 404, 409…) |
+| `invalid`       | vee-validate invalid-submit context | Client-side validation fails; nothing is sent |
+| `request-error` | `AxiosError`  | Request fails without an error body (network failures, a 5xx without an `errorCode`) |
 
 </details>
 

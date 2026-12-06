@@ -63,7 +63,7 @@ export interface UseVqFormReturn<TValues extends GenericObject = any> {
  *
  * @example
  * const { wrapper: Form, values } = useVqForm<{ email: string }>();
- * // <Form action="login" @submitted-success="onLogin"><VqTextField name="email" /></Form>
+ * // <Form action="login" @success="onLogin"><VqTextField name="email" /></Form>
  */
 export const useVqForm = <TValues extends GenericObject = any>(
     opts: VqFormOption<NoInfer<TValues>> = {}

@@ -87,7 +87,7 @@ describe("simple usage", () => {
             await new Promise((r) => setTimeout(r, 20));
 
             expect(urls()).toEqual(["users"]);
-            expect(wrapper.emitted("submittedSuccess")).toHaveLength(1);
+            expect(wrapper.emitted("success")).toHaveLength(1);
         });
 
         it("useVqForm needs no options", () => {

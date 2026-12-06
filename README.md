@@ -155,16 +155,17 @@ src/
 
 ### Point requests at your API
 
-Components send requests through the shared `axios` instance from `@qnx/composables`. Configure its base URL once at startup, and what a 401 does:
+Components send requests through the axios instance set with `setAxiosInstance` from `@qnx/composables` (axios itself until one is set). Create it once at startup with your base URL, and say what a 401 does:
 
 ```ts
 import axios from 'axios'
-import { setAxiosInstance } from '@qnx/composables/axios'
+import { setAxiosInstance } from '@qnx/composables'
 
-const api = setAxiosInstance({
+const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL, // e.g. https://api.example.com
   headers: { Accept: 'application/json' }
 })
+setAxiosInstance(api)
 
 // A 401 is the app's to handle: send the user to the login page here.
 api.interceptors.response.use(undefined, (error) => {
@@ -173,7 +174,7 @@ api.interceptors.response.use(undefined, (error) => {
 })
 ```
 
-Now a component `action="users"` resolves to `GET {baseURL}/users`. `setAxiosInstance` also takes your own axios instance, and returns the one in use, for adding interceptors. The components read a 401 like any other failed request, so the interceptor is where it redirects. With server-side rendering, `provideAxiosInstance(app, config)` gives each request's app its own instance, and the components use it. `provide(axiosInstanceKey, instance)` in a component gives the components inside it their own.
+Now a component `action="users"` resolves to `GET {baseURL}/users`. The components read a 401 like any other failed request, so the interceptor is where it redirects. There is one instance for the whole app, server-side rendering included, so put per-request data such as a user's token in an interceptor rather than in a separate instance.
 
 ### Server responses
 

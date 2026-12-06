@@ -10,11 +10,9 @@ import {
     type VNodeChild
 } from "vue";
 import { VForm } from "vuetify/components";
-import { readErrorResponse } from "@qnx/composables/axios";
-import { ApiResponse, objectToFormData } from "@qnx/composables";
+import { ApiResponse, objectToFormData, readErrorResponse, useAsyncAxios } from "@qnx/composables";
 import { isResponseBody, toApiResponse } from "../utils/apiResponse";
 import { useFormStore } from "../stores/form";
-import { useRequest } from "./useRequest";
 import { provideFormId, provideFormValidateOn } from "./context";
 import type { VqValidateOn } from "./useVqField";
 
@@ -26,8 +24,7 @@ import type {
     SubmissionHandler
 } from "vee-validate";
 import type { AxiosError } from "axios";
-import type { ApiResponseValue } from "@qnx/composables";
-import type { ErrorResponse } from "@qnx/composables/axios";
+import type { ApiResponseValue, ErrorResponse } from "@qnx/composables";
 import type { HttpMethod } from "../types";
 
 /** Internal — the submit props VqForm and useVqForm's form component share. */
@@ -172,7 +169,6 @@ export const useFormSubmit = <TValues extends GenericObject>(
     form: FormContext<TValues>
 ) => {
     const formStore = useFormStore();
-    const request = useRequest();
     const loading = computed(() => !!formStore.forms[getFormId()]?.busy);
     // The same form, keyed by plain field names: the server's field errors and the
     // handler props name fields as strings, not as paths of `TValues`.
@@ -236,7 +232,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
 
         formStore.changeBusy(formId, true);
 
-        return request<ApiResponseValue>(props.action, {
+        return useAsyncAxios<ApiResponseValue>(props.action, {
             method: props.method,
             data: postData
         })

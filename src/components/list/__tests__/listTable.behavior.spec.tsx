@@ -5,12 +5,12 @@ import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { defineComponent, ref } from "vue";
 import { VDataTableServer } from "vuetify/components";
 
-vi.mock("@qnx/composables/axios", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+vi.mock("@qnx/composables", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables")>()),
     useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { useAsyncAxios } from "@qnx/composables";
 import { VqDataTable } from "../VqDataTable";
 import { VqList } from "../VqList";
 import { VqTableFilter } from "../VqTableFilter";

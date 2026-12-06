@@ -4,12 +4,12 @@ import { createVuetify } from "vuetify";
 import { createPinia, setActivePinia } from "pinia";
 import { ref } from "vue";
 
-vi.mock("@qnx/composables/axios", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+vi.mock("@qnx/composables", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables")>()),
     useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { useAsyncAxios } from "@qnx/composables";
 import { VqDataTable, VqList, VqTableFilter, VqTextField } from "../../..";
 
 const settle = async (ms = 30) => {
@@ -90,7 +90,8 @@ describe("data loading", () => {
         it("takes filter-debounce from Vuetify defaults", async () => {
             const search = ref("");
             const vuetify = createVuetify({
-                defaults: { VqDataTable: { filterDebounce: 60 } }
+                // Wide enough that a slow, loaded test run still checks inside it.
+                defaults: { VqDataTable: { filterDebounce: 300 } }
             });
             mount(
                 () => <VqDataTable action="users" headers={headers} search={search.value} />,
@@ -100,7 +101,7 @@ describe("data loading", () => {
             search.value = "a";
             await settle(10);
             expect(urls()).toHaveLength(1);
-            await settle(80);
+            await settle(400);
             expect(urls()).toHaveLength(2);
         });
 

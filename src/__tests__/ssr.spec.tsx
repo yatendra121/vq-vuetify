@@ -6,12 +6,12 @@ import { renderToString } from "vue/server-renderer";
 import { createVuetify } from "vuetify";
 import { createPinia } from "pinia";
 
-vi.mock("@qnx/composables/axios", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+vi.mock("@qnx/composables", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables")>()),
     useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { useAsyncAxios } from "@qnx/composables";
 import {
     VqAutocomplete,
     VqCheckbox,

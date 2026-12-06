@@ -4,12 +4,12 @@ import { createVuetify } from "vuetify";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { createApp, defineComponent, h } from "vue";
 
-vi.mock("@qnx/composables/axios", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+vi.mock("@qnx/composables", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables")>()),
     useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { useAsyncAxios } from "@qnx/composables";
 import VqVuetify, {
     VqDataTable,
     VqDataTableItemAction,
@@ -171,7 +171,9 @@ describe("simple usage", () => {
             await flushPromises();
 
             expect(wrapper.findAll("thead th").map((th) => th.text())).toEqual(["#", "Name"]);
-            const rows = wrapper.findAll("tbody tr").map((tr) => tr.findAll("td").map((td) => td.text()));
+            const rows = wrapper
+                .findAll("tbody tr")
+                .map((tr) => tr.findAll("td").map((td) => td.text()));
             expect(rows).toEqual([
                 ["11", "a"],
                 ["12", "b"]
@@ -248,7 +250,10 @@ describe("simple usage", () => {
 
         it("shows one by default, loads the next page and hides when finished", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValue(page([{ id: 1 }, { id: 2 }], 3) as never);
-            const wrapper = mount(VqList, { props: { action: "posts", pageSize: 2 }, ...plugins() });
+            const wrapper = mount(VqList, {
+                props: { action: "posts", pageSize: 2 },
+                ...plugins()
+            });
             await flushPromises();
             expect(loadMoreBtns(wrapper)).toHaveLength(1);
 

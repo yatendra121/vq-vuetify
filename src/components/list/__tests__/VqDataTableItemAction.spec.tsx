@@ -6,15 +6,16 @@ import { VDialog } from "vuetify/components";
 
 // Mock only the request. `@qnx/composables` (ApiResponse, used by the confirm
 // handler) and readErrorResponse stay real.
-vi.mock("@qnx/composables/axios", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+vi.mock("@qnx/composables", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables")>()),
     useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { useAsyncAxios } from "@qnx/composables";
 import { useMessageStore } from "../../../stores/message";
 import { useListFilterStore } from "../../../stores/listFilter";
 import { VqDataTableItemAction } from "../VqDataTableItemAction";
+import { httpError } from "../../../__tests__/httpError";
 
 // The row-action button opens a teleported confirmation dialog; confirming it
 // issues `${action}/${itemId}` via useAsyncAxios and (on success) reloads the
@@ -129,10 +130,6 @@ describe("VqDataTableItemAction", () => {
             .click();
         await flushPromises();
     };
-    const httpError = (status: number, data?: unknown) =>
-        Object.assign(new Error(`Request failed with status code ${status}`), {
-            response: { status, statusText: "", data }
-        });
 
     it("shows the server's error message from a @qnx/response error body", async () => {
         vi.mocked(useAsyncAxios).mockRejectedValue(

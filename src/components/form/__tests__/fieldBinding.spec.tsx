@@ -6,12 +6,12 @@ import { ref } from "vue";
 import { VTextField } from "vuetify/components";
 import { object, string } from "yup";
 
-vi.mock("@qnx/composables/axios", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+vi.mock("@qnx/composables", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables")>()),
     useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { useAsyncAxios } from "@qnx/composables";
 import { VqCheckbox, VqColorPicker, VqForm, VqTextField, type VqFormExposed } from "../../..";
 
 // vee-validate debounces validation by a few ms, past what flushPromises waits.

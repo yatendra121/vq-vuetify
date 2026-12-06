@@ -9,9 +9,7 @@ import {
     VSpacer,
     VTooltip
 } from "vuetify/components";
-import { readErrorResponse } from "@qnx/composables/axios";
-import type { ApiResponseValue } from "@qnx/composables";
-import { useRequest } from "../../composables/useRequest";
+import { readErrorResponse, useAsyncAxios, type ApiResponseValue } from "@qnx/composables";
 import { useMessageInstance } from "../../composables/useMessageInstance";
 import { injectTableListId } from "../../composables/context";
 import { useListFilterStore } from "../../stores/listFilter";
@@ -85,7 +83,6 @@ const VqDataTableItemActionImpl = defineComponent({
     },
     setup(props, { attrs }) {
         const useMessage = useMessageInstance();
-        const request = useRequest();
         // Resolved in setup: once the request returns, the active Pinia may belong to another app.
         const filterStore = useListFilterStore();
         const locale = useVqLocale();
@@ -114,7 +111,7 @@ const VqDataTableItemActionImpl = defineComponent({
             if (loading.value) return;
             loading.value = true;
             abortController = new AbortController();
-            request<ApiResponseValue>(`${props.action}/${props.itemId}`, {
+            useAsyncAxios<ApiResponseValue>(`${props.action}/${props.itemId}`, {
                 method: props.method,
                 signal: abortController.signal
             })

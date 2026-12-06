@@ -1,5 +1,5 @@
 import { nextTick, onBeforeUnmount, onMounted, watch, type Ref } from "vue";
-import { useRequest } from "./useRequest";
+import { useAsyncAxios } from "@qnx/composables";
 import { buildListQuery } from "../utils/query";
 import { readListPage, type ListPage } from "../utils/listPage";
 import { isAbortError } from "../utils/abort";
@@ -14,7 +14,6 @@ import { isAbortError } from "../utils/abort";
  * `setup`, where it finds the axios instance the app provided.
  */
 export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) => void) => {
-    const request = useRequest();
     let current: AbortController | undefined;
     const abort = () => current?.abort();
     onBeforeUnmount(abort);
@@ -31,7 +30,7 @@ export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) =>
         const query = buildListQuery(params);
         loading.value = true;
         try {
-            const body = await request(query ? `${action}?${query}` : action, {
+            const body = await useAsyncAxios(query ? `${action}?${query}` : action, {
                 method,
                 signal: controller.signal
             });

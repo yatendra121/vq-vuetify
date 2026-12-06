@@ -4,10 +4,12 @@ The first 1.0 beta, published under the `next` tag: `npm install @qnx/vuetify@ne
 
 Upgrade notes
 
-`@qnx/vuetify` now works with `@qnx/composables` 1.0 (`next`, `^1.0.0-beta.1`), which brings `@qnx/client` 1.0. It is the required peer dependency, and Node 20.19 or later (or 22.12 or later) is needed, as it is for `@qnx/composables`. App code that calls `@qnx/composables` directly has to follow its upgrade notes; the ones apps setting up `@qnx/vuetify` usually meet:
+`@qnx/vuetify` now works with `@qnx/composables` 1.0 (`next`, `^1.0.0-beta.2`), which brings `@qnx/client` 1.0. It is the required peer dependency, and Node 20.19 or later (or 22.12 or later) is needed, as it is for `@qnx/composables`. App code that calls `@qnx/composables` directly has to follow its upgrade notes; the ones apps setting up `@qnx/vuetify` usually meet:
 
 - `setHandleUnauthenticated` is removed: what a 401 does is the app's to decide. Add a response interceptor to the axios instance, as the README's Configuration shows
-- `setAxiosInstance` also takes a config (`setAxiosInstance({ baseURL })`), and `AxiosPlugin` is removed
+- Import from `@qnx/composables`: the `@qnx/composables/axios` entry is removed
+- `setAxiosInstance(instance)` takes an axios instance (`setAxiosInstance(axios.create({ baseURL }))`) and returns nothing. `AxiosPlugin`, `provideAxiosInstance`, `axiosInstanceKey` and `getAxiosInstance` are removed, so every component sends through that one instance
+- In tests, a mocked request that fails must reject with a real `AxiosError`: `readErrorResponse`, which the components use to read a failure, ignores anything else, so a plain `{ response: { status, data } }` reads as a network error
 
 Changes in behaviour:
 
@@ -95,7 +97,6 @@ Fixes
 - `VqDataTableItemAction` treats a success whose body is `null` as a success. Before, it showed the request-failed message and didn't reload the table, although the request had succeeded
 - `VqForm` / `useVqForm` emit `request-error`, not `error`, for a 400 or 422 whose body is not a JSON object, such as a text one, which has no field errors to show; `VqDataTableItemAction` shows the request-failed message for it
 - `@qnx/client` is no longer a dev dependency: `@qnx/composables` brings it and re-exports what the components use
-- Requests go through the axios instance an app provides with `provideAxiosInstance(app, config)`, or a parent component with `provide(axiosInstanceKey, instance)`. Before, `VqDataTable`, `VqList`, `VqAutocomplete`, `VqForm`, `useVqForm` and `VqDataTableItemAction` sent their requests from watchers and click handlers, where no provided instance is found, so they always used the global one from `setAxiosInstance`
 - `VqList` pages a response without a `total`: a page shorter than `page-size` is the last one. Before, it stopped after the first page
 - `VqDataTable` sends `search` to the server. Before, a `search` change only made the table request the same page again, without it
 - Changes to a table's page, sort and filters made in the same tick send one request

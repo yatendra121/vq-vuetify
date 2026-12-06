@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@qnx/composables':
-        specifier: ^1.0.0-beta.1
-        version: 1.0.0-beta.1(axios@1.21.0(debug@4.4.3))(vue@3.5.44(typescript@6.0.3))
+        specifier: ^1.0.0-beta.2
+        version: 1.0.0-beta.2(axios@1.21.0(debug@4.4.3))(vue@3.5.44(typescript@6.0.3))
       '@tinymce/tinymce-vue':
         specifier: ^6.3.0
         version: 6.3.0(vue@3.5.44(typescript@6.0.3))
@@ -500,17 +500,12 @@ packages:
   '@qnx/client@1.0.0-beta.2':
     resolution: {integrity: sha512-N6rPOaV193JNKcctUhrwAAfV+6MgCO1RSo3ZK9slbWADQ1XzhwNK3jpSMRd5parSHhR5JQ1NoAdUV5GMtijfwg==}
 
-  '@qnx/composables@1.0.0-beta.1':
-    resolution: {integrity: sha512-pGSZHdL4MUu+yJjbd37FOlvGFztUTex/yM1g13y7KpWXChOcoOrhlQ3P4X2c1ywALk26qN0lPg4oZ/5zjQ+nQw==}
+  '@qnx/composables@1.0.0-beta.2':
+    resolution: {integrity: sha512-tBtb21fOLDuF4MDMpCfhThKm9O15QjuGMH2ObU/vcXx1yNNceNLuHST9oC4v9LnDFgioSy/gzrnSJTTg9HKkWw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       axios: ^1.2.3
       vue: ^3.3.0
-    peerDependenciesMeta:
-      axios:
-        optional: true
-      vue:
-        optional: true
 
   '@rolldown/binding-android-arm-eabi@1.2.16':
     resolution: {integrity: sha512-ia3DwAs0OsMGS7+IConptSiyk9pEXkOx/AbJ2n/lAGxH3QkWQus1t8d7gnAT38FCU2sQu8lUbeR6AiZFv4JxaA==}
@@ -2671,10 +2666,9 @@ snapshots:
 
   '@qnx/client@1.0.0-beta.2': {}
 
-  '@qnx/composables@1.0.0-beta.1(axios@1.21.0(debug@4.4.3))(vue@3.5.44(typescript@6.0.3))':
+  '@qnx/composables@1.0.0-beta.2(axios@1.21.0(debug@4.4.3))(vue@3.5.44(typescript@6.0.3))':
     dependencies:
       '@qnx/client': 1.0.0-beta.2
-    optionalDependencies:
       axios: 1.21.0(debug@4.4.3)
       vue: 3.5.44(typescript@6.0.3)
 

@@ -15,12 +15,12 @@ import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { mixed, object, string } from "yup";
 
 // Only the request is mocked; the real readErrorResponse reads the failures.
-vi.mock("@qnx/composables/axios", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+vi.mock("@qnx/composables", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables")>()),
     useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { useAsyncAxios } from "@qnx/composables";
 import { VqForm } from "../../form/VqForm";
 import { VqDatePicker } from "../VqDatePicker";
 import { VqOtpInput } from "../VqOtpInput";
@@ -30,13 +30,12 @@ import { VqColorPicker } from "../VqColorPicker";
 import { VqTimePicker } from "../VqTimePicker";
 import { VqSubmitBtn } from "../../form/VqSubmitBtn";
 import { useFormStore } from "../../../stores/form";
+import { httpError } from "../../../__tests__/httpError";
 
 // vee-validate debounces schema validation by 5ms, past what flushPromises waits.
-// A 422 rejection shaped like axios's, which the real readErrorResponse reads.
+// A 422 rejection from axios, which the real readErrorResponse reads.
 const validationError = (data: object) =>
-    Object.assign(new Error("Request failed with status code 422"), {
-        response: { status: 422, statusText: "", data: { errorCode: "validation_failed", ...data } }
-    });
+    httpError(422, { errorCode: "validation_failed", ...data });
 
 const settle = async () => {
     await flushPromises();

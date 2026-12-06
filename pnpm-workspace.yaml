@@ -2,6 +2,6 @@ allowBuilds:
   '@parcel/watcher': true
 minimumReleaseAgeExclude:
   - '@qnx/client@1.0.0-beta.2'
-  - '@qnx/composables@1.0.0-beta.1'
+  - '@qnx/composables@1.0.0-beta.2'
 onlyBuiltDependencies:
   - '@parcel/watcher'

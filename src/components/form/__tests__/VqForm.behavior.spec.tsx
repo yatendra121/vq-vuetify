@@ -6,17 +6,18 @@ import { defineComponent, nextTick, reactive, ref } from "vue";
 import { object, string } from "yup";
 
 // Only the request is mocked; the real readErrorResponse runs.
-vi.mock("@qnx/composables/axios", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+vi.mock("@qnx/composables", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables")>()),
     useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { useAsyncAxios } from "@qnx/composables";
 import { ApiResponse } from "@qnx/composables";
 import { VqForm } from "../VqForm";
 import { useVqForm } from "../useVqForm";
 import { VqTextField } from "../../fields/VqTextField";
 import { useFormStore } from "../../../stores/form";
+import { httpError } from "../../../__tests__/httpError";
 
 const required = object({ email: string().required("Email is required") });
 
@@ -55,12 +56,6 @@ describe("VqForm behaviour", () => {
         expect(wrapper.emitted("invalid")).toHaveLength(1);
         expect(wrapper.text()).toContain("Email is required");
     });
-
-    // An axios-like rejection; the real readErrorResponse reads it.
-    const httpError = (status: number, data?: unknown) =>
-        Object.assign(new Error(`Request failed with status code ${status}`), {
-            response: { status, statusText: "", data }
-        });
 
     it("emits requestError instead of an unhandled rejection on a 500", async () => {
         const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});

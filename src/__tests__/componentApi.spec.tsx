@@ -5,12 +5,12 @@ import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { defineComponent, h, ref } from "vue";
 import { object, string } from "yup";
 
-vi.mock("@qnx/composables/axios", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+vi.mock("@qnx/composables", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables")>()),
     useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { useAsyncAxios } from "@qnx/composables";
 import {
     VqDataTable,
     VqForm,
@@ -104,7 +104,9 @@ describe("component API", () => {
                         <VqForm id="f" action="users" initialValues={{ name: "Ann" }} {...props}>
                             <VqTextField name="name" />
                             <VqSubmitBtn />
-                            <button type="reset" class="reset">Reset</button>
+                            <button type="reset" class="reset">
+                                Reset
+                            </button>
                         </VqForm>
                         <VqSubmitBtn form="f" class="outside" />
                     </div>
@@ -122,10 +124,9 @@ describe("component API", () => {
             const wrapper = mountForm({ disabled: true });
             await flushPromises();
             expect(wrapper.find("input").attributes("disabled")).toBeDefined();
-            expect(wrapper.findAll("button[type=submit]").map((b) => b.attributes("disabled"))).toEqual([
-                "",
-                ""
-            ]);
+            expect(
+                wrapper.findAll("button[type=submit]").map((b) => b.attributes("disabled"))
+            ).toEqual(["", ""]);
 
             await wrapper.find("form").trigger("submit");
             await settle();
@@ -183,12 +184,16 @@ describe("component API", () => {
                     setup() {
                         const { wrapper: Form } = useVqForm({ initialValues: { name: "Bob" } });
                         return () =>
-                            h(Form, { action: "users" }, {
-                                default: (props: VqFormSlotProps) => {
-                                    last = props;
-                                    return h(VqTextField, { name: "name" });
+                            h(
+                                Form,
+                                { action: "users" },
+                                {
+                                    default: (props: VqFormSlotProps) => {
+                                        last = props;
+                                        return h(VqTextField, { name: "name" });
+                                    }
                                 }
-                            });
+                            );
                     }
                 }),
                 { global: global() }
@@ -231,6 +236,9 @@ describe("component API", () => {
 
     it("useMessageInstance has an info message", () => {
         useMessageInstance().info("Heads up");
-        expect(useMessageStore().items.at(-1)).toMatchObject({ message: "Heads up", color: "info" });
+        expect(useMessageStore().items.at(-1)).toMatchObject({
+            message: "Heads up",
+            color: "info"
+        });
     });
 });

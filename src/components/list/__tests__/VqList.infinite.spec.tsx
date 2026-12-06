@@ -5,16 +5,19 @@ import { VInfiniteScroll } from "vuetify/components";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { ref } from "vue";
 
-vi.mock("@qnx/composables/axios", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+vi.mock("@qnx/composables", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables")>()),
     useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { useAsyncAxios } from "@qnx/composables";
 import { VqList } from "../VqList";
 import type { VqListSlotProps } from "../VqList";
 
-const page = (n: number, total: number) => ({ data: Array.from({ length: n }, (_, i) => ({ id: i })), total });
+const page = (n: number, total: number) => ({
+    data: Array.from({ length: n }, (_, i) => ({ id: i })),
+    total
+});
 const urls = () => vi.mocked(useAsyncAxios).mock.calls.map(([url]) => String(url));
 
 describe("VqList paging", () => {
@@ -74,7 +77,11 @@ describe("VqList paging", () => {
             vi.mocked(useAsyncAxios).mockRejectedValueOnce(new Error("down") as never);
             expect(await loadMore()).toBe("error");
             expect(await loadMore()).toBe("ok");
-            expect(urls().slice(1).map((u) => u.match(/page=\d/)![0])).toEqual(["page=2", "page=2"]);
+            expect(
+                urls()
+                    .slice(1)
+                    .map((u) => u.match(/page=\d/)![0])
+            ).toEqual(["page=2", "page=2"]);
             errorSpy.mockRestore();
         });
 
@@ -122,9 +129,12 @@ describe("VqList paging", () => {
         it("resets the scroll when the list restarts from the first page", async () => {
             const list = ref<VqList>();
             vi.mocked(useAsyncAxios).mockResolvedValue(page(2, 2) as never);
-            const wrapper = mount(() => <VqList ref={list} action="posts" pageSize={2} infinite />, {
-                global: global()
-            });
+            const wrapper = mount(
+                () => <VqList ref={list} action="posts" pageSize={2} infinite />,
+                {
+                    global: global()
+                }
+            );
             await flushPromises();
             const reset = vi.spyOn(wrapper.findComponent(VInfiniteScroll).vm as any, "reset");
             await list.value!.reload();
@@ -142,7 +152,10 @@ describe("VqList paging", () => {
             await retry.find(".v-btn").trigger("click");
             expect(onClick).toHaveBeenCalled();
 
-            const custom = await mountInfinite({}, { empty: () => <p class="none">No more posts</p> });
+            const custom = await mountInfinite(
+                {},
+                { empty: () => <p class="none">No more posts</p> }
+            );
             const emptySlot = custom.findComponent(VInfiniteScroll).vm.$slots.empty!;
             expect(mount(() => emptySlot({ side: "end", props: {} })).text()).toBe("No more posts");
         });

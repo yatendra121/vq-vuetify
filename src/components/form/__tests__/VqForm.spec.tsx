@@ -49,7 +49,7 @@ describe("VqForm", () => {
     it("registers the form in the store on mount and provides its id", () => {
         const wrapper = mountForm({}, { default: () => <FormIdProbe /> });
         const store = useFormStore();
-        expect(store.forms["create-user"]).toEqual({ busy: false });
+        expect(store.forms["create-user"]).toEqual({ busy: false, disabled: false });
         expect(wrapper.find(".probe").text()).toBe("create-user");
     });
 

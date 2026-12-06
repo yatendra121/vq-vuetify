@@ -18,14 +18,10 @@ const defineFormWrapper = (formId: string, form: FormContext<any>) =>
         emits: submitEmits,
         slots: Object as SlotsType<{ default?: (props: VqFormSlotProps) => any }>,
         setup(props, { attrs, emit, slots, expose }) {
-            const { submit, slotProps, exposed } = useFormSubmit(() => formId, props, emit, form);
+            const { exposed, render } = useFormSubmit(() => formId, props, emit, form);
             expose(exposed);
 
-            return () => (
-                <form novalidate id={formId} onSubmit={submit} {...attrs}>
-                    {slots.default?.(slotProps())}
-                </form>
-            );
+            return () => render(attrs, slots);
         }
     });
 

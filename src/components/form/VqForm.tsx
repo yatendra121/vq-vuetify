@@ -68,14 +68,10 @@ export const VqForm = defineComponent({
             () => form.resetForm({ values: applyValuesSchema(props.initialValues, props.valuesSchema) })
         );
 
-        const { submit, slotProps, exposed } = useFormSubmit(() => formId.value, props, emit, form);
+        const { exposed, render } = useFormSubmit(() => formId.value, props, emit, form);
         expose(exposed);
 
-        return () => (
-            <form novalidate id={formId.value} onSubmit={submit} {...attrs}>
-                {slots.default?.(slotProps())}
-            </form>
-        );
+        return () => render(attrs, slots);
     }
 });
 

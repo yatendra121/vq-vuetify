@@ -15,6 +15,7 @@ import {
     VqDataTable,
     VqForm,
     VqList,
+    VqSubmitBtn,
     VqTextField,
     useMessageInstance,
     useVqForm,
@@ -92,6 +93,59 @@ describe("component API", () => {
             form.value!.reset();
             await flushPromises();
             expect(wrapper.find("input").element.value).toBe("a@b.c");
+        });
+    });
+
+    describe("VqForm on Vuetify's VForm", () => {
+        const mountForm = (props: Record<string, unknown>) =>
+            mount(
+                () => (
+                    <div>
+                        <VqForm id="f" action="users" initialValues={{ name: "Ann" }} {...props}>
+                            <VqTextField name="name" />
+                            <VqSubmitBtn />
+                            <button type="reset" class="reset">Reset</button>
+                        </VqForm>
+                        <VqSubmitBtn form="f" class="outside" />
+                    </div>
+                ),
+                { global: global(), attachTo: document.body }
+            );
+
+        it("renders a v-form", () => {
+            const wrapper = mountForm({});
+            expect(wrapper.find("form").classes()).toContain("v-form");
+            wrapper.unmount();
+        });
+
+        it("disabled disables its fields and submit buttons, and blocks submitting", async () => {
+            const wrapper = mountForm({ disabled: true });
+            await flushPromises();
+            expect(wrapper.find("input").attributes("disabled")).toBeDefined();
+            expect(wrapper.findAll("button[type=submit]").map((b) => b.attributes("disabled"))).toEqual([
+                "",
+                ""
+            ]);
+
+            await wrapper.find("form").trigger("submit");
+            await settle();
+            expect(useAsyncAxios).not.toHaveBeenCalled();
+            wrapper.unmount();
+        });
+
+        it("readonly makes its fields read-only", async () => {
+            const wrapper = mountForm({ readonly: true });
+            expect(wrapper.find("input").attributes("readonly")).toBeDefined();
+            wrapper.unmount();
+        });
+
+        it("a reset button restores the initial values", async () => {
+            const wrapper = mountForm({});
+            await wrapper.find("input").setValue("changed");
+            await wrapper.find("form").trigger("reset");
+            await flushPromises();
+            expect(wrapper.find("input").element.value).toBe("Ann");
+            wrapper.unmount();
         });
     });
 

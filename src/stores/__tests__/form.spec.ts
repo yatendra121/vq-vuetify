@@ -15,7 +15,7 @@ describe("useFormStore", () => {
     it("addForm registers a form that is not busy", () => {
         const store = useFormStore();
         store.addForm("create-user");
-        expect(store.forms["create-user"]).toEqual({ busy: false });
+        expect(store.forms["create-user"]).toEqual({ busy: false, disabled: false });
     });
 
     it("removeForm deletes the form", () => {

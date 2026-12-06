@@ -388,6 +388,8 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 | `initialValues`          | `object`   | `undefined` | Initial values — form resets when this changes   |
 | `validationSchema`       | `object`   | `undefined` | Yup validation schema. It can be swapped later, but vee-validate ignores one first set after the form is created; change the form's `key` to recreate it |
 | `valuesSchema`           | `object`   | `undefined` | Maps nested response fields to flat form fields  |
+| `disabled`               | `boolean`  | `false`     | Disables every field and `VqSubmitBtn`, and blocks submitting |
+| `readonly`               | `boolean`  | `false`     | Makes every field read-only                      |
 | `formData`               | `boolean`  | `false`     | Submit as `multipart/form-data`                  |
 | `successResponseHandler` | `function` | —           | Custom success handler                           |
 | `errorResponseHandler`   | `function` | —           | Custom error handler                             |
@@ -400,6 +402,8 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 | `error`         | `ApiResponse` | Server returns an error body: a 400 or 422, or a body with an `errorCode` at another status (401, 403, 404, 409…) |
 | `invalid`       | vee-validate invalid-submit context | Client-side validation fails; nothing is sent |
 | `request-error` | `AxiosError`  | Request fails without an error body (network failures, a 5xx without an `errorCode`) |
+
+It renders Vuetify's `VForm`, so `disabled` and `readonly` reach every Vuetify input inside it, Vuetify's `submit` event is emitted, and a `type="reset"` button restores the initial values.
 
 **Default slot** receives `{ values, errors, meta, loading }`, so the template can react to the form without a ref:
 

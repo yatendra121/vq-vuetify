@@ -30,14 +30,15 @@ const VqSubmitBtnImpl = defineComponent({
         const injectedFormId = injectFormId();
 
         // `form` targets a form from outside it, where nothing is injected.
-        const loading = computed(() => {
+        const state = computed(() => {
             const formId = props.form ?? injectedFormId?.value;
-            return !!(formId && formStore.forms[formId]?.busy);
+            return formId ? formStore.forms[formId] : undefined;
         });
 
         return () => (
             <VBtn
-                loading={loading.value}
+                loading={!!state.value?.busy}
+                disabled={!!state.value?.disabled}
                 {...{ type: "submit", form: props.form }}
                 {...defaults.value}
                 text={props.text ?? locale.submit}

@@ -1,4 +1,14 @@
-import { computed, onBeforeUnmount, onMounted, watch, type PropType } from "vue";
+import {
+    computed,
+    h,
+    mergeProps,
+    onBeforeUnmount,
+    onMounted,
+    watch,
+    type PropType,
+    type SetupContext
+} from "vue";
+import { VForm } from "vuetify/components";
 import { readErrorResponse, useAsyncAxios } from "@qnx/composables/axios";
 import { ApiResponse, objectToFormData } from "@qnx/composables";
 import { useFormStore } from "../stores/form";
@@ -21,6 +31,19 @@ export const submitProps = {
     method: {
         type: String as PropType<HttpMethod>,
         default: "POST"
+    },
+    /**
+     * Disables every field and its `VqSubmitBtn`, and blocks submitting, as Vuetify's
+     * VForm `disabled` does.
+     */
+    disabled: {
+        type: Boolean,
+        default: false
+    },
+    /** Makes every field read-only, as Vuetify's VForm `readonly` does. */
+    readonly: {
+        type: Boolean,
+        default: false
     },
     /** Send the values as `multipart/form-data` (needed for files) instead of JSON. */
     formData: {
@@ -47,6 +70,8 @@ export const submitProps = {
 export interface SubmitProps {
     action: string;
     method: HttpMethod;
+    disabled: boolean;
+    readonly: boolean;
     formData: boolean;
     successResponseHandler?: (response: ApiResponseValue, actions: SubmissionContext) => void;
     errorResponseHandler?: (
@@ -131,11 +156,15 @@ export const useFormSubmit = (
     const loading = computed(() => !!formStore.forms[getFormId()]?.busy);
 
     provideFormId(computed(getFormId));
-    onMounted(() => formStore.addForm(getFormId()));
+    onMounted(() => formStore.addForm(getFormId(), props.disabled));
     watch(getFormId, (newId, oldId) => {
         formStore.removeForm(oldId);
-        formStore.addForm(newId);
+        formStore.addForm(newId, props.disabled);
     });
+    watch(
+        () => props.disabled,
+        (val) => formStore.changeDisabled(getFormId(), val)
+    );
     onBeforeUnmount(() => formStore.removeForm(getFormId()));
 
     const onFailure = (response: AxiosError<ApiResponseValue>, actions: SubmissionContext) => {
@@ -172,7 +201,7 @@ export const useFormSubmit = (
 
         // Pressing Enter in a field submits implicitly, even while the submit
         // button shows its loading state.
-        if (formStore.forms[formId]?.busy) return;
+        if (formStore.forms[formId]?.busy || props.disabled) return;
 
         const postData = props.formData ? objectToFormData(values) : values;
 
@@ -226,5 +255,26 @@ export const useFormSubmit = (
         loading
     };
 
-    return { submit, slotProps, exposed };
+    /**
+     * Renders the form: a Vuetify VForm, so `disabled` and `readonly` reach every Vuetify
+     * input inside it. VForm's own reset empties its inputs; resetting the vee-validate
+     * form afterwards restores the initial values instead.
+     */
+    const render = (attrs: SetupContext["attrs"], slots: SetupContext["slots"]) =>
+        h(
+            VForm,
+            mergeProps(
+                {
+                    id: getFormId(),
+                    disabled: props.disabled,
+                    readonly: props.readonly,
+                    onSubmit: submit,
+                    onReset: () => form.resetForm()
+                },
+                attrs
+            ),
+            { default: () => slots.default?.(slotProps()) }
+        );
+
+    return { submit, slotProps, exposed, render };
 };

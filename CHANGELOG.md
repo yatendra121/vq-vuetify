@@ -76,6 +76,10 @@ Deprecated
 
 Fixes
 
+- `VqForm` / `useVqForm` emit `success` with an `ApiResponse` whose getters work when the body is not a JSON object, such as `null`. Before, `getMessage()` on it threw, as `@qnx/client` 1.0's `ApiResponse` only replaces a missing body
+- `VqDataTableItemAction` treats a success whose body is `null` as a success. Before, it showed the request-failed message and didn't reload the table, although the request had succeeded
+- `VqForm` / `useVqForm` emit `request-error`, not `error`, for a 400 or 422 whose body is not a JSON object, such as a text one, which has no field errors to show; `VqDataTableItemAction` shows the request-failed message for it
+- `@qnx/client` is no longer a dev dependency: `@qnx/composables` brings it and re-exports what the components use
 - Requests go through the axios instance an app provides with `provideAxiosInstance(app, config)`, or a parent component with `provide(axiosInstanceKey, instance)`. Before, `VqDataTable`, `VqList`, `VqAutocomplete`, `VqForm`, `useVqForm` and `VqDataTableItemAction` sent their requests from watchers and click handlers, where no provided instance is found, so they always used the global one from `setAxiosInstance`
 - `VqList` pages a response without a `total`: a page shorter than `page-size` is the last one. Before, it stopped after the first page
 - `VqDataTable` sends `search` to the server. Before, a `search` change only made the table request the same page again, without it

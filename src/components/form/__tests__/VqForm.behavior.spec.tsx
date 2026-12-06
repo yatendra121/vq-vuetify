@@ -90,6 +90,28 @@ describe("VqForm behaviour", () => {
         errorSpy.mockRestore();
     });
 
+    it("emits success with a readable ApiResponse for a null body", async () => {
+        vi.mocked(useAsyncAxios).mockResolvedValue(null as never);
+        const wrapper = mountForm();
+        await wrapper.find("form").trigger("submit");
+        await settle();
+
+        const [response] = wrapper.emitted("success")![0] as [ApiResponse];
+        expect(response.getMessage()).toBeUndefined();
+        expect(response.getErrors()).toEqual({});
+    });
+
+    it("emits requestError for a 422 whose body isn't an object", async () => {
+        const failure = httpError(422, "Unprocessable");
+        vi.mocked(useAsyncAxios).mockRejectedValue(failure as never);
+        const wrapper = mountForm();
+        await wrapper.find("form").trigger("submit");
+        await settle();
+
+        expect(wrapper.emitted("error")).toBeUndefined();
+        expect(wrapper.emitted("requestError")?.[0]).toEqual([failure]);
+    });
+
     it("emits requestError for a 422 without an error body", async () => {
         const failure = httpError(422);
         vi.mocked(useAsyncAxios).mockRejectedValue(failure as never);

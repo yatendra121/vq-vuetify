@@ -13,6 +13,7 @@ vi.mock("@qnx/composables/axios", async (importOriginal) => ({
 
 import { useAsyncAxios } from "@qnx/composables/axios";
 import { useMessageStore } from "../../../stores/message";
+import { useListFilterStore } from "../../../stores/listFilter";
 import { VqDataTableItemAction } from "../VqDataTableItemAction";
 
 // The row-action button opens a teleported confirmation dialog; confirming it
@@ -47,7 +48,10 @@ describe("VqDataTableItemAction", () => {
     it("sizes its dialog at 400px, which dialog-props changes", () => {
         expect(mountAction().findComponent(VDialog).props("maxWidth")).toBe(400);
         const wrapper = mountAction({ dialogProps: { maxWidth: 600, scrim: false } });
-        expect(wrapper.findComponent(VDialog).props()).toMatchObject({ maxWidth: 600, scrim: false });
+        expect(wrapper.findComponent(VDialog).props()).toMatchObject({
+            maxWidth: 600,
+            scrim: false
+        });
         wrapper.unmount();
     });
 
@@ -89,9 +93,9 @@ describe("VqDataTableItemAction", () => {
         await wrapper.find(".v-btn").trigger("click");
         await flushPromises();
 
-        const confirmBtn = Array.from(
-            document.body.querySelectorAll<HTMLElement>(".v-btn")
-        ).find((b) => b.textContent?.trim() === "Confirm");
+        const confirmBtn = Array.from(document.body.querySelectorAll<HTMLElement>(".v-btn")).find(
+            (b) => b.textContent?.trim() === "Confirm"
+        );
         expect(confirmBtn).toBeTruthy();
 
         confirmBtn!.click();
@@ -157,6 +161,32 @@ describe("VqDataTableItemAction", () => {
         await confirm(wrapper);
 
         expect(useMessageStore().items.at(-1)?.message).toBe("Please check input values.");
+        wrapper.unmount();
+    });
+
+    it("treats a success without a JSON object body, such as null or a 204, as a success", async () => {
+        for (const body of [null, ""]) {
+            vi.mocked(useAsyncAxios).mockResolvedValue(body as never);
+            const before = useMessageStore().items.length;
+            const reload = vi.spyOn(useListFilterStore(), "setReloadValue");
+            const wrapper = mountAction();
+            await confirm(wrapper);
+
+            expect(useMessageStore().items.length).toBe(before);
+            expect(reload).toHaveBeenCalledWith("users_filter", true);
+            reload.mockRestore();
+            wrapper.unmount();
+        }
+    });
+
+    it("shows the request-failed message for a 422 whose body isn't an object", async () => {
+        vi.mocked(useAsyncAxios).mockRejectedValue(httpError(422, "Unprocessable") as never);
+        const wrapper = mountAction();
+        await confirm(wrapper);
+
+        expect(useMessageStore().items.at(-1)?.message).toBe(
+            "Something went wrong. Please try again."
+        );
         wrapper.unmount();
     });
 

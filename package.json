@@ -86,7 +86,6 @@
         }
     },
     "devDependencies": {
-        "@qnx/client": "^1.0.0-beta.2",
         "@qnx/composables": "^1.0.0-beta.1",
         "@tinymce/tinymce-vue": "^6.3.0",
         "@types/node": "^26.6.6",

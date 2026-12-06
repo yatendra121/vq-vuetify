@@ -10,13 +10,13 @@ import {
     VTooltip
 } from "vuetify/components";
 import { readErrorResponse } from "@qnx/composables/axios";
-import { ApiResponse } from "@qnx/composables";
 import type { ApiResponseValue } from "@qnx/composables";
 import { useRequest } from "../../composables/useRequest";
 import { useMessageInstance } from "../../composables/useMessageInstance";
 import { injectTableListId } from "../../composables/context";
 import { useListFilterStore } from "../../stores/listFilter";
 import { isAbortError } from "../../utils/abort";
+import { isResponseBody, toApiResponse } from "../../utils/apiResponse";
 import { useVqLocale, useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
@@ -118,8 +118,7 @@ const VqDataTableItemActionImpl = defineComponent({
                 signal: abortController.signal
             })
                 .then((res) => {
-                    const apiRes = new ApiResponse(res);
-                    const message = apiRes.getMessage();
+                    const message = toApiResponse(res).getMessage();
                     if (message) useMessage.success(message);
                     dialog.value = false;
                     // Read now, so a changed `id` reloads the table it names today.
@@ -137,7 +136,11 @@ const VqDataTableItemActionImpl = defineComponent({
                     let message: string | undefined;
                     try {
                         const { data } = readErrorResponse(err);
-                        message = data.error || data.message || locale.submitErrorMessage;
+                        if (isResponseBody(data)) {
+                            const body = toApiResponse(data);
+                            message =
+                                body.getError() || body.getMessage() || locale.submitErrorMessage;
+                        }
                     } catch {
                         // No error body to read, such as a network error or a 5xx page.
                     }

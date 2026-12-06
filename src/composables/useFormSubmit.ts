@@ -11,6 +11,7 @@ import {
 import { VForm } from "vuetify/components";
 import { readErrorResponse } from "@qnx/composables/axios";
 import { ApiResponse, objectToFormData } from "@qnx/composables";
+import { isResponseBody, toApiResponse } from "../utils/apiResponse";
 import { useFormStore } from "../stores/form";
 import { useRequest } from "./useRequest";
 import { provideFormId, provideFormValidateOn } from "./context";
@@ -195,14 +196,14 @@ export const useFormSubmit = (
             return;
         }
 
-        if (error.data) {
-            const apiResponse = new ApiResponse(error.data);
+        if (isResponseBody(error.data)) {
+            const apiResponse = toApiResponse(error.data);
             actions.setErrors(apiResponse.getErrors());
             emit("error", apiResponse);
             return;
         }
 
-        // A 400/422 without a body: nothing to show on the fields, but the submit
+        // A 400/422 without a JSON object body, such as an empty or a text one: nothing to show on the fields, but the submit
         // still failed, and without an event the form would just do nothing.
         emit("requestError", response);
     };
@@ -228,8 +229,7 @@ export const useFormSubmit = (
                         props.successResponseHandler(response, actions);
                         return;
                     }
-                    const apiResponse = new ApiResponse(response);
-                    emit("success", apiResponse);
+                    emit("success", toApiResponse(response));
                 },
                 (response: AxiosError<ApiResponseValue>) => onFailure(response, actions)
             )

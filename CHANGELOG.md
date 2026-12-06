@@ -27,6 +27,7 @@ Changes in behaviour:
 - `VqTextEditor` loads TinyMCE from `/static/tinymce/tinymce.min.js` on the app's own origin by default, instead of from `http://localhost:3000/`. Its default plugins and toolbar no longer list ones TinyMCE 7 removed (`template`, `print`) or that need a paid plan (`permanentpen`, `formatpainter`, `pageembed`, `a11ycheck`, comments, `checklist`)
 - The published `exports` no longer have a `require` entry: the package is ES modules only, and that entry pointed CommonJS tools at ES module code
 - Peer dependency ranges are set: `vue` `^3.5`, `vee-validate` `^4.12`, `axios` `^1.2.3` (the version `@qnx/composables` 1.0 needs), `yup` `^1`
+- `VqOtpInput` no longer sets `base-color="primary"`, so its boxes look like Vuetify's `VOtpInput` and the other fields. Set `defaults: { VqOtpInput: { baseColor: 'primary' } }` to keep it
 - `VqForm` / `useVqForm` events are renamed to short names: `submitted-success` → `success`, `submitted-error` → `error`, `submitted-client-error` → `invalid`, `submitted-request-error` → `request-error`. The payloads are the same. The misspelled `submited-*` events, deprecated since 0.9, are removed too
 - `VqMessageQueue` uses Vuetify's `VSnackbarQueue`. A message leaves the message store when it is shown, and the snackbar is fixed to the window instead of positioned in its parent. The `Close` / `Next(n)` action stays
 - `VqFileUpload` shows its error state like the other fields, with the input in error colours
@@ -65,7 +66,7 @@ Features
 - `v-model` on a field follows the form's value both ways, and `setFieldValue`, `setValues` and a reset update it
 - `VqList`'s `infinite` prop loads pages as the end of the list scrolls into view, with Vuetify's `VInfiniteScroll`, instead of with the button. `infinite-props` go to it, its `loading`, `empty` and `error` slots can be given to `VqList`, a failed page shows a retry button, and the scroll starts over when the list reloads from the first page
 - `VqDataTable`'s `loading-color` prop sets the colour of its loading bar, which was always `primary`. It can be set app-wide with `defaults: { VqDataTable: { loadingColor } }`
-- `VqSubmitBtn`, `VqListLoadMoreBtn`, `VqDataTableItemAction`, `VqOtpInput` and `VqMessageQueue` read their styling from `createVuetify({ defaults })` under their own name, like Vuetify's components: `defaults: { VqSubmitBtn: { color: 'secondary' } }`. A prop on the component still wins, and `defaults.VBtn` still applies inside them
+- Every Vq component reads its styling from `createVuetify({ defaults })` under its own name, like Vuetify's components: `defaults: { VqSubmitBtn: { color: 'secondary', size: 'large' }, VqTextField: { variant: 'outlined' }, VqDataTable: { density: 'compact' } }`. Any prop of the Vuetify component it renders can be set there, `class` and `style` too, and nested defaults (`VqSubmitBtn: { VBtn: { … } }`) apply inside it. A prop on the component still wins, and `defaults.VBtn`, `defaults.VTextField` and so on still apply
 - `VqDataTable`, `VqList` and `VqAutocomplete` read a page as `@qnx/response` 1.0 sends it, `{ data: Row[], total }`. The nested `{ data: { data: Row[], total } }` still works
 
 Types

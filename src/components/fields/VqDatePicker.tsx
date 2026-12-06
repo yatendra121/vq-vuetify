@@ -2,6 +2,7 @@ import { computed, defineComponent, PropType } from "vue";
 import { VDateInput } from "vuetify/components";
 import type { ComponentInstance, VqFieldComponent } from "../../types";
 import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 import { formatDate, parseDate, type DateValue } from "../../utils/date";
 
 type Value = DateValue | DateValue[] | null | undefined;
@@ -29,6 +30,7 @@ const VqDatePickerImpl = defineComponent({
     },
     emits: vqFieldEmits,
     setup(props, { attrs, slots }) {
+        const defaults = useVqDefaults("VqDatePicker");
         const field = useVqField<Value>(props, attrs);
         const value = field.value;
 
@@ -57,6 +59,7 @@ const VqDatePickerImpl = defineComponent({
 
         return () => (
             <VDateInput
+                {...defaults.value}
                 multiple={props.multiple}
                 modelValue={inputValue.value}
                 onUpdate:modelValue={updateValue}

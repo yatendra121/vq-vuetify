@@ -104,6 +104,20 @@ describe("data loading", () => {
             expect(urls()).toHaveLength(2);
         });
 
+        it("passes the table props of Vuetify defaults on, but not its own options", async () => {
+            const vuetify = createVuetify({
+                defaults: { VqDataTable: { density: "compact", filterDebounce: 60 } }
+            });
+            const wrapper = mount(
+                () => <VqDataTable action="users" headers={headers} />,
+                plugins(vuetify)
+            );
+            await settle();
+            const table = wrapper.find(".v-table");
+            expect(table.classes()).toContain("v-table--density-compact");
+            expect(table.attributes()).not.toHaveProperty("filterdebounce");
+        });
+
         it("sends params, and refetches from the first page only when they change", async () => {
             const status = ref("active");
             const tick = ref(0);

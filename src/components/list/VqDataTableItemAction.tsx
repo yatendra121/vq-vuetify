@@ -92,9 +92,7 @@ const VqDataTableItemActionImpl = defineComponent({
         const text = useVqText();
         const defaults = useVqDefaults("VqDataTableItemAction", {
             color: "primary",
-            variant: "text",
-            size: undefined,
-            density: undefined
+            variant: "text"
         });
 
         const dialog = ref(false);

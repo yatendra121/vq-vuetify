@@ -1,5 +1,6 @@
 import { defineComponent, h, mergeProps, type Component } from "vue";
 import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 
 interface VqFieldOptions {
     /**
@@ -13,7 +14,8 @@ interface VqFieldOptions {
  * Internal — defines a Vq* wrapper that binds a Vuetify input to the form field `name`:
  * the input shows the field's value and its validation error, and reports its changes and
  * blur to the form. Every other attr, event and slot goes to the input, and an attr given
- * by the app wins over these bindings.
+ * by the app wins over these bindings. The props set in `createVuetify({ defaults })` for
+ * `componentName` go to the input too.
  */
 export const defineVqField = (
     componentName: string,
@@ -30,11 +32,13 @@ export const defineVqField = (
             const field = useVqField(props, attrs, {
                 emptyValue: options.emptyValue && (() => options.emptyValue!(attrs))
             });
+            const defaults = useVqDefaults(componentName);
 
             return () =>
                 h(
                     Field,
                     mergeProps(
+                        defaults.value,
                         {
                             modelValue: field.value.value,
                             "onUpdate:modelValue": field.update,

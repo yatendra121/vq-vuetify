@@ -341,23 +341,24 @@ It renders Vuetify's `VSnackbarQueue`, so it takes the same props and slots: `<V
 
 ### Theming with Vuetify defaults
 
-Vq components read their look from `createVuetify({ defaults })` under their own name, just like Vuetify's components, so you can restyle them once for the whole app. A prop set on the component still wins:
+Vq components read their look from `createVuetify({ defaults })` under their own name, just like Vuetify's components, so you can restyle them once for the whole app. Any prop of the Vuetify component they render can be set there, `class` and `style` too, and a prop set on the component still wins:
 
 ```ts
 createVuetify({
   defaults: {
-    VqSubmitBtn: { color: 'secondary', variant: 'tonal' },
+    VqSubmitBtn: { color: 'secondary', variant: 'tonal', VIcon: { size: 'small' } }, // nested defaults, as in Vuetify
     VqListLoadMoreBtn: { variant: 'outlined' },
     VqDataTableItemAction: { color: 'error' },
     VqOtpInput: { baseColor: 'secondary' },
     VqMessageQueue: { location: 'bottom end', timeout: 5000 },
-    VqDataTable: { loadingColor: 'secondary' },
+    VqDataTable: { loadingColor: 'secondary', density: 'compact' },
+    VqTextField: { variant: 'outlined' },
     VBtn: { rounded: 'xl' } // still applies inside Vq components
   }
 })
 ```
 
-Fields (`VqTextField`, `VqSelect`, …) render the Vuetify field directly, so `defaults.VTextField`, `defaults.VSelect` and so on already apply to them.
+Fields (`VqTextField`, `VqSelect`, …) render the Vuetify field directly, so `defaults.VTextField`, `defaults.VSelect` and so on apply to them too, while `defaults.VqTextField` applies to `VqTextField` only.
 
 ## 📘 API Reference
 

@@ -170,8 +170,9 @@ const VqListImpl = defineComponent({
         const text = useVqText();
         const infiniteScroll = ref<{ reset: () => void }>();
 
-        const defaults = useVqDefaults("VqList", { filterDebounce: 0 });
-        const debounce = () => props.filterDebounce ?? (defaults.value.filterDebounce as number);
+        const defaults = useVqDefaults("VqList");
+        const debounce = () =>
+            props.filterDebounce ?? (defaults.option("filterDebounce") as number | undefined) ?? 0;
         const { t } = useLocale();
 
         const listOptions = reactive({
@@ -329,6 +330,7 @@ const VqListImpl = defineComponent({
                               ? { ...listSlots, default: () => defaultSlot(slotProps) }
                               : listSlots
                     }
+                    {...defaults.value}
                     {...attrs}
                 />
             );

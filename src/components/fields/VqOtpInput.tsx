@@ -13,7 +13,7 @@ const VqOtpInputImpl = defineComponent({
     setup(props, { attrs, slots }) {
         // Starts empty, without discarding a value from the form's initialValues.
         const field = useVqField<string | undefined>(props, attrs, { emptyValue: () => "" });
-        const defaults = useVqDefaults("VqOtpInput", { baseColor: "primary", variant: undefined });
+        const defaults = useVqDefaults("VqOtpInput");
 
         return () => {
             const messages = field.errorMessages();

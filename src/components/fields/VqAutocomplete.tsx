@@ -1,6 +1,7 @@
 import { computed, defineComponent, onMounted, ref, watch, type PropType } from "vue";
 import { VAutocomplete } from "vuetify/components";
 import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 import { useListFetch } from "../../composables/useListFetch";
 import type { ComponentInstance } from "../../types";
 
@@ -37,6 +38,7 @@ const VqAutocompleteImpl = defineComponent({
         error: (_error: unknown) => true
     },
     setup(props, { attrs, slots, emit }) {
+        const defaults = useVqDefaults("VqAutocomplete");
         const field = useVqField(props, attrs);
         const fetchedItems = ref<unknown[]>();
         const items = computed(() => (props.action && fetchedItems.value) || props.items);
@@ -64,6 +66,7 @@ const VqAutocompleteImpl = defineComponent({
 
         return () => (
             <VAutocomplete
+                {...defaults.value}
                 loading={loading.value}
                 modelValue={field.value.value}
                 onUpdate:modelValue={field.update}

@@ -16,9 +16,7 @@ const VqMessageQueueImpl = defineComponent({
         const defaults = useVqDefaults("VqMessageQueue", {
             timeout: 2500,
             location: "top center",
-            transition: "scale-transition",
-            variant: undefined,
-            rounded: undefined
+            transition: "scale-transition"
         });
 
         const queue = computed(() =>

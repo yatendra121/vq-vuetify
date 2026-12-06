@@ -147,11 +147,9 @@ const VqDataTableImpl = defineComponent({
         const autoId = useAutoId("vq-table");
         const listId = computed(() => props.id ?? autoId);
         const filterId = computed(() => `${listId.value}_filter`);
-        const defaults = useVqDefaults("VqDataTable", {
-            loadingColor: "primary",
-            filterDebounce: 0
-        });
-        const debounce = () => props.filterDebounce ?? (defaults.value.filterDebounce as number);
+        const defaults = useVqDefaults("VqDataTable");
+        const debounce = () =>
+            props.filterDebounce ?? (defaults.option("filterDebounce") as number | undefined) ?? 0;
 
         const defaultOptions = reactive({
             page: props.page,
@@ -314,7 +312,11 @@ const VqDataTableImpl = defineComponent({
             return (
                 <VDataTableServer
                     loading={
-                        loading.value ? (props.loadingColor ?? defaults.value.loadingColor) : false
+                        loading.value
+                            ? (props.loadingColor ??
+                              (defaults.option("loadingColor") as string | undefined) ??
+                              "primary")
+                            : false
                     }
                     page={defaultOptions.page}
                     itemsPerPage={defaultOptions.itemsPerPage}
@@ -327,6 +329,7 @@ const VqDataTableImpl = defineComponent({
                     modelValue={selected.value}
                     onUpdate:modelValue={select}
                     v-slots={{ ...(serial ? serialSlot : {}), ...tableSlots, ...errorSlots }}
+                    {...defaults.value}
                     {...attrs}
                     headers={serial ? [SERIAL_HEADER, ...headers] : headers}
                 ></VDataTableServer>

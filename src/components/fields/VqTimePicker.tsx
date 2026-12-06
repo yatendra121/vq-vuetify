@@ -2,6 +2,7 @@ import { defineComponent, ref, type PropType } from "vue";
 import { VMenu, VTextField, VTimePicker } from "vuetify/components";
 import type { ComponentInstance, VqFieldComponent } from "../../types";
 import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 
 type VTimePickerProps = ComponentInstance<typeof VTimePicker>["$props"];
 type VMenuProps = ComponentInstance<typeof VMenu>["$props"];
@@ -27,6 +28,7 @@ const VqTimePickerImpl = defineComponent({
     },
     emits: vqFieldEmits,
     setup(props, { attrs, slots }) {
+        const defaults = useVqDefaults("VqTimePicker");
         const field = useVqField<string | undefined>(props, attrs);
         const value = field.value;
         const menu = ref(false);
@@ -41,6 +43,7 @@ const VqTimePickerImpl = defineComponent({
 
         return () => (
             <VTextField
+                {...defaults.value}
                 modelValue={value.value}
                 // The field is read-only, so this is only its clear icon.
                 onUpdate:modelValue={(val: string | null) => field.update(val || undefined)}

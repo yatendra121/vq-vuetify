@@ -13,7 +13,7 @@ const VqListLoadMoreBtnImpl = defineComponent({
         const vqList = injectVqList();
 
         const text = useVqText();
-        const defaults = useVqDefaults("VqListLoadMoreBtn", { color: "primary", variant: undefined });
+        const defaults = useVqDefaults("VqListLoadMoreBtn", { color: "primary" });
 
         return () =>
             vqList?.finished.value ? null : (
@@ -34,6 +34,7 @@ const VqListLoadMoreBtnImpl = defineComponent({
  * A `v-btn` that loads the next page of the enclosing `VqList`, and hides once every
  * item is loaded. Takes every VBtn prop, event and slot.
  */
-export const VqListLoadMoreBtn = VqListLoadMoreBtnImpl as typeof VqListLoadMoreBtnImpl & typeof VBtn;
+export const VqListLoadMoreBtn = VqListLoadMoreBtnImpl as typeof VqListLoadMoreBtnImpl &
+    typeof VBtn;
 /** The instance a template ref to `VqListLoadMoreBtn` holds. */
 export type VqListLoadMoreBtn = ComponentInstance<typeof VqListLoadMoreBtnImpl>;

@@ -8,6 +8,7 @@ import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { useVqDefaults } from "../useVqDefaults";
 import { VqSubmitBtn } from "../../components/form/VqSubmitBtn";
 import { VqMessageQueue } from "../../components/feedback/VqMessageQueue";
+import { VqTextField } from "../../components/fields/VqTextField";
 
 type DefaultsOptions = NonNullable<NonNullable<Parameters<typeof createVuetify>[0]>["defaults"]>;
 
@@ -23,7 +24,10 @@ describe("Vuetify defaults", () => {
     });
 
     describe("useVqDefaults", () => {
-        const resolve = (defaults: DefaultsOptions | undefined, fallback: Record<string, unknown>) => {
+        const resolve = (
+            defaults: DefaultsOptions | undefined,
+            fallback: Record<string, unknown>
+        ) => {
             let out: Record<string, unknown> = {};
             mount(
                 defineComponent({
@@ -54,11 +58,19 @@ describe("Vuetify defaults", () => {
                 )
             ).toEqual({ color: "secondary", variant: "flat", size: "small" });
         });
+
+        it("passes on every prop of defaults[name], but not nested component defaults", () => {
+            expect(
+                resolve({ VqThing: { block: true, class: "x", VBtn: { size: "large" } } }, {})
+            ).toEqual({ block: true, class: "x" });
+        });
     });
 
     describe("VqSubmitBtn", () => {
         const btn = (defaults?: DefaultsOptions, props: Record<string, unknown> = {}) =>
-            mount(VqSubmitBtn, { props, ...plugins(defaults) }).find(".v-btn").classes();
+            mount(VqSubmitBtn, { props, ...plugins(defaults) })
+                .find(".v-btn")
+                .classes();
 
         it("is primary by default", () => {
             expect(btn()).toContain("bg-primary");
@@ -74,8 +86,37 @@ describe("Vuetify defaults", () => {
             );
         });
 
+        it("takes any VBtn prop and class from defaults.VqSubmitBtn", () => {
+            expect(btn({ VqSubmitBtn: { size: "large", class: "app-submit" } })).toEqual(
+                expect.arrayContaining(["v-btn--size-large", "app-submit"])
+            );
+        });
+
+        it("applies nested defaults.VqSubmitBtn.VBtn to its button", () => {
+            expect(btn({ VqSubmitBtn: { VBtn: { rounded: "xl" } } })).toContain("rounded-xl");
+        });
+
         it("keeps the app's defaults.VBtn", () => {
             expect(btn({ VBtn: { rounded: "xl" } })).toContain("rounded-xl");
+        });
+    });
+
+    describe("fields", () => {
+        const field = (defaults?: DefaultsOptions, attrs: Record<string, unknown> = {}) =>
+            mount(VqTextField, { props: { name: "a" }, attrs, ...plugins(defaults) })
+                .find(".v-field")
+                .classes();
+
+        it("take their props from defaults[name]", () => {
+            expect(field({ VqTextField: { variant: "outlined" } })).toContain(
+                "v-field--variant-outlined"
+            );
+        });
+
+        it("let a prop win over the defaults", () => {
+            expect(field({ VqTextField: { variant: "outlined" } }, { variant: "solo" })).toContain(
+                "v-field--variant-solo"
+            );
         });
     });
 

@@ -54,6 +54,7 @@ Deprecated
 
 Fixes
 
+- `VqTimePicker`'s clear icon (`clearable`) clears the stored time. Before, clicking it left the time unchanged
 - `VqDatatableItemAction` shows the server's error message from an error body, such as a 401, 403 or 409, instead of always the generic one
 - A `VqTableFilter`'s `initial-values` are used from the first request. Before, `VqDataTable` ignored them until a filter changed, and `VqList` did too when the filter came after it
 - `VqDatatableItemAction` reloads the table through the Pinia store of its own app, also when the request returns after another app became active (SSR, several apps on one page)

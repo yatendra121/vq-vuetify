@@ -236,6 +236,20 @@ describe("field wrappers behaviour", () => {
             await settle();
             expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ t: "09:30" });
         });
+
+        it("clears the value with the clear icon", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
+            const wrapper = inForm(() => <VqTimePicker name="t" clearable />, {
+                initialValues: { t: "10:30" }
+            });
+            await wrapper.find(".v-field__clearable .v-icon").trigger("click");
+            await flushPromises();
+
+            expect(wrapper.find("input").element.value).toBe("");
+            await wrapper.find("form").trigger("submit");
+            await settle();
+            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({});
+        });
     });
 
     describe("VqFileInput", () => {

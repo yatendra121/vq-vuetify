@@ -10,6 +10,8 @@ type VMenuProps = ComponentInstance<typeof VMenu>["$props"];
 // shape of VDateInput and VColorInput: a text field with the picker in a menu.
 const VqTimePickerImpl = defineComponent({
     name: "VqTimePicker",
+    // Attrs go to the text field by hand, after the bindings above them.
+    inheritAttrs: false,
     props: {
         /** Path of the field in the enclosing form's values, e.g. `startsAt`. */
         name: {
@@ -42,6 +44,8 @@ const VqTimePickerImpl = defineComponent({
         return () => (
             <VTextField
                 modelValue={value.value}
+                // The field is read-only, so this is only its clear icon.
+                onUpdate:modelValue={(val: string | null) => (value.value = val || undefined)}
                 errorMessages={errorMessage.value}
                 focused={menu.value || undefined}
                 readonly

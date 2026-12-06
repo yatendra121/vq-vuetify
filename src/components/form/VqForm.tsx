@@ -1,0 +1,66 @@
+import { defineComponent, toRef, watch, type PropType } from "vue";
+import { useForm } from "vee-validate";
+import { submitEmits, submitProps, useFormSubmit } from "../../composables/useFormSubmit";
+import { applyValuesSchema } from "../../utils/values";
+import type { ComponentInstance } from "../../types";
+
+/**
+ * A form that validates its Vq* fields with vee-validate, then submits their values to
+ * `action` and reports the outcome through its events. Server validation errors (422)
+ * are shown on the matching fields.
+ */
+export const VqForm = defineComponent({
+    name: "VqForm",
+    props: {
+        /** Unique id of the form; a `VqSubmitBtn` outside the form targets it with `form`. */
+        id: {
+            type: String as PropType<string>,
+            required: true
+        },
+        ...submitProps,
+        /** Starting values; a new object resets the form to it. */
+        initialValues: {
+            type: Object as PropType<Record<string, any> | undefined>,
+            default: () => undefined
+        },
+        /**
+         * Maps form fields to paths in `initialValues`, e.g. `{ city: "address.city" }`
+         * or `{ tagIds: "tags.*.id" }`.
+         */
+        valuesSchema: {
+            type: Object as PropType<Record<string, string>>,
+            default: () => undefined
+        },
+        /** vee-validate schema: a yup/zod typed schema or an object of rules per field. */
+        validationSchema: {
+            type: Object,
+            default: undefined
+        }
+    },
+    emits: submitEmits,
+    setup(props, { attrs, emit, slots }) {
+        // Same guard as vee-validate's own <Form>: useForm only enables schema
+        // validation for a schema present at creation, but then follows the ref.
+        const validationSchema = toRef(props, "validationSchema");
+        const { handleSubmit, resetForm } = useForm({
+            validationSchema: validationSchema.value ? validationSchema : undefined,
+            initialValues: applyValuesSchema(props.initialValues, props.valuesSchema)
+        });
+
+        watch(
+            () => props.initialValues,
+            () => resetForm({ values: applyValuesSchema(props.initialValues, props.valuesSchema) })
+        );
+
+        const onSubmit = useFormSubmit(() => props.id, props, emit, handleSubmit);
+
+        return () => (
+            <form novalidate id={props.id} onSubmit={onSubmit} {...attrs}>
+                {slots.default?.()}
+            </form>
+        );
+    }
+});
+
+/** The instance a template ref to `VqForm` holds. */
+export type VqForm = ComponentInstance<typeof VqForm>;

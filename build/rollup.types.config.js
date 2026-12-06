@@ -83,7 +83,7 @@ export default [
     }),
     createTypesConfig('integrations.d.ts', 'dist/integrations.d.ts', async (code) => {
         const components = globalComponentEntries(
-            await registeredComponents('../src/components/integrations.ts')
+            await registeredComponents('../src/integrations.ts')
         )
         return `${code}\n\ndeclare module 'vue' {\n    export interface GlobalComponents {\n${components}\n    }\n}\n`
     })

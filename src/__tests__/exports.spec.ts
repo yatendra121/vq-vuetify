@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "vue";
-import VqVuetify, * as lib from "../index";
+import VqVuetify, * as lib from "..";
 
 describe("public entry", () => {
     it("exports the documented components and helpers", () => {

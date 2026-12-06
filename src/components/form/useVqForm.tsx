@@ -1,0 +1,99 @@
+import { defineComponent, isReactive, isRef, toValue, watch } from "vue";
+import { useForm, type GenericObject } from "vee-validate";
+import { submitEmits, submitProps, useFormSubmit } from "../../composables/useFormSubmit";
+import { applyValuesSchema } from "../../utils/values";
+import type { FormContext, FormOptions } from "vee-validate";
+
+/** The form component `useVqForm` returns, bound to the form it created. */
+const defineFormWrapper = (formId: string, handleSubmit: FormContext<any>["handleSubmit"]) =>
+    defineComponent({
+        props: submitProps,
+        emits: submitEmits,
+        setup(props, { attrs, emit, slots }) {
+            const onSubmit = useFormSubmit(() => formId, props, emit, handleSubmit);
+
+            return () => (
+                <form novalidate id={formId} onSubmit={onSubmit} {...attrs}>
+                    {slots.default?.()}
+                </form>
+            );
+        }
+    });
+
+/**
+ * The form component of `useVqForm`: a `<form>` that submits the values of the form
+ * `useVqForm` created to `action`, with VqForm's submit props and events.
+ */
+export type VqFormWrapper = ReturnType<typeof defineFormWrapper>;
+
+/**
+ * Pass a type argument to type the form's values: `useVqForm<MyValues>({...})`.
+ * Without one, values stay untyped (`any`) as before; they are never inferred
+ * from `initialValues`, since that would reject reads of fields not listed there.
+ */
+export interface VqFormOption<TValues extends GenericObject = any> extends FormOptions<TValues> {
+    /** Unique id of the form; a `VqSubmitBtn` outside the form targets it with `form`. */
+    formId: string;
+    /** Maps form fields to paths in `initialValues`, as VqForm's `values-schema` does. */
+    valuesSchema?: any;
+    /** vee-validate schema: a yup/zod typed schema or an object of rules per field. */
+    validationSchema?: any;
+}
+
+export interface UseVqFormReturn<TValues extends GenericObject = any> {
+    /** The form component to render; its fields read and write this form's values. */
+    wrapper: VqFormWrapper;
+    resetForm: FormContext<TValues>["resetForm"];
+    values: FormContext<TValues>["values"];
+    errors: FormContext<TValues>["errors"];
+    meta: FormContext<TValues>["meta"];
+    setFieldValue: FormContext<TValues>["setFieldValue"];
+    setValues: FormContext<TValues>["setValues"];
+    setErrors: FormContext<TValues>["setErrors"];
+    validate: FormContext<TValues>["validate"];
+}
+
+/**
+ * Creates a form in script, for access to its values and helpers (`setFieldValue`,
+ * `resetForm`, ...). Render the returned `wrapper` around the Vq* fields.
+ *
+ * @example
+ * const { wrapper: Form, values } = useVqForm<{ email: string }>({ formId: "login" });
+ * // <Form action="login" @submitted-success="onLogin"><VqTextField name="email" /></Form>
+ */
+export const useVqForm = <TValues extends GenericObject = any>(
+    opts: VqFormOption<NoInfer<TValues>>
+): UseVqFormReturn<TValues> => {
+    const { formId, valuesSchema, ...formOptions } = opts;
+
+    const form = useForm<TValues>({
+        ...formOptions,
+        initialValues: applyValuesSchema(toValue(opts.initialValues), valuesSchema)
+    });
+    const { resetForm, handleSubmit } = form;
+
+    // Plain objects are valid `initialValues` too; only reactive sources can change.
+    const source = opts.initialValues as unknown;
+    if (isRef(source) || isReactive(source) || typeof source === "function") {
+        watch(source as () => unknown, () => {
+            resetForm({
+                values: applyValuesSchema(toValue(opts.initialValues), valuesSchema)
+            });
+        });
+    }
+
+    const wrapper = defineFormWrapper(formId, handleSubmit);
+
+    return {
+        wrapper,
+        resetForm,
+        values: form.values,
+        errors: form.errors,
+        meta: form.meta,
+        setFieldValue: form.setFieldValue,
+        setValues: form.setValues,
+        setErrors: form.setErrors,
+        validate: form.validate
+    };
+};
+

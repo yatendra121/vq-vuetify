@@ -1,16 +1,9 @@
-import * as components from "./components/integrations";
-export { setConfig } from "./components/Tinymce/config";
+import { VqTextEditor } from "./integrations/tinymce/VqTextEditor";
+import { createVqPlugin } from "./plugin";
 
-import type { App, Component } from "vue";
+// Components that need an optional dependency, kept out of the main entry.
+export { VqTextEditor } from "./integrations/tinymce/VqTextEditor";
+export type { VqTextEditorInit } from "./integrations/tinymce/VqTextEditor";
+export { setConfig } from "./integrations/tinymce/config";
 
-export * from "./components/integrations";
-
-//Instance of additional components of vq vuetify
-export default {
-    install: (app: App) => {
-        const all = components as Record<string, Component>;
-        for (const key of Object.keys(all)) {
-            if (key.startsWith("Vq")) app.component(key, all[key]);
-        }
-    }
-};
+export default createVqPlugin({ VqTextEditor });

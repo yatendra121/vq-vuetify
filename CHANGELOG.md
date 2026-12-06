@@ -36,6 +36,10 @@ Fixes
 - A `VqTableFilter`'s `initial-values` are used from the first request. Before, `VqDataTable` ignored them until a filter changed, and `VqList` did too when the filter came after it
 - `VqDatatableItemAction` reloads the table through the Pinia store of its own app, also when the request returns after another app became active (SSR, several apps on one page)
 
+Internal
+
+- The source is reorganised by responsibility: `components/{form,fields,list,feedback}`, `composables/`, `stores/`, `utils/` and `integrations/tinymce/`. Duplicated logic is shared: one submit pipeline for `VqForm` and `useVqForm`, one fetch helper (abort and error reporting) for `VqDataTable`, `VqList` and `VqAutocomplete`, one picker-field helper for the date, time and colour pickers, and one plugin helper for both entries. The public API, exported types and global component types are unchanged
+
 ### Prepared as 0.10.0
 
 Not published on its own; these changes ship in 1.0.0-beta.0.

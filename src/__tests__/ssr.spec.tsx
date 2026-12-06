@@ -27,8 +27,8 @@ import {
     VqTextField,
     VqTextarea,
     VqTimePicker
-} from "../index";
-import { useMessageStore } from "../store/reactivity/message";
+} from "..";
+import { useMessageStore } from "../stores/message";
 
 const render = (component: () => unknown, pinia = createPinia()) => {
     const app = createSSRApp({ render: component as () => never });

@@ -17,7 +17,7 @@ import {
     type VqForm as VqFormInstance,
     type VqSubmitBtn as VqSubmitBtnInstance,
     type VqTextField as VqTextFieldInstance
-} from "../index";
+} from "..";
 
 // Each component's same-name type is the instance a template ref holds,
 // as `VTextField` is in Vuetify, so `ref<VqTextField>()` types the ref.

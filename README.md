@@ -135,16 +135,20 @@ That's it — validation, submission, loading state, and server-error display ar
 
 ```text
 src/
-├─ components/
-│  ├─ Vuetify/      # VqForm, VqDataTable, VqList, field inputs…
-│  ├─ Basic/        # VqSubmitBtn, snackbar message queue
-│  └─ Tinymce/      # VqTextEditor (optional integration)
-├─ composables/     # useVqForm, useVqDataTable, useVqList
-├─ config/          # locale / i18n strings
-├─ store/           # Pinia stores (form state, messages)
-├─ types/           # shared TypeScript types
-├─ integrations.ts  # opt-in entry for optional components
-└─ index.ts         # public entry + Vue plugin
+├─ components/       # Vue components, one folder per feature
+│  ├─ form/          # VqForm, VqSubmitBtn, useVqForm
+│  ├─ fields/        # VqTextField, VqAutocomplete, pickers… (+ defineVqField helper)
+│  ├─ list/          # VqDataTable, VqList, VqTableFilter, VqSerialNo, row actions
+│  └─ feedback/      # VqMessageQueue
+├─ composables/      # Vue-aware logic shared by components (fetching, filters, submit)
+├─ stores/           # Pinia stores (forms, lists, filters, messages)
+├─ utils/            # pure helpers (query strings, dates, list pages, values schema)
+├─ integrations/     # optional third-party components (TinyMCE → VqTextEditor)
+├─ config/           # locale / i18n strings
+├─ types/            # shared TypeScript types
+├─ plugin.ts         # shared Vue plugin helper
+├─ integrations.ts   # opt-in entry for optional components
+└─ index.ts          # public entry + Vue plugin
 ```
 
 ## 🔧 Configuration

@@ -1,0 +1,165 @@
+import { mount, flushPromises } from "@vue/test-utils";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createVuetify } from "vuetify";
+import { createPinia, setActivePinia, type Pinia } from "pinia";
+
+// Mock only the request. `@qnx/composables` (ApiResponse, used by the confirm
+// handler) and readErrorResponse stay real.
+vi.mock("@qnx/composables/axios", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+    useAsyncAxios: vi.fn()
+}));
+
+import { useAsyncAxios } from "@qnx/composables/axios";
+import { useMessageStore } from "../../../stores/message";
+import { VqDatatableItemAction } from "../VqDatatableItemAction";
+
+// The row-action button opens a teleported confirmation dialog; confirming it
+// issues `${action}/${itemId}` via useAsyncAxios and (on success) reloads the
+// owning filter + flashes a success message.
+describe("VqDatatableItemAction", () => {
+    const vuetify = createVuetify();
+    let pinia: Pinia;
+
+    beforeAll(() => {
+        // The message singleton captures the active store on first construction,
+        // so keep one stable pinia for the whole file.
+        pinia = createPinia();
+        setActivePinia(pinia);
+    });
+
+    beforeEach(() => {
+        setActivePinia(pinia);
+        vi.mocked(useAsyncAxios).mockReset();
+    });
+
+    afterEach(() => {
+        document.body.innerHTML = "";
+    });
+
+    const mountAction = (props: Record<string, unknown> = {}) =>
+        mount(VqDatatableItemAction, {
+            props: { id: "users", action: "users/delete", itemId: "7", ...props },
+            global: { plugins: [vuetify, pinia] }
+        });
+
+    it("renders the row-action trigger button", () => {
+        const wrapper = mountAction();
+        expect(wrapper.find(".v-btn").exists()).toBe(true);
+        wrapper.unmount();
+    });
+
+    it("puts attrs on the trigger button without a Vue warning", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const wrapper = mount(VqDatatableItemAction, {
+            props: { id: "users", action: "users/delete", itemId: "7" },
+            attrs: { class: "my-action" },
+            global: { plugins: [vuetify, pinia] }
+        });
+
+        expect(wrapper.find(".v-btn").classes()).toContain("my-action");
+        expect(warn.mock.calls.flat().join(" ")).not.toContain("Extraneous");
+        warn.mockRestore();
+        wrapper.unmount();
+    });
+
+    it("opens the confirmation dialog when the trigger is clicked", async () => {
+        const wrapper = mountAction();
+        await wrapper.find(".v-btn").trigger("click");
+        await flushPromises();
+
+        // VDialog teleports its content to the overlay container in document.body.
+        expect(document.body.textContent).toContain("Confirmation");
+        expect(document.body.textContent).toContain("Confirm");
+        wrapper.unmount();
+    });
+
+    it("requests `${action}/${itemId}` with the configured method on confirm", async () => {
+        vi.mocked(useAsyncAxios).mockResolvedValue({ message: "Deleted" } as never);
+
+        const wrapper = mountAction({ method: "DELETE" });
+        await wrapper.find(".v-btn").trigger("click");
+        await flushPromises();
+
+        const confirmBtn = Array.from(
+            document.body.querySelectorAll<HTMLElement>(".v-btn")
+        ).find((b) => b.textContent?.trim() === "Confirm");
+        expect(confirmBtn).toBeTruthy();
+
+        confirmBtn!.click();
+        await flushPromises();
+
+        expect(useAsyncAxios).toHaveBeenCalledTimes(1);
+        const [calledAction, config] = vi.mocked(useAsyncAxios).mock.calls[0];
+        expect(calledAction).toBe("users/delete/7");
+        expect(config).toMatchObject({ method: "DELETE" });
+        expect(useMessageStore().items.at(-1)?.message).toBe("Deleted");
+        wrapper.unmount();
+    });
+
+    const confirm = async (wrapper: ReturnType<typeof mountAction>) => {
+        await wrapper.find(".v-btn").trigger("click");
+        await flushPromises();
+        Array.from(document.body.querySelectorAll<HTMLElement>(".v-btn"))
+            .find((b) => b.textContent?.trim() === "Confirm")!
+            .click();
+        await flushPromises();
+    };
+    const httpError = (status: number, data?: unknown) =>
+        Object.assign(new Error(`Request failed with status code ${status}`), {
+            response: { status, statusText: "", data }
+        });
+
+    it("shows the server's error message from a @qnx/response error body", async () => {
+        vi.mocked(useAsyncAxios).mockRejectedValue(
+            httpError(409, { errorCode: "conflict", error: "User has orders" }) as never
+        );
+        const wrapper = mountAction();
+        await confirm(wrapper);
+
+        expect(useMessageStore().items.at(-1)?.message).toBe("User has orders");
+        wrapper.unmount();
+    });
+
+    it("shows the request-failed message when there is no error body", async () => {
+        vi.mocked(useAsyncAxios).mockRejectedValue(httpError(500, "<html>") as never);
+        const wrapper = mountAction();
+        await confirm(wrapper);
+
+        expect(useMessageStore().items.at(-1)?.message).toBe(
+            "Something went wrong. Please try again."
+        );
+        wrapper.unmount();
+    });
+
+    it("shows the request-failed message for a network error", async () => {
+        vi.mocked(useAsyncAxios).mockRejectedValue(new Error("Network Error") as never);
+        const wrapper = mountAction();
+        await confirm(wrapper);
+
+        expect(useMessageStore().items.at(-1)?.message).toBe(
+            "Something went wrong. Please try again."
+        );
+        wrapper.unmount();
+    });
+
+    it("shows the check-input message for an error body without a message", async () => {
+        vi.mocked(useAsyncAxios).mockRejectedValue(httpError(422, { errors: {} }) as never);
+        const wrapper = mountAction();
+        await confirm(wrapper);
+
+        expect(useMessageStore().items.at(-1)?.message).toBe("Please check input values.");
+        wrapper.unmount();
+    });
+
+    it("shows a 401's message like any other error body", async () => {
+        vi.mocked(useAsyncAxios).mockRejectedValue(
+            httpError(401, { errorCode: "unauthenticated", error: "Log in first" }) as never
+        );
+        const wrapper = mountAction();
+        await confirm(wrapper);
+
+        expect(useMessageStore().items.at(-1)?.message).toBe("Log in first");
+        wrapper.unmount();
+    });
+});

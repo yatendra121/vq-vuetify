@@ -17,8 +17,8 @@ export interface VqLocale {
     confirm: string;
     /** "Cancel" button text in the action dialog. */
     cancel: string;
-    /** Tooltip on the row-action trigger button. */
-    changeStatusTooltip: string;
+    /** Tooltip and accessible label of the `<VqDatatableItemAction>` button. */
+    deleteTooltip: string;
     /** Snackbar message when the row action's request is rejected with an error body that has no message. */
     submitErrorMessage: string;
     /** Snackbar message when the row action's request fails without an error body, such as a network error. */
@@ -38,7 +38,7 @@ const defaults: VqLocale = {
     confirmDeleteDescription: "Are you sure you want to delete this record?",
     confirm: "Confirm",
     cancel: "Cancel",
-    changeStatusTooltip: "Change Status",
+    deleteTooltip: "Delete",
     submitErrorMessage: "Please check input values.",
     requestErrorMessage: "Something went wrong. Please try again.",
     selectTime: "Select Time",

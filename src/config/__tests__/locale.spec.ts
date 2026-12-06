@@ -38,7 +38,7 @@ describe("VqLocale", () => {
             confirmDeleteDescription: "Z",
             confirm: "Z",
             cancel: "Z",
-            changeStatusTooltip: "Z",
+            deleteTooltip: "Z",
             submitErrorMessage: "Z"
         });
         resetVqLocale();
@@ -49,7 +49,7 @@ describe("VqLocale", () => {
         expect(locale.confirmDeleteDescription).toBe("Are you sure you want to delete this record?");
         expect(locale.confirm).toBe("Confirm");
         expect(locale.cancel).toBe("Cancel");
-        expect(locale.changeStatusTooltip).toBe("Change Status");
+        expect(locale.deleteTooltip).toBe("Delete");
         expect(locale.submitErrorMessage).toBe("Please check input values.");
     });
 });

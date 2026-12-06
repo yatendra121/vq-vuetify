@@ -412,16 +412,24 @@ Requests send `page`, `itemsPerPage`, and `sortBy`. `VqList` sends `page` and `p
 
 **`VqDatatableItemAction`**
 
+By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. For another action, set `method`, `icon`, `tooltip` and `description`:
+
+```vue
+<VqDatatableItemAction action="users" :item-id="item.id" />
+<VqDatatableItemAction action="users/toggle-status" :item-id="item.id" method="PUT"
+  tooltip="Change status" description="Change this user's status?" :icon="mdiSwapHorizontal" />
+```
+
 | Prop          | Type     | Default                           | Description                               |
 | ------------- | -------- | --------------------------------- | ----------------------------------------- |
 | `id`          | `string` | the enclosing table/list          | Table or list to reload after the action  |
 | `itemId`      | `string \| number` | —                      | Row ID, appended to `action` as a path *(required)* |
 | `action`      | `string` | —                                 | API endpoint *(required)*                 |
-| `method`      | `string` | `"PUT"`                           | HTTP method                               |
+| `method`      | `string` | `"DELETE"`                        | HTTP method                               |
 | `title`       | `string` | `locale.confirmTitle`             | Dialog title                              |
 | `description` | `string` | `locale.confirmDeleteDescription` | Dialog message                            |
 | `icon`        | `string` | Delete icon                       | Icon name or SVG path                     |
-| `tooltip`     | `string` | `locale.changeStatusTooltip`      | Tooltip and accessible label              |
+| `tooltip`     | `string` | `locale.deleteTooltip` ("Delete") | Tooltip and accessible label              |
 
 </details>
 
@@ -490,6 +498,7 @@ setVqLocale({
   confirmTitle: 'Confirmación',
   confirmDeleteDescription: '¿Eliminar este registro?',
   confirm: 'Confirmar',
+  deleteTooltip: 'Eliminar',
   cancel: 'Cancelar',
   submitErrorMessage: 'Revisa los valores introducidos.',
   requestErrorMessage: 'Algo salió mal. Inténtalo de nuevo.',

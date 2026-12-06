@@ -43,10 +43,10 @@ const VqDatatableItemActionImpl = defineComponent({
             type: String as PropType<string>,
             required: true
         },
-        /** HTTP method of the request. */
+        /** HTTP method of the request. Set it, with `icon` and `tooltip`, for an action other than delete. */
         method: {
             type: String as PropType<HttpMethod>,
-            default: () => "PUT"
+            default: () => "DELETE"
         },
         /** Icon of the button. Defaults to a delete icon. */
         icon: {
@@ -58,7 +58,7 @@ const VqDatatableItemActionImpl = defineComponent({
             type: [String, Number] as PropType<string | number>,
             required: true
         },
-        /** Tooltip and accessible label of the button. Defaults to the locale's `changeStatusTooltip`. */
+        /** Tooltip and accessible label of the button. Defaults to the locale's `deleteTooltip`. */
         tooltip: {
             type: String as PropType<string | undefined>,
             default: () => undefined
@@ -88,7 +88,7 @@ const VqDatatableItemActionImpl = defineComponent({
         const dialogDescription = computed(
             () => props.description ?? locale.confirmDeleteDescription
         );
-        const tooltipText = computed(() => props.tooltip ?? locale.changeStatusTooltip);
+        const tooltipText = computed(() => props.tooltip ?? locale.deleteTooltip);
 
         const onConfirm = () => {
             // VBtn's loading state doesn't block clicks; don't repeat the request.

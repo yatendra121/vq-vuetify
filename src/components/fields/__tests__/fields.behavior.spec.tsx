@@ -244,59 +244,9 @@ describe("field wrappers behaviour", () => {
         const mountFile = (props: Record<string, unknown>) =>
             inForm(() => <VqFileInput name="avatar" />, props);
 
-        it.each([
-            ["name", object({ avatar: mixed().required(required) })],
-            ["name.file", object({ avatar: object({ file: mixed().required(required) }) })]
-        ])("shows a schema error reported on `%s`", async (_label, validationSchema) => {
-            const wrapper = mountFile({ validationSchema });
-
-            await wrapper.find("form").trigger("submit");
-            await settle();
-
-            expect(useAsyncAxios).not.toHaveBeenCalled();
-            expect(wrapper.text()).toContain(required);
-        });
-
-        it.each(["avatar", "avatar.file", "avatar[file]"])(
-            "shows a server error reported on `%s`",
-            async (key) => {
-                vi.mocked(useAsyncAxios).mockRejectedValue(
-                    validationError({ errors: { [key]: ["Too large"] }, message: "bad" }) as never
-                );
-                const wrapper = mountFile({});
-
-                await wrapper.find("form").trigger("submit");
-                await settle();
-
-                expect(wrapper.text()).toContain("Too large");
-            }
-        );
-
-        it("keeps the existing payload key and literal schema by default", async () => {
+        it("stores the value at `name`, so a `name` schema validates it", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
             const wrapper = mountFile({
-                validationSchema: object({ "avatar[file]": mixed().required(required) })
-            });
-
-            await wrapper.find("form").trigger("submit");
-            await settle();
-            expect(useAsyncAxios).not.toHaveBeenCalled();
-            expect(wrapper.text()).toContain(required);
-
-            wrapper.findComponent(VFileInput).vm.$emit("update:modelValue", file);
-            await settle();
-            expect(wrapper.text()).not.toContain(required);
-
-            await wrapper.find("form").trigger("submit");
-            await settle();
-            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({
-                "avatar[file]": file
-            });
-        });
-
-        it("stores the value at `name` with rawName, so a `name` schema can pass", async () => {
-            vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
-            const wrapper = inForm(() => <VqFileInput name="avatar" rawName />, {
                 validationSchema: object({ avatar: mixed().required(required) })
             });
 
@@ -312,6 +262,32 @@ describe("field wrappers behaviour", () => {
             await wrapper.find("form").trigger("submit");
             await settle();
             expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ avatar: file });
+        });
+
+        it("shows a server error reported on `name`", async () => {
+            vi.mocked(useAsyncAxios).mockRejectedValue(
+                validationError({ errors: { avatar: ["Too large"] }, message: "bad" }) as never
+            );
+            const wrapper = mountFile({});
+
+            await wrapper.find("form").trigger("submit");
+            await settle();
+
+            expect(wrapper.text()).toContain("Too large");
+        });
+
+        it("keeps the 0.x payload key with name=\"avatar[file]\"", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
+            const wrapper = inForm(() => <VqFileInput name="avatar[file]" />, {});
+
+            wrapper.findComponent(VFileInput).vm.$emit("update:modelValue", file);
+            await settle();
+            await wrapper.find("form").trigger("submit");
+            await settle();
+
+            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({
+                "avatar[file]": file
+            });
         });
 
         it("clears a server error on `name` when no schema is set", async () => {

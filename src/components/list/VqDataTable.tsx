@@ -15,6 +15,7 @@ import { useListRepository } from "../../composables/useListItems";
 import { useListFilter } from "../../composables/useListFilter";
 import { useListFetch } from "../../composables/useListFetch";
 import { useAutoId, provideTableListId } from "../../composables/context";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
 
 type TValue = unknown;
@@ -86,6 +87,14 @@ const VqDataTableImpl = defineComponent({
         serialNo: {
             type: Boolean,
             default: false
+        },
+        /**
+         * Colour of the progress bar shown while a page loads. Defaults to `primary`, or to
+         * `createVuetify({ defaults: { VqDataTable: { loadingColor } } })`.
+         */
+        loadingColor: {
+            type: String as PropType<string>,
+            default: undefined
         }
     },
     emits: {
@@ -96,6 +105,7 @@ const VqDataTableImpl = defineComponent({
         const autoId = useAutoId("vq-table");
         const listId = computed(() => props.id ?? autoId);
         const filterId = computed(() => `${listId.value}_filter`);
+        const defaults = useVqDefaults("VqDataTable", { loadingColor: "primary" });
 
         const defaultOptions = reactive({
             page: props.page,
@@ -174,7 +184,7 @@ const VqDataTableImpl = defineComponent({
             const serial = props.serialNo && headers;
             return (
                 <VDataTableServer
-                    loading={loading.value ? "primary" : false}
+                    loading={loading.value ? (props.loadingColor ?? defaults.value.loadingColor) : false}
                     page={defaultOptions.page}
                     itemsPerPage={defaultOptions.itemsPerPage}
                     sortBy={defaultOptions.sortBy}

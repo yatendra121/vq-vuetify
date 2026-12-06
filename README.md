@@ -336,6 +336,7 @@ createVuetify({
     VqDatatableItemAction: { color: 'error' },
     VqOtpInput: { baseColor: 'secondary' },
     VqMessageQueue: { location: 'bottom end', timeout: 5000 },
+    VqDataTable: { loadingColor: 'secondary' },
     VBtn: { rounded: 'xl' } // still applies inside Vq components
   }
 })
@@ -427,6 +428,7 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 | `sortBy`       | `SortByValue[]` | `[]`                              | Initial sort, e.g. `[{ key: "name", order: "asc" }]`. With none, no `sortBy` is sent |
 | `filterDebounce` | `number`      | `0`                               | Delay (ms) before a filter change refetches |
 | `serialNo`     | `boolean`       | `false`                           | Adds a first `#` column numbered across pages (needs `headers`) |
+| `loadingColor` | `string`        | `primary`                         | Colour of the progress bar while a page loads |
 
 Changing `page`, `itemsPerPage`, `sortBy`, or `action` after mount refetches. Emits `error` when a fetch fails.
 

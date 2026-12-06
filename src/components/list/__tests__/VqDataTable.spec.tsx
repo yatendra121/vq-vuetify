@@ -8,6 +8,7 @@ vi.mock("@qnx/composables/axios", () => ({
 }));
 
 import { useAsyncAxios } from "@qnx/composables/axios";
+import { VDataTableServer } from "vuetify/components";
 import { VqDataTable } from "../VqDataTable";
 
 // VDataTableServer emits `update:options` on mount, which drives the initial
@@ -44,6 +45,44 @@ describe("VqDataTable", () => {
         expect(vi.mocked(useAsyncAxios).mock.calls[0][0]).toContain("users?");
 
         wrapper.unmount();
+    });
+
+    describe("loading colour", () => {
+        // A request that never answers keeps the table loading.
+        const loadingProp = async (
+            props: Record<string, unknown> = {},
+            defaults?: Record<string, Record<string, unknown>>
+        ) => {
+            vi.mocked(useAsyncAxios).mockReturnValue(new Promise(() => {}) as never);
+            const wrapper = mount(VqDataTable, {
+                props: { action: "users", ...props },
+                global: { plugins: [defaults ? createVuetify({ defaults }) : vuetify, pinia] }
+            });
+            await flushPromises();
+            const loading = wrapper.findComponent(VDataTableServer).props("loading");
+            wrapper.unmount();
+            return loading;
+        };
+
+        it("is primary by default", async () => {
+            expect(await loadingProp()).toBe("primary");
+        });
+
+        it("takes the loading-color prop", async () => {
+            expect(await loadingProp({ loadingColor: "secondary" })).toBe("secondary");
+        });
+
+        it("takes defaults.VqDataTable.loadingColor", async () => {
+            expect(await loadingProp({}, { VqDataTable: { loadingColor: "info" } })).toBe("info");
+        });
+
+        it("is off once the page has loaded", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue(page([], 0) as never);
+            const wrapper = mountTable();
+            await flushPromises();
+            expect(wrapper.findComponent(VDataTableServer).props("loading")).toBe(false);
+            wrapper.unmount();
+        });
     });
 
     it("honours the itemsPerPage prop in the fetch query (binding fix)", async () => {

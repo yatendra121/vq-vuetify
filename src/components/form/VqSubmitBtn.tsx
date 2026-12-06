@@ -8,6 +8,8 @@ import type { ComponentInstance } from "../../types";
 
 const VqSubmitBtnImpl = defineComponent({
     name: "VqSubmitBtn",
+    // Attrs are spread by hand onto the inner component, after the bindings.
+    inheritAttrs: false,
     props: {
         /** `id` of the form to submit, for a button placed outside that form. */
         form: {
@@ -34,18 +36,14 @@ const VqSubmitBtnImpl = defineComponent({
         });
 
         return () => (
-            <>
-                <VBtn
-                    loading={loading.value}
-                    {...{ type: "submit", form: props.form }}
-                    {...defaults.value}
-                    v-slots={{
-                        ...slots,
-                        default: () => (slots.default ? slots.default() : (props.text ?? locale.submit))
-                    }}
-                    {...attrs}
-                ></VBtn>
-            </>
+            <VBtn
+                loading={loading.value}
+                {...{ type: "submit", form: props.form }}
+                {...defaults.value}
+                text={props.text ?? locale.submit}
+                v-slots={slots}
+                {...attrs}
+            />
         );
     }
 });

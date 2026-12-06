@@ -6,6 +6,8 @@ import type { ComponentInstance } from "../../types";
 
 const VqOtpInputImpl = defineComponent({
     name: "VqOtpInput",
+    // Attrs go to the OTP input, not to the error messages beside it.
+    inheritAttrs: false,
     props: {
         /** Path of the field in the enclosing form's values, e.g. `email` or `address.city`. */
         name: {

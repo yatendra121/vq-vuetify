@@ -58,17 +58,17 @@ const VqDataTableImpl = defineComponent({
         /** HTTP method of the request. */
         method: {
             type: String as PropType<HttpMethod>,
-            default: () => "GET"
+            default: "GET"
         },
         /** Page shown first; later changes move the table to that page. */
         page: {
             type: Number as PropType<number>,
-            default: () => 1
+            default: 1
         },
         /** Rows per page. */
         itemsPerPage: {
             type: Number as PropType<number>,
-            default: () => 10
+            default: 10
         },
         /** Initial sort, e.g. `[{ key: "name", order: "asc" }]`; the user can change it from the column headers. */
         sortBy: {
@@ -78,7 +78,7 @@ const VqDataTableImpl = defineComponent({
         /** Delay in ms before a filter change refetches. */
         filterDebounce: {
             type: Number as PropType<number>,
-            default: () => 0
+            default: 0
         },
         /**
          * Adds a first `#` column numbering the rows across pages (11, 12, ... on page 2

@@ -7,6 +7,8 @@ import type { ComponentInstance, TemplateComponent } from "../../types";
 
 const VqMessageQueueImpl = defineComponent({
     name: "VqMessageQueue",
+    // Attrs are spread by hand onto the inner component, after the bindings.
+    inheritAttrs: false,
     setup(_props, { attrs, slots }) {
         const messageStore = useMessageStore();
         const locale = useVqLocale();

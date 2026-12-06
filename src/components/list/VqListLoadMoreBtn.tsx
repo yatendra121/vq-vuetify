@@ -15,22 +15,18 @@ const VqListLoadMoreBtnImpl = defineComponent({
         const text = useVqText();
         const defaults = useVqDefaults("VqListLoadMoreBtn", { color: "primary", variant: undefined });
 
-        return () => (
-            <>
-                {!vqList?.finished.value && (
-                    <VBtn
-                        loading={vqList?.loading.value}
-                        disabled={vqList?.loading.value}
-                        {...defaults.value}
-                        {...{ onClick: () => vqList?.loadMore() }}
-                        v-slots={slots}
-                        {...attrs}
-                    >
-                        {text("loadMore")}
-                    </VBtn>
-                )}
-            </>
-        );
+        return () =>
+            vqList?.finished.value ? null : (
+                <VBtn
+                    loading={vqList?.loading.value}
+                    disabled={vqList?.loading.value}
+                    {...defaults.value}
+                    text={text("loadMore")}
+                    {...{ onClick: () => vqList?.loadMore() }}
+                    v-slots={slots}
+                    {...attrs}
+                />
+            );
     }
 });
 

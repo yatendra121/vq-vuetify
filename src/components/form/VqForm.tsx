@@ -12,6 +12,8 @@ import type { ComponentInstance } from "../../types";
  */
 export const VqForm = defineComponent({
     name: "VqForm",
+    // Attrs go to the <form>, after its own id and submit handler.
+    inheritAttrs: false,
     props: {
         /**
          * Id of the form, needed only for a `VqSubmitBtn` outside the form, which targets
@@ -25,7 +27,7 @@ export const VqForm = defineComponent({
         /** Starting values; a new object resets the form to it. */
         initialValues: {
             type: Object as PropType<Record<string, any> | undefined>,
-            default: () => undefined
+            default: undefined
         },
         /**
          * Maps form fields to paths in `initialValues`, e.g. `{ city: "address.city" }`
@@ -33,7 +35,7 @@ export const VqForm = defineComponent({
          */
         valuesSchema: {
             type: Object as PropType<Record<string, string>>,
-            default: () => undefined
+            default: undefined
         },
         /** vee-validate schema: a yup/zod typed schema or an object of rules per field. */
         validationSchema: {

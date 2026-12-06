@@ -6,6 +6,8 @@ import type { ComponentInstance } from "../../types";
 
 const VqAutocompleteImpl = defineComponent({
     name: "VqAutocomplete",
+    // Attrs are spread by hand onto the inner component, after the bindings.
+    inheritAttrs: false,
     props: {
         /** Path of the field in the enclosing form's values, e.g. `email` or `address.city`. */
         name: {
@@ -54,17 +56,15 @@ const VqAutocompleteImpl = defineComponent({
         watch(() => props.action, fetchItems);
 
         return () => (
-            <>
-                <VAutocomplete
-                    loading={loading.value}
-                    modelValue={value.value}
-                    onUpdate:modelValue={updateModelValue}
-                    error-messages={errorMessage.value}
-                    items={items.value}
-                    v-slots={slots}
-                    {...attrs}
-                ></VAutocomplete>
-            </>
+            <VAutocomplete
+                loading={loading.value}
+                modelValue={value.value}
+                onUpdate:modelValue={updateModelValue}
+                errorMessages={errorMessage.value}
+                items={items.value}
+                v-slots={slots}
+                {...attrs}
+            />
         );
     }
 });

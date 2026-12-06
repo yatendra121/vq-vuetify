@@ -31,13 +31,13 @@ const VqDatatableItemActionImpl = defineComponent({
     props: {
         /** Title of the confirmation dialog. Defaults to the locale's `confirmTitle`. */
         title: {
-            type: String as PropType<string | undefined>,
-            default: () => undefined
+            type: String as PropType<string>,
+            default: undefined
         },
         /** Text of the confirmation dialog. Defaults to the locale's `confirmDeleteDescription`. */
         description: {
-            type: String as PropType<string | undefined>,
-            default: () => undefined
+            type: String as PropType<string>,
+            default: undefined
         },
         /** URL of the request; `/{itemId}` is appended. */
         action: {
@@ -47,12 +47,12 @@ const VqDatatableItemActionImpl = defineComponent({
         /** HTTP method of the request. Set it, with `icon` and `tooltip`, for an action other than delete. */
         method: {
             type: String as PropType<HttpMethod>,
-            default: () => "DELETE"
+            default: "DELETE"
         },
         /** Icon of the button. Defaults to a delete icon. */
         icon: {
             type: String as PropType<string>,
-            default: () => DELETE_ICON
+            default: DELETE_ICON
         },
         /** Id of the row, appended to `action`. */
         itemId: {
@@ -61,8 +61,8 @@ const VqDatatableItemActionImpl = defineComponent({
         },
         /** Tooltip and accessible label of the button. Defaults to the locale's `deleteTooltip`. */
         tooltip: {
-            type: String as PropType<string | undefined>,
-            default: () => undefined
+            type: String as PropType<string>,
+            default: undefined
         },
         /**
          * `id` of the `VqDataTable` or `VqList` to reload once the request succeeds.

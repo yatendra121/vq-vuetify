@@ -46,17 +46,17 @@ const VqListImpl = defineComponent({
         /** HTTP method of the request. */
         method: {
             type: String as PropType<HttpMethod>,
-            default: () => "GET"
+            default: "GET"
         },
         /** Items fetched per page; changing it reloads from the first page. */
         pageSize: {
             type: Number as PropType<number>,
-            default: () => 10
+            default: 10
         },
         /** Delay in ms before a filter change refetches. */
         filterDebounce: {
             type: Number as PropType<number>,
-            default: () => 0
+            default: 0
         },
         /**
          * Shows a "Load more" button below the list until every item is loaded. Ignored

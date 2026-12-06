@@ -20,12 +20,12 @@ export const submitProps = {
     /** HTTP method of the request. */
     method: {
         type: String as PropType<HttpMethod>,
-        default: () => "POST"
+        default: "POST"
     },
     /** Send the values as `multipart/form-data` (needed for files) instead of JSON. */
     formData: {
         type: Boolean,
-        default: () => false
+        default: false
     },
     /** Handles a successful response instead of emitting `success`. */
     successResponseHandler: {

@@ -8,6 +8,8 @@ type Value = DateValue | DateValue[] | null | undefined;
 
 const VqDatePickerImpl = defineComponent({
     name: "VqDatePicker",
+    // Attrs are spread by hand onto the inner component, after the bindings.
+    inheritAttrs: false,
     props: {
         /** Path of the field in the enclosing form's values, e.g. `birthday`. */
         name: {

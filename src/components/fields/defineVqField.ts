@@ -9,6 +9,8 @@ import { useVqField } from "../../composables/useVqField";
 export const defineVqField = (componentName: string, Field: Component) =>
     defineComponent({
         name: componentName,
+        // Attrs are merged by hand onto the input, over the bindings.
+        inheritAttrs: false,
         props: {
             /** Path of the field in the enclosing form's values, e.g. `email` or `address.city`. */
             name: {

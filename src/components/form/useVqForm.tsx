@@ -8,6 +8,7 @@ import type { FormContext, FormOptions } from "vee-validate";
 /** The form component `useVqForm` returns, bound to the form it created. */
 const defineFormWrapper = (formId: string, handleSubmit: FormContext<any>["handleSubmit"]) =>
     defineComponent({
+        inheritAttrs: false,
         props: submitProps,
         emits: submitEmits,
         setup(props, { attrs, emit, slots }) {

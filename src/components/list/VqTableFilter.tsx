@@ -33,6 +33,7 @@ const FilterValuesSync = defineComponent({
 
 const VqTableFilterImpl = defineComponent({
     name: "VqTableFilter",
+    inheritAttrs: false,
     props: {
         /** `id` of the `VqDataTable` or `VqList` to filter. */
         id: {
@@ -47,15 +48,18 @@ const VqTableFilterImpl = defineComponent({
         // so pressing Enter in a filter field would reload the page.
         const noopSubmit = () => {};
 
-        return () => (
-            <VeeForm
-                {...{ id: filterKey.value }}
-                {...attrs}
-                onSubmit={(attrs.onSubmit as SubmissionHandler | undefined) ?? noopSubmit}
-            >
-                <FilterValuesSync filterKey={filterKey.value} v-slots={slots} />
-            </VeeForm>
-        );
+        return () => {
+            const { onSubmit, ...rest } = attrs;
+            return (
+                <VeeForm
+                    {...{ id: filterKey.value }}
+                    {...rest}
+                    onSubmit={(onSubmit as SubmissionHandler | undefined) ?? noopSubmit}
+                >
+                    <FilterValuesSync filterKey={filterKey.value} v-slots={slots} />
+                </VeeForm>
+            );
+        };
     }
 });
 

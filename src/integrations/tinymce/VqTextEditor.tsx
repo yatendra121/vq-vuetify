@@ -38,6 +38,8 @@ export interface VqTextEditorInit {
  */
 export const VqTextEditor = defineComponent({
     name: "VqTextEditor",
+    // Attrs go to the editor, not to the label and messages beside it.
+    inheritAttrs: false,
     props: {
         /** Path of the field in the enclosing form's values, e.g. `description`. */
         name: {
@@ -47,17 +49,17 @@ export const VqTextEditor = defineComponent({
         /** Label shown above the editor. */
         label: {
             type: String,
-            default: () => ""
+            default: ""
         },
         /** Placeholder shown while the editor is empty. */
         placeholder: {
             type: String,
-            default: () => ""
+            default: ""
         },
         /** Height of the editor in pixels. */
         height: {
             type: Number,
-            default: () => 250
+            default: 250
         },
         /** Use TinyMCE's dark skin and content styles. Defaults to the current Vuetify theme's. */
         isDark: {
@@ -72,7 +74,7 @@ export const VqTextEditor = defineComponent({
         /** Path of the TinyMCE script, relative to `baseUrl`. */
         filesPath: {
             type: String,
-            default: () => "static/tinymce/tinymce.min.js"
+            default: "static/tinymce/tinymce.min.js"
         },
         /** Extra TinyMCE options, merged over the defaults. */
         init: {

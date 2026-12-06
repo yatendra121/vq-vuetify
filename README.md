@@ -256,18 +256,17 @@ For typed rows in slots, use `useVqDataTable<User>()`. With an `item` slot (a wh
 
 ### Infinite-scroll list
 
+A "Load More" button below the list fetches the next page and hides once everything is loaded:
+
 ```vue
 <template>
-  <VqList action="posts" :page-size="10">
-    <template #default="{ items, loading, finished, loadMore }">
-      <div v-for="post in items" :key="post.id">{{ post.title }}</div>
-    </template>
-    <template #load-more>
-      <VqListLoadMoreBtn />
-    </template>
+  <VqList action="posts" :page-size="10" v-slot="{ items }">
+    <v-list-item v-for="post in items" :key="post.id" :title="post.title" />
   </VqList>
 </template>
 ```
+
+To load on scroll instead, turn the button off and call `loadMore` yourself: `<VqList action="posts" :load-more-btn="false" v-slot="{ items, loadMore }">`. A `#load-more` slot replaces the button.
 
 ### Filter + table pattern
 
@@ -438,7 +437,7 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. Fo
 | Component           | Description                                              |
 | ------------------- | -------------------------------------------------------- |
 | `VqList`            | Infinite-scroll list integrating with `VqTableFilter`    |
-| `VqListLoadMoreBtn` | Loads the next page — used inside `VqList`               |
+| `VqListLoadMoreBtn` | Loads the next page; `VqList` shows one by default       |
 | `VqTableFilter`     | Filter form linked to a table/list by `id`               |
 
 <details>
@@ -453,8 +452,9 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. Fo
 | `method`   | `string` | `"GET"` | HTTP method                          |
 | `pageSize` | `number` | `10`    | Items per page                       |
 | `filterDebounce` | `number` | `0` | Delay (ms) before a filter change refetches |
+| `loadMoreBtn` | `boolean` | `true` | Shows a "Load More" button below the list |
 
-**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`; other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails.
+**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`; a `load-more` slot replaces the default button. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails.
 
 **`VqTableFilter`**
 

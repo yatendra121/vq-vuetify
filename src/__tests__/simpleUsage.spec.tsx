@@ -241,4 +241,68 @@ describe("simple usage", () => {
             expect(urls()).toHaveLength(2);
         });
     });
+
+    describe("VqList load-more button", () => {
+        const loadMoreBtns = (wrapper: { findAll: (s: string) => { text: () => string }[] }) =>
+            wrapper.findAll(".v-btn").filter((b) => b.text() === "Load More");
+
+        it("shows one by default, loads the next page and hides when finished", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue(page([{ id: 1 }, { id: 2 }], 3) as never);
+            const wrapper = mount(VqList, { props: { action: "posts", pageSize: 2 }, ...plugins() });
+            await flushPromises();
+            expect(loadMoreBtns(wrapper)).toHaveLength(1);
+
+            vi.mocked(useAsyncAxios).mockResolvedValue(page([{ id: 3 }], 3) as never);
+            await wrapper.find(".v-btn").trigger("click");
+            await flushPromises();
+
+            expect(urls()[1]).toContain("page=2");
+            expect(loadMoreBtns(wrapper)).toHaveLength(0);
+        });
+
+        it("is left out with load-more-btn off", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue(page([{ id: 1 }], 9) as never);
+            const wrapper = mount(VqList, {
+                props: { action: "posts", loadMoreBtn: false },
+                ...plugins()
+            });
+            await flushPromises();
+            expect(loadMoreBtns(wrapper)).toHaveLength(0);
+        });
+
+        it("gives way to a load-more slot", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue(page([{ id: 1 }], 9) as never);
+            const wrapper = mount(VqList, {
+                props: { action: "posts" },
+                slots: { "load-more": () => <span class="mine">more</span> },
+                ...plugins()
+            });
+            await flushPromises();
+            expect(wrapper.find(".mine").exists()).toBe(true);
+            expect(loadMoreBtns(wrapper)).toHaveLength(0);
+        });
+    });
+
+    it("VqDatatableItemAction sends DELETE with a Delete tooltip by default", async () => {
+        vi.mocked(useAsyncAxios).mockResolvedValue({ message: "Done" } as never);
+        const wrapper = mount(VqDatatableItemAction, {
+            props: { action: "users", itemId: 3 },
+            ...plugins(),
+            attachTo: document.body
+        });
+        expect(wrapper.find(".v-btn").attributes("aria-label")).toBe("Delete");
+
+        await wrapper.find(".v-btn").trigger("click");
+        await flushPromises();
+        Array.from(document.body.querySelectorAll<HTMLElement>(".v-btn"))
+            .find((b) => b.textContent?.trim() === "Confirm")!
+            .click();
+        await flushPromises();
+
+        expect(vi.mocked(useAsyncAxios).mock.calls[0]).toEqual([
+            "users/3",
+            expect.objectContaining({ method: "DELETE" })
+        ]);
+        wrapper.unmount();
+    });
 });

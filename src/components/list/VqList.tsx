@@ -12,6 +12,7 @@ import {
 } from "vue";
 
 import { VList } from "vuetify/components";
+import { VqListLoadMoreBtn } from "./VqListLoadMoreBtn";
 import { useListRepository } from "../../composables/useListItems";
 import { useListFilter } from "../../composables/useListFilter";
 import { useListFetch } from "../../composables/useListFetch";
@@ -21,6 +22,8 @@ import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../typ
 type TValue = unknown;
 const VqListImpl = defineComponent({
     name: "VqList",
+    // Attrs go to the VList, not to the load-more button rendered beside it.
+    inheritAttrs: false,
     props: {
         /**
          * Identifies the list, needed only to link it: a `VqTableFilter` with the same `id`
@@ -54,6 +57,15 @@ const VqListImpl = defineComponent({
         filterDebounce: {
             type: Number as PropType<number>,
             default: () => 0
+        },
+        /**
+         * Shows a "Load More" button below the list until every item is loaded. Ignored
+         * when a `load-more` slot is given; turn it off to load pages yourself, such as
+         * on scroll with the `loadMore` slot prop.
+         */
+        loadMoreBtn: {
+            type: Boolean,
+            default: true
         }
     },
     emits: {
@@ -151,6 +163,11 @@ const VqListImpl = defineComponent({
                         v-slots={{ ...listSlots, ...content }}
                         {...attrs}
                     ></VList>
+                    {!loadMoreSlot && props.loadMoreBtn && (
+                        <div class="d-flex justify-center pa-2">
+                            <VqListLoadMoreBtn />
+                        </div>
+                    )}
                 </>
             );
         };
@@ -185,9 +202,9 @@ export type VqListComponent<TItem = any> = typeof VqListImpl &
     >;
 
 /**
- * A `v-list` that fetches its own items from `action` page by page; `loadMore` (from
- * the slots or `VqListLoadMoreBtn`) appends the next page. Takes every VList prop,
- * event and slot except `items`, which it supplies itself.
+ * A `v-list` that fetches its own items from `action` page by page, with a "Load More"
+ * button below it that appends the next page (or `loadMore` from the slots). Takes every
+ * VList prop, event and slot except `items`, which it supplies itself.
  *
  * For typed items in slots, use `useVqList<Item>()`.
  */

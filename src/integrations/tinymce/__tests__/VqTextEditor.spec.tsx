@@ -9,7 +9,11 @@ import { createVuetify } from "vuetify";
 vi.mock("@tinymce/tinymce-vue", () => ({
     default: defineComponent({
         name: "TinyEditorStub",
-        props: { modelValue: { type: String, default: "" } },
+        props: {
+            modelValue: { type: String, default: "" },
+            disabled: Boolean,
+            readonly: Boolean
+        },
         emits: ["update:modelValue"],
         setup(props, { emit }) {
             return () =>
@@ -24,12 +28,33 @@ vi.mock("@tinymce/tinymce-vue", () => ({
 }));
 
 import { VqTextEditor } from "../VqTextEditor";
+import { VqForm } from "../../../components/form/VqForm";
+import { createPinia } from "pinia";
 
 describe("VqTextEditor", () => {
     const vuetify = createVuetify();
     const global = { plugins: [vuetify] };
     const mountEditor = (props: Record<string, unknown> = {}) =>
         mount(VqTextEditor, { props: { name: "body", ...props }, global });
+
+    it("follows the form's disabled and readonly, as Vuetify's fields do", async () => {
+        const wrapper = mount(VqForm, {
+            props: { id: "f", action: "x", disabled: true },
+            slots: { default: () => h(VqTextEditor, { name: "body" }) },
+            global: { plugins: [vuetify, createPinia()] }
+        });
+        const editor = () => wrapper.findComponent({ name: "TinyEditorStub" });
+        expect(editor().props()).toMatchObject({ disabled: true, readonly: false });
+        await wrapper.setProps({ disabled: false, readonly: true });
+        expect(editor().props()).toMatchObject({ disabled: false, readonly: true });
+    });
+
+    it("shows its error like the other fields: red label, message row", async () => {
+        const wrapper = mountEditor({ label: "Body", errorMessages: ["Too short"] });
+        expect(wrapper.find(".v-input").classes()).toContain("v-input--error");
+        expect(wrapper.find(".v-label").classes()).toContain("text-error");
+        expect(wrapper.find(".v-input__details").text()).toContain("Too short");
+    });
 
     it("mounts and renders the (stubbed) editor", () => {
         const wrapper = mountEditor();
@@ -81,7 +106,10 @@ describe("VqTextEditor", () => {
 
     it("follows the Vuetify theme unless is-dark is set", async () => {
         const dark = createVuetify({ theme: { defaultTheme: "dark" } });
-        const onDark = mount(VqTextEditor, { props: { name: "body" }, global: { plugins: [dark] } });
+        const onDark = mount(VqTextEditor, {
+            props: { name: "body" },
+            global: { plugins: [dark] }
+        });
         const keyOf = (w: ReturnType<typeof mountEditor>) =>
             w.findComponent({ name: "TinyEditorStub" }).vm.$.vnode.key;
         expect(keyOf(onDark)).toBe("dark");

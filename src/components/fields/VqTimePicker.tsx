@@ -1,11 +1,18 @@
-import { defineComponent, ref, type PropType } from "vue";
+import { defineComponent, inject, ref, type PropType, type Ref } from "vue";
 import { VMenu, VTextField, VTimePicker } from "vuetify/components";
 import type { ComponentInstance, VqFieldComponent } from "../../types";
-import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
+import { booleanAttr, useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 
 type VTimePickerProps = ComponentInstance<typeof VTimePicker>["$props"];
 type VMenuProps = ComponentInstance<typeof VMenu>["$props"];
+
+// What Vuetify's VForm provides to its inputs; `vuetify` doesn't export the key.
+const FormKey = Symbol.for("vuetify:form");
+interface VuetifyForm {
+    isDisabled: Readonly<Ref<boolean>>;
+    isReadonly: Readonly<Ref<boolean>>;
+}
 
 // Vuetify core has no time input yet (VTimeInput is in labs), so this follows the
 // shape of VDateInput and VColorInput: a text field with the picker in a menu.
@@ -28,14 +35,20 @@ const VqTimePickerImpl = defineComponent({
     },
     emits: vqFieldEmits,
     setup(props, { attrs, slots }) {
-        const defaults = useVqDefaults("VqTimePicker");
+        const defaults = useVqDefaults("VqTimePicker", { prependIcon: "$clock" });
         const field = useVqField<string | undefined>(props, attrs);
         const value = field.value;
         const menu = ref(false);
+        const form = inject<VuetifyForm | null>(FormKey, null);
+        // The text field is always read-only, so whether the value can change is decided here:
+        // the field's own `disabled` / `readonly` first, else the form's, as in Vuetify.
+        const locked = () =>
+            (booleanAttr(attrs, "disabled") ?? !!form?.isDisabled.value) ||
+            (booleanAttr(attrs, "readonly") ?? !!form?.isReadonly.value);
 
         // The field is read-only, so the keyboard opens the menu; Enter still submits.
         const onKeydown = (event: KeyboardEvent) => {
-            if (event.key === " " || event.key === "ArrowDown") {
+            if (!locked() && (event.key === " " || event.key === "ArrowDown")) {
                 event.preventDefault();
                 menu.value = true;
             }
@@ -64,6 +77,7 @@ const VqTimePickerImpl = defineComponent({
                     }}
                     activator="parent"
                     closeOnContentClick={false}
+                    disabled={locked()}
                     minWidth={0}
                     {...props.menuProps}
                 >

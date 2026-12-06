@@ -1,9 +1,14 @@
-import { computed, defineComponent, PropType } from "vue";
+import { computed, defineComponent, PropType, type Ref } from "vue";
 import TinyEditor from "@tinymce/tinymce-vue";
 import { useTheme } from "vuetify";
-import { VLabel, VMessages } from "vuetify/components";
+import { VInput, VLabel } from "vuetify/components";
 import { config, defaultPlugins, defaultToolbar } from "./config";
-import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
+import {
+    splitInputAttrs,
+    useVqField,
+    vqFieldEmits,
+    vqFieldProps
+} from "../../composables/useVqField";
 import type { ComponentInstance } from "../../types";
 
 /**
@@ -32,13 +37,18 @@ export interface VqTextEditorInit {
     [option: string]: unknown;
 }
 
+interface VInputSlotProps {
+    isDisabled: Readonly<Ref<boolean>>;
+    isReadonly: Readonly<Ref<boolean>>;
+}
+
 /**
  * A TinyMCE rich-text editor bound to the form field `name`, showing its validation
  * error. Needs the TinyMCE script served at `baseUrl` + `filesPath`.
  */
 export const VqTextEditor = defineComponent({
     name: "VqTextEditor",
-    // Attrs go to the editor, not to the label and messages beside it.
+    // Attrs go to the editor, not to the label and VInput around it.
     inheritAttrs: false,
     props: {
         ...vqFieldProps,
@@ -80,7 +90,9 @@ export const VqTextEditor = defineComponent({
     },
     emits: vqFieldEmits,
     setup(props, { attrs }) {
-        const field = useVqField<string | undefined>(props, attrs, { label: () => props.label || undefined });
+        const field = useVqField<string | undefined>(props, attrs, {
+            label: () => props.label || undefined
+        });
 
         // TinyMCE reads its skin only when it starts, so a theme switch restarts it.
         const theme = useTheme();
@@ -92,41 +104,53 @@ export const VqTextEditor = defineComponent({
                 : props.filesPath
         );
 
-        return () => (
-            <>
-                {props.label && <VLabel class="mb-1" text={props.label} />}
-                <TinyEditor
-                    key={dark.value ? "dark" : "light"}
-                    model-value={field.value.value}
-                    // tinymce-vue emits these but leaves them out of its prop types.
-                    {...{
-                        "onUpdate:modelValue": field.update,
-                        onBlur: () => field.onFocused(false)
+        // VInput gives the editor the messages area, error colour and VForm's disabled and
+        // readonly state that Vuetify's own fields have.
+        return () => {
+            const messages = field.errorMessages();
+            const split = splitInputAttrs(field.inputAttrs());
+            return (
+                <VInput
+                    errorMessages={messages}
+                    {...split.input}
+                    v-slots={{
+                        default: ({ isDisabled, isReadonly }: VInputSlotProps) => (
+                            <div class="flex-grow-1">
+                                {props.label && (
+                                    <VLabel
+                                        class={["mb-1", messages.length > 0 && "text-error"]}
+                                        text={props.label}
+                                    />
+                                )}
+                                <TinyEditor
+                                    key={dark.value ? "dark" : "light"}
+                                    model-value={field.value.value}
+                                    disabled={isDisabled.value}
+                                    readonly={isReadonly.value}
+                                    // tinymce-vue emits these but leaves them out of its prop types.
+                                    {...{
+                                        "onUpdate:modelValue": field.update,
+                                        onBlur: () => field.onFocused(false)
+                                    }}
+                                    init={{
+                                        height: props.height,
+                                        menubar: true,
+                                        plugins: defaultPlugins,
+                                        toolbar: defaultToolbar,
+                                        placeholder: props.placeholder,
+                                        skin: dark.value ? "oxide-dark" : "oxide",
+                                        content_css: dark.value ? "dark" : "default",
+                                        ...props.init
+                                    }}
+                                    tinymce-script-src={scriptSrc.value}
+                                    {...split.rest}
+                                ></TinyEditor>
+                            </div>
+                        )
                     }}
-                    init={{
-                        height: props.height,
-                        menubar: true,
-                        plugins: defaultPlugins,
-                        toolbar: defaultToolbar,
-                        placeholder: props.placeholder,
-                        skin: dark.value ? "oxide-dark" : "oxide",
-                        content_css: dark.value ? "dark" : "default",
-                        ...props.init
-                    }}
-                    tinymce-script-src={scriptSrc.value}
-                    {...field.inputAttrs()}
-                ></TinyEditor>
-                {field.errorMessages().length > 0 && (
-                    <VMessages
-                        class="px-4 pt-1"
-                        active
-                        color="error"
-                        {...{ role: "alert" }}
-                        messages={field.errorMessages()}
-                    />
-                )}
-            </>
-        );
+                />
+            );
+        };
     }
 });
 

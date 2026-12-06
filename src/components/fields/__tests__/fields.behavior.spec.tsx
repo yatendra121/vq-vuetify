@@ -7,7 +7,7 @@ import {
     VDateInput,
     VFileInput,
     VMenu,
-    VMessages,
+    VOtpInput,
     VTextField,
     VTimePicker
 } from "vuetify/components";
@@ -92,7 +92,9 @@ describe("field wrappers behaviour", () => {
             "2024-01-15T00:00:00+00:00"
         ])("shows %s (a date at UTC midnight) on its own day west of Greenwich", (value) => {
             process.env.TZ = "America/New_York";
-            const wrapper = inForm(() => <VqDatePicker name="d" />, { initialValues: { d: value } });
+            const wrapper = inForm(() => <VqDatePicker name="d" />, {
+                initialValues: { d: value }
+            });
             expect(day(shown(wrapper) as Date)).toEqual([2024, 1, 15]);
         });
 
@@ -181,7 +183,9 @@ describe("field wrappers behaviour", () => {
             });
             await wrapper.find("form").trigger("submit");
             await settle();
-            expect(wrapper.findComponent(VDateInput).props("errorMessages")).toEqual(["Pick a date"]);
+            expect(wrapper.findComponent(VDateInput).props("errorMessages")).toEqual([
+                "Pick a date"
+            ]);
             expect(wrapper.text()).toContain("Pick a date");
         });
     });
@@ -192,6 +196,29 @@ describe("field wrappers behaviour", () => {
             await wrapper.find("input").trigger("keydown", { key });
             await flushPromises();
             expect(wrapper.findComponent(VMenu).props("modelValue")).toBe(true);
+        });
+
+        it.each([{ disabled: true }, { readonly: true }])(
+            "doesn't open in a form with %o",
+            async (formProps) => {
+                const wrapper = inForm(() => <VqTimePicker name="t" />, formProps);
+                await wrapper.find("input").trigger("keydown", { key: "ArrowDown" });
+                await flushPromises();
+                expect(wrapper.findComponent(VMenu).props("modelValue")).toBe(false);
+                expect(wrapper.findComponent(VMenu).props("disabled")).toBe(true);
+            }
+        );
+
+        it("lets its own readonly=false win over the form's", () => {
+            const wrapper = inForm(() => <VqTimePicker name="t" readonly={false} />, {
+                readonly: true
+            });
+            expect(wrapper.findComponent(VMenu).props("disabled")).toBe(false);
+        });
+
+        it("shows a clock icon, like VDateInput's calendar", () => {
+            const wrapper = inForm(() => <VqTimePicker name="t" />);
+            expect(wrapper.findComponent(VTextField).props("prependIcon")).toBe("$clock");
         });
 
         it("leaves Enter and other keys alone", async () => {
@@ -290,7 +317,7 @@ describe("field wrappers behaviour", () => {
             expect(wrapper.text()).toContain("Too large");
         });
 
-        it("keeps the 0.x payload key with name=\"avatar[file]\"", async () => {
+        it('keeps the 0.x payload key with name="avatar[file]"', async () => {
             vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
             const wrapper = inForm(() => <VqFileInput name="avatar[file]" />, {});
 
@@ -354,9 +381,24 @@ describe("field wrappers behaviour", () => {
             expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ otp: "123456" });
         });
 
-        it("adds no message row, and so no layout shift, while valid", () => {
+        it("keeps a message row like the other fields, so an error doesn't shift the layout", () => {
             const wrapper = inForm(() => <VqOtpInput name="otp" />);
-            expect(wrapper.findComponent(VMessages).exists()).toBe(false);
+            expect(wrapper.find(".v-input__details").exists()).toBe(true);
+            const hidden = inForm(() => <VqOtpInput name="otp" hide-details />);
+            expect(hidden.find(".v-input__details").exists()).toBe(false);
+            expect(hidden.find(".v-otp-input").attributes()).not.toHaveProperty("hide-details");
+        });
+
+        it("follows the form's disabled and readonly", async () => {
+            const wrapper = inForm(() => <VqOtpInput name="otp" length={4} />, { disabled: true });
+            expect(wrapper.findComponent(VOtpInput).props("disabled")).toBe(true);
+            await wrapper.setProps({ disabled: false, readonly: true });
+            expect(wrapper.findComponent(VOtpInput).props("disabled")).toBe(false);
+            expect(wrapper.find(".v-otp-input__input").attributes()).toHaveProperty("readonly");
+            // A paste goes past `readonly`; the value still doesn't change.
+            wrapper.findComponent(VOtpInput).vm.$emit("update:modelValue", "1234");
+            await flushPromises();
+            expect(wrapper.findComponent(VOtpInput).props("modelValue")).toBe("");
         });
 
         it("displays the validation message", async () => {
@@ -370,6 +412,8 @@ describe("field wrappers behaviour", () => {
             await flushPromises();
 
             expect(wrapper.text()).toContain("Code is required");
+            // In the error state, as Vuetify's own fields show it.
+            expect(wrapper.find(".v-input").classes()).toContain("v-input--error");
         });
     });
 

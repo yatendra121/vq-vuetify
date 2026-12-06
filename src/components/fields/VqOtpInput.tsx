@@ -1,12 +1,22 @@
-import { defineComponent } from "vue";
-import { VMessages, VOtpInput } from "vuetify/components";
-import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
+import { defineComponent, type Ref } from "vue";
+import { VInput, VOtpInput } from "vuetify/components";
+import {
+    splitInputAttrs,
+    useVqField,
+    vqFieldEmits,
+    vqFieldProps
+} from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance, VqFieldComponent } from "../../types";
 
+interface VInputSlotProps {
+    isDisabled: Readonly<Ref<boolean>>;
+    isReadonly: Readonly<Ref<boolean>>;
+}
+
 const VqOtpInputImpl = defineComponent({
     name: "VqOtpInput",
-    // Attrs go to the OTP input, not to the error messages beside it.
+    // Attrs go to the OTP input, not to the VInput around it.
     inheritAttrs: false,
     props: vqFieldProps,
     emits: vqFieldEmits,
@@ -17,20 +27,35 @@ const VqOtpInputImpl = defineComponent({
 
         return () => {
             const messages = field.errorMessages();
+            const split = splitInputAttrs(field.inputAttrs());
+            // VOtpInput has no messages area and doesn't follow VForm's disabled or readonly
+            // state; VInput gives it both, like every other field.
             return (
-                <>
-                    <VOtpInput
-                        {...defaults.value}
-                        error={messages.length > 0}
-                        modelValue={field.value.value}
-                        onUpdate:modelValue={field.update}
-                        onUpdate:focused={field.onFocused}
-                        v-slots={slots}
-                        {...field.inputAttrs()}
-                    />
-                    {/* VOtpInput has no error-messages prop of its own. */}
-                    {messages.length > 0 && <VMessages active color="error" messages={messages} />}
-                </>
+                // Centred like VOtpInput's boxes, the message included.
+                <VInput
+                    class="text-center"
+                    errorMessages={messages}
+                    {...split.input}
+                    v-slots={{
+                        default: ({ isDisabled, isReadonly }: VInputSlotProps) => (
+                            <VOtpInput
+                                class="flex-grow-1"
+                                {...defaults.value}
+                                error={messages.length > 0}
+                                disabled={isDisabled.value}
+                                {...{ readonly: isReadonly.value || undefined }}
+                                modelValue={field.value.value}
+                                // VOtpInput handles paste and bulk delete itself, past `readonly`.
+                                onUpdate:modelValue={(value: string) =>
+                                    isReadonly.value || field.update(value)
+                                }
+                                onUpdate:focused={field.onFocused}
+                                v-slots={slots}
+                                {...split.rest}
+                            />
+                        )
+                    }}
+                />
             );
         };
     }

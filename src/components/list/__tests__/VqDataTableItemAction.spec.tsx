@@ -61,6 +61,18 @@ describe("VqDataTableItemAction", () => {
         wrapper.unmount();
     });
 
+    it("draws its delete icon as an SVG under the default mdi font icon set", () => {
+        const wrapper = mountAction();
+        expect(wrapper.find(".v-btn svg path").exists()).toBe(true);
+        wrapper.unmount();
+    });
+
+    it("is 36px (comfortable), so it doesn't make a compact table row taller", () => {
+        const wrapper = mountAction();
+        expect(wrapper.find(".v-btn").classes()).toContain("v-btn--density-comfortable");
+        wrapper.unmount();
+    });
+
     it("puts attrs on the trigger button without a Vue warning", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
         const wrapper = mount(VqDataTableItemAction, {

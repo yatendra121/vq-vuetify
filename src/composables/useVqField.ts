@@ -57,6 +57,31 @@ interface VqFieldProps {
     validateOn?: VqValidateOn;
 }
 
+/**
+ * Internal — a boolean attr as the app set it: `disabled` and `disabled=""` are `true`,
+ * `:disabled="false"` is `false`, and an unset attr is `undefined`, so the form decides.
+ */
+export const booleanAttr = (attrs: Record<string, unknown>, name: string) => {
+    const value = attrs[name];
+    return value == null ? undefined : value !== false && value !== "false";
+};
+
+/**
+ * Internal — for a field drawn inside a `VInput`: the VInput props the app set as attrs,
+ * and the remaining attrs, for the input.
+ */
+export const splitInputAttrs = (attrs: Record<string, unknown>) => {
+    const { hideDetails, "hide-details": hideDetailsKebab, ...rest } = attrs;
+    return {
+        input: {
+            disabled: booleanAttr(attrs, "disabled"),
+            readonly: booleanAttr(attrs, "readonly"),
+            hideDetails: (hideDetails ?? hideDetailsKebab) as boolean | "auto" | undefined
+        },
+        rest
+    };
+};
+
 const asList = (value: unknown): string[] =>
     value == null || value === "" ? [] : Array.isArray(value) ? value : [String(value)];
 

@@ -24,9 +24,10 @@ import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../typ
 type VBtnProps = ComponentInstance<typeof VBtn>["$props"];
 type VDialogProps = ComponentInstance<typeof VDialog>["$props"];
 
-// The mdiDelete path, inlined so the component doesn't need @mdi/js installed.
+// The mdiDelete path, inlined so the component doesn't need @mdi/js installed. `svg:` makes
+// Vuetify draw it as an SVG whatever icon set the app uses, such as the default mdi font.
 const DELETE_ICON =
-    "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z";
+    "svg:M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z";
 
 const VqDataTableItemActionImpl = defineComponent({
     name: "VqDataTableItemAction",
@@ -92,7 +93,9 @@ const VqDataTableItemActionImpl = defineComponent({
         const text = useVqText();
         const defaults = useVqDefaults("VqDataTableItemAction", {
             color: "primary",
-            variant: "text"
+            variant: "text",
+            // 36px, so it fits a compact table row without making it taller.
+            density: "comfortable"
         });
 
         const dialog = ref(false);

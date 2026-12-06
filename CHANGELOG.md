@@ -27,6 +27,9 @@ Changes in behaviour:
 - `VqTextEditor` loads TinyMCE from `/static/tinymce/tinymce.min.js` on the app's own origin by default, instead of from `http://localhost:3000/`. Its default plugins and toolbar no longer list ones TinyMCE 7 removed (`template`, `print`) or that need a paid plan (`permanentpen`, `formatpainter`, `pageembed`, `a11ycheck`, comments, `checklist`)
 - The published `exports` no longer have a `require` entry: the package is ES modules only, and that entry pointed CommonJS tools at ES module code
 - Peer dependency ranges are set: `vue` `^3.5`, `vee-validate` `^4.12`, `axios` `^1.2.3` (the version `@qnx/composables` 1.0 needs), `yup` `^1`
+- `VqDataTableItemAction`'s button is `density="comfortable"` (36px instead of 48px), so it fits a compact table row without making it taller. Set `density="default"`, or `defaults: { VqDataTableItemAction: { density: 'default' } }`, to keep the larger button
+- `VqTimePicker` shows a clock icon before the field (`$clock`), as `VqDatePicker` and `VqColorPicker` show theirs. `prepend-icon=""` removes it
+- `VqOtpInput` keeps a message row below its boxes, like the other fields, so an error appears without moving the content below it. `hide-details` removes the row
 - `VqOtpInput` no longer sets `base-color="primary"`, so its boxes look like Vuetify's `VOtpInput` and the other fields. Set `defaults: { VqOtpInput: { baseColor: 'primary' } }` to keep it
 - `VqForm` / `useVqForm` events are renamed to short names: `submitted-success` → `success`, `submitted-error` → `error`, `submitted-client-error` → `invalid`, `submitted-request-error` → `request-error`. The payloads are the same. The misspelled `submited-*` events, deprecated since 0.9, are removed too
 - `VqMessageQueue` uses Vuetify's `VSnackbarQueue`. A message leaves the message store when it is shown, and the snackbar is fixed to the window instead of positioned in its parent. The `Close` / `Next(n)` action stays
@@ -110,6 +113,10 @@ Fixes
 - `VqDataTable` and `VqList` follow a changed `id`: their rows, `useVqListControls(id)`, `VqTableFilter` and `VqDataTableItemAction` use the new one. Before, they kept the first `id`, and the old one's store entries stayed behind. A `VqTableFilter` whose `id` changes filters the list it now names
 - `VqDataTable` and `VqList` send no request asked for in the tick they unmount, such as a `reload()` before leaving the page. Before, it was sent after the unmount, where nothing aborted it. A `reload()` waiting for the first load stops waiting when the list unmounts before mounting
 - A `VqDataTable` or `VqList` that replaces one with the same `id` in a transition keeps its rows in the store, so `useVqListControls(id)` reaches them. Before, the old one removed them as it left
+- `VqDataTableItemAction`'s default delete icon showed nothing with Vuetify's default icon set (the mdi font), as it was an SVG path read as a CSS class. It is drawn as an SVG with any icon set
+- `VqOtpInput` and `VqTextEditor` follow `disabled` and `readonly` on `VqForm` (or a `VForm`), as the other fields do. `VqOtpInput` ignores a paste while read-only
+- `VqTimePicker`'s menu no longer opens in a disabled or read-only form, or with the field's own `disabled` / `readonly`, where it could still change the value
+- `VqOtpInput` and `VqTextEditor` show their errors like the other fields: in Vuetify's message row at full strength, with `VqTextEditor`'s label in the error colour. Before, the message was faint, and placed differently for each
 - `VqCheckbox` and `VqOtpInput` start empty (`false`, `""`) at a new `name` too, as they do on mount
 
 Internal

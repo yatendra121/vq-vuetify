@@ -142,6 +142,9 @@ export const VqTextEditor = defineComponent({
                                         placeholder: props.placeholder,
                                         skin: dark.value ? "oxide-dark" : "oxide",
                                         content_css: dark.value ? "dark" : "default",
+                                        // The editable area is an iframe, which the label above
+                                        // can't name; screen readers read this title instead.
+                                        ...(props.label ? { iframe_aria_text: props.label } : {}),
                                         ...props.init
                                     }}
                                     tinymce-script-src={scriptSrc.value}

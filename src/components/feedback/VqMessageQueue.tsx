@@ -14,7 +14,6 @@ const VqMessageQueueImpl = defineComponent({
         const locale = useVqLocale();
         const text = useVqText();
         const defaults = useVqDefaults("VqMessageQueue", {
-            timeout: 2500,
             location: "top center",
             transition: "scale-transition"
         });

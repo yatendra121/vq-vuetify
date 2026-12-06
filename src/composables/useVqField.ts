@@ -93,7 +93,8 @@ const asList = (value: unknown): string[] =>
  *   (`setFieldValue`, `reset`) don't validate, so a reset doesn't show errors.
  * - `onFocused(false)` marks the field touched, and validates for `validate-on="blur"`.
  * - `errorMessages()` puts the validation error first and any `error-messages` the app
- *   passed after it; `inputAttrs()` are the other attrs, for the input. Call both in render.
+ *   passed after it; `inputAttrs()` are the other attrs, for the input, with `aria-invalid`
+ *   while there is an error. Call both in render.
  * - `v-model` on the field follows the form's value both ways.
  */
 export const useVqField = <T = unknown>(
@@ -168,7 +169,13 @@ export const useVqField = <T = unknown>(
         ...asList(attrs.errorMessages ?? attrs["error-messages"])
     ];
     const inputAttrs = () => {
-        const rest = { ...attrs };
+        const rest: Record<string, unknown> = {
+            // Vuetify links the message to the input, but doesn't mark the input itself
+            // invalid; screen readers announce "invalid entry" from this. An app's own
+            // `aria-invalid` comes after it, and wins.
+            "aria-invalid": errorMessages().length > 0 ? "true" : undefined,
+            ...attrs
+        };
         delete rest.errorMessages;
         delete rest["error-messages"];
         return rest;

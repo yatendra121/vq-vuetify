@@ -125,11 +125,12 @@ describe("Vuetify defaults", () => {
             mount(VqMessageQueue, { attrs, ...plugins(defaults) }).findComponent(VSnackbarQueue);
 
         it("uses the library's snackbar defaults", () => {
-            expect(queue().props()).toMatchObject({ timeout: 2500, location: "top center" });
+            // Vuetify's own 5s timeout: long enough to read a message.
+            expect(queue().props()).toMatchObject({ timeout: 5000, location: "top center" });
         });
 
         it("takes snackbar props from defaults.VqMessageQueue", () => {
-            expect(queue({ VqMessageQueue: { timeout: 5000 } }).props("timeout")).toBe(5000);
+            expect(queue({ VqMessageQueue: { timeout: 8000 } }).props("timeout")).toBe(8000);
         });
 
         it("forwards VSnackbarQueue props", () => {

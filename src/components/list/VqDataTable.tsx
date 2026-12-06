@@ -331,6 +331,9 @@ const VqDataTableImpl = defineComponent({
                     modelValue={selected.value}
                     onUpdate:modelValue={select}
                     v-slots={{ ...(serial ? serialSlot : {}), ...tableSlots, ...errorSlots }}
+                    // Tells screen readers the rows are being replaced; VDataTableServer's
+                    // progress bar is hidden from them.
+                    {...{ "aria-busy": loading.value ? "true" : undefined }}
                     {...defaults.value}
                     {...attrs}
                     headers={serial ? [SERIAL_HEADER, ...headers] : headers}

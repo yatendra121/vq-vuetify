@@ -17,9 +17,10 @@ const VqListLoadMoreBtnImpl = defineComponent({
 
         return () =>
             vqList?.finished.value ? null : (
+                // Loading, not disabled: a disabled button drops keyboard focus to the page.
+                // A click while loading waits for that page instead of asking for another.
                 <VBtn
                     loading={vqList?.loading.value}
-                    disabled={vqList?.loading.value}
                     {...defaults.value}
                     text={text("loadMore")}
                     {...{ onClick: () => vqList?.loadMore() }}

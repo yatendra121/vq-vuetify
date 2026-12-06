@@ -115,6 +115,17 @@ describe("VqTextEditor", () => {
         );
     });
 
+    it("names the editable area with its label, as the label can't name an iframe", () => {
+        const init = (props: Record<string, unknown>) =>
+            mountEditor(props).findComponent({ name: "TinyEditorStub" }).vm.$.vnode.props?.init;
+        expect(init({ label: "Body" })).toMatchObject({ iframe_aria_text: "Body" });
+        expect(init({})).not.toHaveProperty("iframe_aria_text");
+        // The app's own init wins.
+        expect(init({ label: "Body", init: { iframe_aria_text: "Message" } })).toMatchObject({
+            iframe_aria_text: "Message"
+        });
+    });
+
     it("renders the label prop", () => {
         expect(mountEditor({ label: "Body" }).find("label").text()).toBe("Body");
         expect(mountEditor().find("label").exists()).toBe(false);

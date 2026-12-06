@@ -128,6 +128,17 @@ Fixes
 - `VqOtpInput` shows a number, such as `1234` from the server, in its boxes. Before, they were empty
 - `setVqLocale({ key: undefined })` puts that string back to its default, instead of leaving `VqSubmitBtn` without text
 
+Accessibility
+
+- Fields set `aria-invalid="true"` on their input while they show an error, from validation or `error-messages`. An `aria-invalid` you pass wins
+- `VqOtpInput` links its error message to the code input with `aria-describedby`, as the other fields do, so screen readers read it with the input
+- `VqTextEditor` names its editing area with its `label` (TinyMCE's `iframe_aria_text`), instead of TinyMCE's generic "Rich Text Area". An `iframe_aria_text` in `init` wins
+- `VqTimePicker`'s input tells screen readers it opens a picker (`aria-haspopup="dialog"`) and whether it is open (`aria-expanded`)
+- `VqDataTableItemAction`'s confirmation is an `alertdialog` named by its title and described by its text, and its button has `aria-haspopup="dialog"`. Closing it gives focus back to the button, unless the user moved focus elsewhere. Before, focus fell to the page body
+- `VqDataTable` is `aria-busy` while a page loads
+- `VqListLoadMoreBtn` shows its loading state without being disabled, so keyboard focus stays on it while the next page loads. Before, focus was lost each time it was pressed. Clicks while loading still send no second request
+- `VqMessageQueue` keeps a message up for Vuetify's default 5 seconds, instead of 2.5, which was too short to read. The timer still pauses on hover and focus. Set `defaults: { VqMessageQueue: { timeout: 2500 } }` or the `timeout` prop to keep the old one
+
 Performance
 
 - `VqDataTable`, `VqList` and `VqAutocomplete` show a loaded page and end their loading state in one update. Before, they rendered once more in between, with every row: a table now renders twice per load, as Vuetify's own `VDataTableServer` does, instead of three times

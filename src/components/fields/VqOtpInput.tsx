@@ -12,6 +12,8 @@ import type { ComponentInstance, VqFieldComponent } from "../../types";
 interface VInputSlotProps {
     isDisabled: Readonly<Ref<boolean>>;
     isReadonly: Readonly<Ref<boolean>>;
+    /** Id of the message row, while it is shown. */
+    messagesId: Readonly<Ref<string | undefined>>;
 }
 
 const VqOtpInputImpl = defineComponent({
@@ -37,11 +39,13 @@ const VqOtpInputImpl = defineComponent({
                     errorMessages={messages}
                     {...split.input}
                     v-slots={{
-                        default: ({ isDisabled, isReadonly }: VInputSlotProps) => (
+                        default: ({ isDisabled, isReadonly, messagesId }: VInputSlotProps) => (
                             <VOtpInput
                                 class="flex-grow-1"
                                 {...defaults.value}
                                 error={messages.length > 0}
+                                // Read with the code input, as Vuetify's own fields link theirs.
+                                aria-describedby={messagesId.value}
                                 disabled={isDisabled.value}
                                 {...{ readonly: isReadonly.value || undefined }}
                                 // VOtpInput splits a string: a number, such as `1234` from

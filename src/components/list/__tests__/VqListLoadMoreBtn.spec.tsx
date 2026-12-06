@@ -67,15 +67,28 @@ describe("VqListLoadMoreBtn", () => {
         warn.mockRestore();
     });
 
-    it("reflects the loading state as a disabled, loading button", () => {
-        const wrapper = mountBtn({
-            loading: ref(true),
-            finished: ref(false),
-            tableListId: "users",
-            loadMore: vi.fn()
+    it("shows the loading state without disabling the button, so it keeps keyboard focus", async () => {
+        const loading = ref(false);
+        const wrapper = mount(VqListLoadMoreBtn, {
+            global: {
+                plugins: [vuetify],
+                provide: {
+                    vqList: { loading, finished: ref(false), tableListId: "u", loadMore: vi.fn() }
+                }
+            },
+            attachTo: document.body
         });
+        const button = wrapper.find("button").element as HTMLButtonElement;
+        button.focus();
+        loading.value = true;
+        await wrapper.vm.$nextTick();
+
         const classes = wrapper.find(".v-btn").classes();
         expect(classes).toContain("v-btn--loading");
-        expect(classes).toContain("v-btn--disabled");
+        expect(classes).not.toContain("v-btn--disabled");
+        expect(button.disabled).toBe(false);
+        expect(button.getAttribute("aria-busy")).toBe("true");
+        expect(document.activeElement).toBe(button);
+        wrapper.unmount();
     });
 });

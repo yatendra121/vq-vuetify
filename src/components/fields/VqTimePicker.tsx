@@ -65,6 +65,9 @@ const VqTimePickerImpl = defineComponent({
                 errorMessages={field.errorMessages()}
                 focused={menu.value || undefined}
                 readonly
+                // On the input, where focus is: VMenu marks only the wrapper it opens from.
+                aria-haspopup="dialog"
+                aria-expanded={menu.value ? "true" : "false"}
                 {...{ onKeydown }}
                 v-slots={slots}
                 {...field.inputAttrs()}

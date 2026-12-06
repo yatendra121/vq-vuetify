@@ -1,4 +1,13 @@
-import { computed, defineComponent, onBeforeUnmount, PropType, ref } from "vue";
+import {
+    computed,
+    defineComponent,
+    nextTick,
+    onBeforeUnmount,
+    PropType,
+    ref,
+    useId,
+    watch
+} from "vue";
 import {
     VBtn,
     VCard,
@@ -97,6 +106,25 @@ const VqDataTableItemActionImpl = defineComponent({
 
         const dialog = ref(false);
         const loading = ref(false);
+        const ids = useId();
+        const titleId = `${ids}-title`;
+        const descriptionId = `${ids}-description`;
+        // The button that opened the dialog, from its click.
+        let opener: HTMLElement | undefined;
+
+        // VDialog gives focus back only to an activator; this one opens through v-model.
+        // Unless the user moved focus elsewhere (clicked another field), it goes back to
+        // the button, so a keyboard user carries on from the row they were on.
+        watch(dialog, (open) => {
+            if (open) return;
+            // Read before the dialog's content goes.
+            const content = document.getElementById(titleId)?.closest('[role="alertdialog"]');
+            nextTick(() => {
+                const active = document.activeElement;
+                const lost = !active || active === document.body || !!content?.contains(active);
+                if (lost && opener?.isConnected) opener.focus();
+            });
+        });
         let abortController: AbortController | undefined;
         onBeforeUnmount(() => abortController?.abort());
 
@@ -165,7 +193,13 @@ const VqDataTableItemActionImpl = defineComponent({
                                 {...defaults.value}
                                 icon={props.icon}
                                 aria-label={tooltipText.value}
-                                {...{ onClick: () => (dialog.value = true) }}
+                                aria-haspopup="dialog"
+                                {...{
+                                    onClick: (event: MouseEvent) => {
+                                        opener = event.currentTarget as HTMLElement;
+                                        dialog.value = true;
+                                    }
+                                }}
                                 {...attrs}
                             />
                         )
@@ -174,12 +208,23 @@ const VqDataTableItemActionImpl = defineComponent({
                 <VDialog
                     v-model={dialog.value}
                     maxWidth={400}
+                    // A confirmation of a destructive action: read at once, named by its
+                    // title and described by its text.
+                    {...{
+                        role: "alertdialog",
+                        "aria-labelledby": titleId,
+                        "aria-describedby": descriptionId
+                    }}
                     {...props.dialogProps}
                     persistent={loading.value || props.dialogProps?.persistent}
                 >
                     <VCard>
-                        <VCardTitle>{dialogTitle.value}</VCardTitle>
-                        <VCardText>{dialogDescription.value}</VCardText>
+                        <VCardTitle {...({ id: titleId } as Record<string, unknown>)}>
+                            {dialogTitle.value}
+                        </VCardTitle>
+                        <VCardText {...({ id: descriptionId } as Record<string, unknown>)}>
+                            {dialogDescription.value}
+                        </VCardText>
                         <VCardActions>
                             <VSpacer />
                             <VBtn

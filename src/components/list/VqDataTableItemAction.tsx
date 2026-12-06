@@ -20,12 +20,15 @@ import { useVqLocale, useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
 
+type VBtnProps = ComponentInstance<typeof VBtn>["$props"];
+type VDialogProps = ComponentInstance<typeof VDialog>["$props"];
+
 // The mdiDelete path, inlined so the component doesn't need @mdi/js installed.
 const DELETE_ICON =
     "M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z";
 
-const VqDatatableItemActionImpl = defineComponent({
-    name: "VqDatatableItemAction",
+const VqDataTableItemActionImpl = defineComponent({
+    name: "VqDataTableItemAction",
     // Attrs go to the trigger button, which renders inside the tooltip's slot.
     inheritAttrs: false,
     props: {
@@ -71,6 +74,11 @@ const VqDatatableItemActionImpl = defineComponent({
         id: {
             type: String as PropType<string>,
             default: undefined
+        },
+        /** Props for the confirmation VDialog, such as `{ maxWidth: 600 }`. */
+        dialogProps: {
+            type: Object as PropType<VDialogProps>,
+            default: undefined
         }
     },
     setup(props, { attrs }) {
@@ -80,7 +88,7 @@ const VqDatatableItemActionImpl = defineComponent({
         const locale = useVqLocale();
         const enclosingListId = injectTableListId();
         const text = useVqText();
-        const defaults = useVqDefaults("VqDatatableItemAction", {
+        const defaults = useVqDefaults("VqDataTableItemAction", {
             color: "primary",
             variant: "text",
             size: undefined,
@@ -148,7 +156,12 @@ const VqDatatableItemActionImpl = defineComponent({
                         )
                     }}
                 </VTooltip>
-                <VDialog v-model={dialog.value} maxWidth="400" persistent={loading.value}>
+                <VDialog
+                    v-model={dialog.value}
+                    maxWidth={400}
+                    {...props.dialogProps}
+                    persistent={loading.value || props.dialogProps?.persistent}
+                >
                     <VCard>
                         <VCardTitle>{dialogTitle.value}</VCardTitle>
                         <VCardText>{dialogDescription.value}</VCardText>
@@ -176,7 +189,6 @@ const VqDatatableItemActionImpl = defineComponent({
     }
 });
 
-type VBtnProps = ComponentInstance<typeof VBtn>["$props"];
 
 /**
  * An icon button for a table row that asks for confirmation, then sends a request for
@@ -185,11 +197,16 @@ type VBtnProps = ComponentInstance<typeof VBtn>["$props"];
  * Other attrs go to the button, so VBtn's props (`color`, `size`, `variant`, ...) are
  * suggested; it has no slots.
  */
-export const VqDatatableItemAction = VqDatatableItemActionImpl as typeof VqDatatableItemActionImpl &
+export const VqDataTableItemAction = VqDataTableItemActionImpl as typeof VqDataTableItemActionImpl &
     TemplateComponent<
-        Omit<VBtnProps, "icon"> & ComponentInstance<typeof VqDatatableItemActionImpl>["$props"],
+        Omit<VBtnProps, "icon"> & ComponentInstance<typeof VqDataTableItemActionImpl>["$props"],
         // eslint-disable-next-line @typescript-eslint/no-empty-object-type
         {}
     >;
-/** The instance a template ref to `VqDatatableItemAction` holds. */
-export type VqDatatableItemAction = ComponentInstance<typeof VqDatatableItemActionImpl>;
+/** The instance a template ref to `VqDataTableItemAction` holds. */
+export type VqDataTableItemAction = ComponentInstance<typeof VqDataTableItemActionImpl>;
+
+/** @deprecated Renamed to `VqDataTableItemAction`, spelled like `VqDataTable`. */
+export const VqDatatableItemAction = VqDataTableItemAction;
+/** @deprecated Renamed to `VqDataTableItemAction`. */
+export type VqDatatableItemAction = VqDataTableItemAction;

@@ -20,9 +20,9 @@ Changes in behaviour:
 - Fields pass only `error-messages`, which Vuetify derives the error state from, instead of also setting `error` and `messages`
 - `VqList` shows a "Load more" button below the list by default, so a list pages without a `#load-more` slot. Set `:load-more-btn="false"` to load pages yourself, such as on scroll; a `load-more` slot still replaces it. Attrs go to the inner `VList` as before
 - `VqFileInput` stores its file at `name`, like every other field: `name="avatar"` is validated by a schema on `avatar` and submitted as `avatar`. Before, it was stored under the literal key `avatar[file]` unless `raw-name` was set. The `raw-name` prop is removed. To keep sending `avatar[file]`, set `name="avatar[file]"`
-- `VqDatatableItemAction` deletes by default: `method` defaults to `DELETE` (was `PUT`) and its tooltip to "Delete" (was "Change Status"), matching its delete icon and confirmation text. The locale key `changeStatusTooltip` is renamed to `deleteTooltip`. For a status change, set `method="PUT"`, `tooltip`, `description` and `icon`
-- `VqDatatableItemAction`'s `action` and `item-id` are required. Before, they defaulted to `user/change-status` and `0`, so a missing `item-id` sent a request for row `0`
-- `VqDatatableItemAction` shows the new locale string `requestErrorMessage` ("Something went wrong. Please try again.") when a request fails without an error body, such as a network error. `submitErrorMessage` is now only for an error body without a message
+- `VqDataTableItemAction` deletes by default: `method` defaults to `DELETE` (was `PUT`) and its tooltip to "Delete" (was "Change Status"), matching its delete icon and confirmation text. The locale key `changeStatusTooltip` is renamed to `deleteTooltip`. For a status change, set `method="PUT"`, `tooltip`, `description` and `icon`
+- `VqDataTableItemAction`'s `action` and `item-id` are required. Before, they defaulted to `user/change-status` and `0`, so a missing `item-id` sent a request for row `0`
+- `VqDataTableItemAction` shows the new locale string `requestErrorMessage` ("Something went wrong. Please try again.") when a request fails without an error body, such as a network error. `submitErrorMessage` is now only for an error body without a message
 - `VqTextEditor` loads TinyMCE from `/static/tinymce/tinymce.min.js` on the app's own origin by default, instead of from `http://localhost:3000/`. Its default plugins and toolbar no longer list ones TinyMCE 7 removed (`template`, `print`) or that need a paid plan (`permanentpen`, `formatpainter`, `pageembed`, `a11ycheck`, comments, `checklist`)
 - The published `exports` no longer have a `require` entry: the package is ES modules only, and that entry pointed CommonJS tools at ES module code
 - Peer dependency ranges are set: `vue` `^3.5`, `vee-validate` `^4.12`, `axios` `^1`, `yup` `^1`
@@ -32,27 +32,30 @@ Changes in behaviour:
 - The locale keys `loadMore`, `cancel` and `close` default to Vuetify's own translations (`$vuetify.infiniteScroll.loadMore`, `$vuetify.confirmEdit.cancel`, `$vuetify.close`), so they follow `createVuetify({ locale })`. The load-more button reads "Load more" (was "Load More"); `setVqLocale({ loadMore: 'Load More' })` keeps the old text. The unused `selectTime` key is removed
 - `VqMessageQueue` passes its attrs and slots to `VSnackbarQueue`, so it takes that component's props (`location`, `timeout`, `color`...). Its action button no longer forces a white text colour: it uses the snackbar's own action styling
 - `VqTextEditor` follows the current Vuetify theme: `is-dark` defaults to the theme's `dark` instead of `false`, and the editor reloads with TinyMCE's dark or light skin when the theme changes. Its label and error are rendered by Vuetify's `VLabel` and `VMessages`
-- The default confirmation text of `VqDatatableItemAction` reads "Are you sure you want to delete this record?"
+- The default confirmation text of `VqDataTableItemAction` reads "Are you sure you want to delete this record?"
 - `VqSubmitBtn` and `VqAutocomplete` have component names matching their exports (`VqSubmitBtn`, `VqAutocomplete`), as Vue Devtools and warnings show them
 
 Features
 
 - `id` is optional on `VqForm`, `useVqForm` (`formId`), `VqDataTable` and `VqList`: one is generated when not set. It is only needed to link components: a `VqTableFilter`, `useVqListControls`, or a `VqSubmitBtn` outside its form
-- `VqDatatableItemAction` reloads the table or list it is in, so `id` is optional there too
+- `VqDataTableItemAction` reloads the table or list it is in, so `id` is optional there too
 - `app.use(VqVuetify)` installs Pinia when the app has none, and takes options: `app.use(VqVuetify, { locale: { submit: 'Save' } })`
 - The integrations plugin takes the TinyMCE base URL: `app.use(VqIntegrations, { baseUrl: '/tinymce' })`
 - `VqDataTable`'s `serial-no` prop adds a first `#` column numbered across pages, without `collectVqHeaders`, an `item` slot or `VqSerialNo`
 - `useVqListControls<Row>(id)` also returns `updateItem(itemId, row)`, `updateItem(itemId, key, value)` and `removeItem(itemId)`, so one composable reloads a list and changes its rows
+- `VqDatatableItemAction` is renamed to `VqDataTableItemAction`, spelled like `VqDataTable`, and the plugin registers it globally. Its `createVuetify({ defaults })` key is `VqDataTableItemAction`
+- `VqDataTableItemAction`'s `dialog-props` go to its confirmation `VDialog`, which was always 400px wide: `:dialog-props="{ maxWidth: 600 }"`
 - `VqForm` and `useVqForm`'s form component render Vuetify's `VForm` instead of a plain `<form>`, and take `disabled` and `readonly`: `disabled` disables every field and the form's `VqSubmitBtn` (also one outside it, linked with `form`) and blocks submitting; `readonly` makes every field read-only. A `type="reset"` button restores the initial values. The form has VForm's `v-form` class
 - `VqForm` and `useVqForm`'s form component give their default slot `{ values, errors, meta, loading }`, and a template ref to them has `submit()`, `validate()`, `reset()`, `resetValidation()`, `setValues`, `setFieldValue`, `setErrors`, `values`, `errors`, `meta` and `loading`, as Vuetify's `VForm` exposes `validate()` and `reset()`. The types are exported as `VqFormSlotProps` and `VqFormExposed`
 - A template ref to `VqDataTable` has `reload()`, and one to `VqList` has `reload()` and `loadMore()`, so a table or list in the same template is reloaded without an `id`
 - `useMessageInstance()` also returns `info()`
 - `VqDataTable`'s `loading-color` prop sets the colour of its loading bar, which was always `primary`. It can be set app-wide with `defaults: { VqDataTable: { loadingColor } }`
-- `VqSubmitBtn`, `VqListLoadMoreBtn`, `VqDatatableItemAction`, `VqOtpInput` and `VqMessageQueue` read their styling from `createVuetify({ defaults })` under their own name, like Vuetify's components: `defaults: { VqSubmitBtn: { color: 'secondary' } }`. A prop on the component still wins, and `defaults.VBtn` still applies inside them
+- `VqSubmitBtn`, `VqListLoadMoreBtn`, `VqDataTableItemAction`, `VqOtpInput` and `VqMessageQueue` read their styling from `createVuetify({ defaults })` under their own name, like Vuetify's components: `defaults: { VqSubmitBtn: { color: 'secondary' } }`. A prop on the component still wins, and `defaults.VBtn` still applies inside them
 - `VqDataTable`, `VqList` and `VqAutocomplete` read a page as `@qnx/response` 1.0 sends it, `{ data: Row[], total }`. The nested `{ data: { data: Row[], total } }` still works
 
 Deprecated
 
+- `VqDatatableItemAction`: use `VqDataTableItemAction`. The old name stays a named export, not registered globally, so an app's own global component of that name keeps working
 - `useFormFilterRepository(id + "_filter")`: use `useVqListControls(id)`
 - `updateItemKeyValue`, `updateItemValue` and `deleteItemValue`: use `useVqListControls(id).updateItem` / `.removeItem`
 
@@ -60,9 +63,9 @@ Fixes
 
 - `VqAutocomplete` drops the options fetched from the previous `action` when `action` changes. Before, they stayed selectable if the new request failed or until it answered
 - `VqTimePicker`'s clear icon (`clearable`) clears the stored time. Before, clicking it left the time unchanged
-- `VqDatatableItemAction` shows the server's error message from an error body, such as a 401, 403 or 409, instead of always the generic one
+- `VqDataTableItemAction` shows the server's error message from an error body, such as a 401, 403 or 409, instead of always the generic one
 - A `VqTableFilter`'s `initial-values` are used from the first request. Before, `VqDataTable` ignored them until a filter changed, and `VqList` did too when the filter came after it
-- `VqDatatableItemAction` reloads the table through the Pinia store of its own app, also when the request returns after another app became active (SSR, several apps on one page)
+- `VqDataTableItemAction` reloads the table through the Pinia store of its own app, also when the request returns after another app became active (SSR, several apps on one page)
 
 Internal
 

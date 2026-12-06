@@ -181,7 +181,7 @@ The components read the bodies [`@qnx/response`](https://www.npmjs.com/package/@
 
 - `VqDataTable` and `VqList` read a page as `{ data: Row[], total }`. The shape earlier versions documented, `{ data: { data: Row[], total } }`, still works. `VqAutocomplete` reads its items the same way, without a total.
 - `VqForm` shows the field errors (`errors: { email: ['Taken'] }`) of a 400 or 422, or of an error body with an `errorCode` at any status, and emits `error` with it.
-- `VqDatatableItemAction` shows the success body's `message`.
+- `VqDataTableItemAction` shows the success body's `message`.
 
 ### Required plugins
 
@@ -301,13 +301,13 @@ users.updateItem(user.id, updatedUser)        // the whole row
 users.removeItem(user.id)
 ```
 
-A `VqDatatableItemAction` inside a table or list reloads that one after its request succeeds; no `id` needed.
+A `VqDataTableItemAction` inside a table or list reloads that one after its request succeeds; no `id` needed.
 
 `useFormFilterRepository('users_filter')`, `updateItemKeyValue`, `updateItemValue` and `deleteItemValue` still work but are deprecated in favour of `useVqListControls`.
 
 ### Snackbar messages
 
-Mount `VqMessageQueue` once near your app root to show messages from `useMessageInstance()` and from `VqDatatableItemAction`:
+Mount `VqMessageQueue` once near your app root to show messages from `useMessageInstance()` and from `VqDataTableItemAction`:
 
 ```vue
 <script setup>
@@ -333,7 +333,7 @@ createVuetify({
   defaults: {
     VqSubmitBtn: { color: 'secondary', variant: 'tonal' },
     VqListLoadMoreBtn: { variant: 'outlined' },
-    VqDatatableItemAction: { color: 'error' },
+    VqDataTableItemAction: { color: 'error' },
     VqOtpInput: { baseColor: 'secondary' },
     VqMessageQueue: { location: 'bottom end', timeout: 5000 },
     VqDataTable: { loadingColor: 'secondary' },
@@ -430,12 +430,12 @@ form.value?.reset()
 | ----------------------- | -------------------------------------------------------- |
 | `VqDataTable`           | Server-side table on Vuetify's `VDataTableServer`        |
 | `VqSerialNo`            | `<td>` with the row's serial number                      |
-| `VqDatatableItemAction` | Row action button with a confirmation dialog             |
+| `VqDataTableItemAction` | Row action button with a confirmation dialog             |
 
 <details>
-<summary><b><code>VqDataTable</code> &amp; <code>VqDatatableItemAction</code> props</b></summary>
+<summary><b><code>VqDataTable</code> &amp; <code>VqDataTableItemAction</code> props</b></summary>
 
-`VqDatatableItemAction` is a named export and is not registered by the plugin, so an app's own global component of that name keeps working: `import { VqDatatableItemAction } from '@qnx/vuetify'`.
+`VqDataTableItemAction` is registered by the plugin. Its old name, `VqDatatableItemAction`, is still exported as a deprecated alias but not registered, so an app's own global component of that name keeps working.
 
 **`VqDataTable`**
 
@@ -455,13 +455,13 @@ Changing `page`, `itemsPerPage`, `sortBy`, or `action` after mount refetches. Em
 
 Requests send `page`, `itemsPerPage`, and `sortBy`. `VqList` sends `page` and `page_size` instead, so a shared endpoint has to accept both.
 
-**`VqDatatableItemAction`**
+**`VqDataTableItemAction`**
 
 By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. For another action, set `method`, `icon`, `tooltip` and `description`:
 
 ```vue
-<VqDatatableItemAction action="users" :item-id="item.id" />
-<VqDatatableItemAction action="users/toggle-status" :item-id="item.id" method="PUT"
+<VqDataTableItemAction action="users" :item-id="item.id" />
+<VqDataTableItemAction action="users/toggle-status" :item-id="item.id" method="PUT"
   tooltip="Change status" description="Change this user's status?" :icon="mdiSwapHorizontal" />
 ```
 
@@ -475,6 +475,7 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. Fo
 | `description` | `string` | `locale.confirmDeleteDescription` | Dialog message                            |
 | `icon`        | `string` | Delete icon                       | Icon name or SVG path                     |
 | `tooltip`     | `string` | `locale.deleteTooltip` ("Delete") | Tooltip and accessible label              |
+| `dialogProps` | `object` | `{ maxWidth: 400 }`               | Props for the confirmation `VDialog`      |
 
 </details>
 

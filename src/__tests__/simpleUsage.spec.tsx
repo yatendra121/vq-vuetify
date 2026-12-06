@@ -12,7 +12,7 @@ vi.mock("@qnx/composables/axios", async (importOriginal) => ({
 import { useAsyncAxios } from "@qnx/composables/axios";
 import VqVuetify, {
     VqDataTable,
-    VqDatatableItemAction,
+    VqDataTableItemAction,
     VqForm,
     VqList,
     VqTextField,
@@ -121,7 +121,7 @@ describe("simple usage", () => {
             expect(cells).toEqual(["a", "b"]);
         });
 
-        it("VqDatatableItemAction reloads the table it is in", async () => {
+        it("VqDataTableItemAction reloads the table it is in", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValue(page([{ id: 7 }], 1) as never);
             mount(
                 () => (
@@ -130,7 +130,7 @@ describe("simple usage", () => {
                         headers={[{ title: "Actions", key: "actions" }]}
                         v-slots={{
                             "item.actions": ({ item }: { item: { id: number } }) => (
-                                <VqDatatableItemAction action="users/delete" itemId={item.id} />
+                                <VqDataTableItemAction action="users/delete" itemId={item.id} />
                             )
                         }}
                     />
@@ -283,9 +283,9 @@ describe("simple usage", () => {
         });
     });
 
-    it("VqDatatableItemAction sends DELETE with a Delete tooltip by default", async () => {
+    it("VqDataTableItemAction sends DELETE with a Delete tooltip by default", async () => {
         vi.mocked(useAsyncAxios).mockResolvedValue({ message: "Done" } as never);
-        const wrapper = mount(VqDatatableItemAction, {
+        const wrapper = mount(VqDataTableItemAction, {
             props: { action: "users", itemId: 3 },
             ...plugins(),
             attachTo: document.body

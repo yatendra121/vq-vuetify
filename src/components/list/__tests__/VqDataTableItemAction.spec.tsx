@@ -2,6 +2,7 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
+import { VDialog } from "vuetify/components";
 
 // Mock only the request. `@qnx/composables` (ApiResponse, used by the confirm
 // handler) and readErrorResponse stay real.
@@ -12,12 +13,12 @@ vi.mock("@qnx/composables/axios", async (importOriginal) => ({
 
 import { useAsyncAxios } from "@qnx/composables/axios";
 import { useMessageStore } from "../../../stores/message";
-import { VqDatatableItemAction } from "../VqDatatableItemAction";
+import { VqDataTableItemAction } from "../VqDataTableItemAction";
 
 // The row-action button opens a teleported confirmation dialog; confirming it
 // issues `${action}/${itemId}` via useAsyncAxios and (on success) reloads the
 // owning filter + flashes a success message.
-describe("VqDatatableItemAction", () => {
+describe("VqDataTableItemAction", () => {
     const vuetify = createVuetify();
     let pinia: Pinia;
 
@@ -38,10 +39,17 @@ describe("VqDatatableItemAction", () => {
     });
 
     const mountAction = (props: Record<string, unknown> = {}) =>
-        mount(VqDatatableItemAction, {
+        mount(VqDataTableItemAction, {
             props: { id: "users", action: "users/delete", itemId: "7", ...props },
             global: { plugins: [vuetify, pinia] }
         });
+
+    it("sizes its dialog at 400px, which dialog-props changes", () => {
+        expect(mountAction().findComponent(VDialog).props("maxWidth")).toBe(400);
+        const wrapper = mountAction({ dialogProps: { maxWidth: 600, scrim: false } });
+        expect(wrapper.findComponent(VDialog).props()).toMatchObject({ maxWidth: 600, scrim: false });
+        wrapper.unmount();
+    });
 
     it("renders the row-action trigger button", () => {
         const wrapper = mountAction();
@@ -51,7 +59,7 @@ describe("VqDatatableItemAction", () => {
 
     it("puts attrs on the trigger button without a Vue warning", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        const wrapper = mount(VqDatatableItemAction, {
+        const wrapper = mount(VqDataTableItemAction, {
             props: { id: "users", action: "users/delete", itemId: "7" },
             attrs: { class: "my-action" },
             global: { plugins: [vuetify, pinia] }

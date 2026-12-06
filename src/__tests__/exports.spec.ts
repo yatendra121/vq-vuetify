@@ -7,6 +7,7 @@ describe("public entry", () => {
         for (const name of [
             "VqForm",
             "VqDataTable",
+            "VqDataTableItemAction",
             "VqDatatableItemAction",
             "VqMessageQueue",
             "VqList",
@@ -47,5 +48,11 @@ describe("public entry", () => {
         const after = createApp({});
         after.use(VqVuetify);
         expect(after.component("VqDatatableItemAction")).toBeUndefined();
+    });
+
+    it("registers VqDataTableItemAction, and keeps the old name as an alias of it", () => {
+        const app = createApp({}).use(VqVuetify);
+        expect(app.component("VqDataTableItemAction")).toBe(lib.VqDataTableItemAction);
+        expect(lib.VqDatatableItemAction).toBe(lib.VqDataTableItemAction);
     });
 });

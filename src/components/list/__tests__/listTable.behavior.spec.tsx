@@ -14,7 +14,7 @@ import { VqDataTable } from "../VqDataTable";
 import { VqList } from "../VqList";
 import { VqTableFilter } from "../VqTableFilter";
 import { VqTextField } from "../../fields/VqTextField";
-import { VqDatatableItemAction } from "../VqDatatableItemAction";
+import { VqDataTableItemAction } from "../VqDataTableItemAction";
 import { useFormFilterRepository } from "../../../composables/useListControls";
 import { useListFilterStore } from "../../../stores/listFilter";
 import { useListDataStore } from "../../../stores/list";
@@ -112,13 +112,13 @@ describe("list & table behaviour", () => {
             expect(urls().length).toBe(before + 1);
         });
 
-        it("VqDatatableItemAction refreshes its table after confirming", async () => {
+        it("VqDataTableItemAction refreshes its table after confirming", async () => {
             mountTable();
             await flushPromises();
             const before = urls().length;
 
             vi.mocked(useAsyncAxios).mockResolvedValue({ message: "Done" } as never);
-            const action = mount(VqDatatableItemAction, {
+            const action = mount(VqDataTableItemAction, {
                 props: { id: "t", action: "users/delete", itemId: 7 },
                 ...plugins()
             });
@@ -137,13 +137,13 @@ describe("list & table behaviour", () => {
             action.unmount();
         });
 
-        it("VqDatatableItemAction reloads the table its current id names", async () => {
+        it("VqDataTableItemAction reloads the table its current id names", async () => {
             mountTable({ id: "other" });
             mountTable();
             await flushPromises();
 
             vi.mocked(useAsyncAxios).mockResolvedValue({ message: "Done" } as never);
-            const action = mount(VqDatatableItemAction, {
+            const action = mount(VqDataTableItemAction, {
                 props: { id: "t", action: "users/delete", itemId: 7 },
                 ...plugins()
             });

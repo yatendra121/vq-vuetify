@@ -1,6 +1,6 @@
 // The components the plugin registers globally. Components only: the types build reads
-// this file to type them in templates. VqDatatableItemAction is left out on purpose
-// (see index.ts).
+// this file to type them in templates. The deprecated VqDatatableItemAction alias is left
+// out on purpose (see index.ts).
 
 // Form
 export { VqForm } from "./form/VqForm";
@@ -20,6 +20,7 @@ export { VqColorPicker } from "./fields/VqColorPicker";
 
 // Lists and tables
 export { VqDataTable } from "./list/VqDataTable";
+export { VqDataTableItemAction } from "./list/VqDataTableItemAction";
 export { VqSerialNo } from "./list/VqSerialNo";
 export { VqList } from "./list/VqList";
 export { VqListLoadMoreBtn } from "./list/VqListLoadMoreBtn";

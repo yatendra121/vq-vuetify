@@ -13,15 +13,15 @@ export interface VqLocale {
     submit: string;
     /** Text on the list's load-more button. Defaults to Vuetify's `$vuetify.infiniteScroll.loadMore`. */
     loadMore?: string;
-    /** Default title of the `<VqDatatableItemAction>` confirm dialog. */
+    /** Default title of the `<VqDataTableItemAction>` confirm dialog. */
     confirmTitle: string;
-    /** Default body text of the `<VqDatatableItemAction>` confirm dialog. */
+    /** Default body text of the `<VqDataTableItemAction>` confirm dialog. */
     confirmDeleteDescription: string;
     /** "Confirm" button text in the action dialog. */
     confirm: string;
     /** "Cancel" button text in the action dialog. Defaults to Vuetify's `$vuetify.confirmEdit.cancel`. */
     cancel?: string;
-    /** Tooltip and accessible label of the `<VqDatatableItemAction>` button. */
+    /** Tooltip and accessible label of the `<VqDataTableItemAction>` button. */
     deleteTooltip: string;
     /** Snackbar message when the row action's request is rejected with an error body that has no message. */
     submitErrorMessage: string;

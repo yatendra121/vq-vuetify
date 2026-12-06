@@ -50,8 +50,7 @@ const VqAutocompleteImpl = defineComponent({
                 abort();
                 return;
             }
-            const res = await fetchPage(props.action);
-            if (res) fetchedItems.value = res.items;
+            await fetchPage({ action: props.action }, (res) => (fetchedItems.value = res.items));
         };
 
         onMounted(fetchItems);

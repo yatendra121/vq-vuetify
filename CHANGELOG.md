@@ -120,6 +120,11 @@ Fixes
 - `VqOtpInput` and `VqTextEditor` show their errors like the other fields: in Vuetify's message row at full strength, with `VqTextEditor`'s label in the error colour. Before, the message was faint, and placed differently for each
 - `VqCheckbox` and `VqOtpInput` start empty (`false`, `""`) at a new `name` too, as they do on mount
 
+Performance
+
+- `VqDataTable`, `VqList` and `VqAutocomplete` show a loaded page and end their loading state in one update. Before, they rendered once more in between, with every row: a table now renders twice per load, as Vuetify's own `VDataTableServer` does, instead of three times
+- A `VqList` whose slots don't read `loading` no longer renders again, with every loaded item, when a page starts loading. Loading 5 more pages in a list without slots renders a third as many list items as before
+
 Internal
 
 - The source is reorganised by responsibility: `components/{form,fields,list,feedback}`, `composables/`, `stores/`, `utils/` and `integrations/tinymce/`. Duplicated logic is shared: one submit pipeline for `VqForm` and `useVqForm`, one fetch helper (abort and error reporting) for `VqDataTable`, `VqList` and `VqAutocomplete`, and one plugin helper for both entries. The public API, exported types and global component types are unchanged

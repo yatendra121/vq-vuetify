@@ -183,24 +183,27 @@ const VqDataTableImpl = defineComponent({
 
         const loadItems = async () => {
             const search = props.search;
-            const page = await fetchPage(
-                props.action,
+            await fetchPage(
                 {
-                    ...toRaw(formFilterData.value ?? {}),
-                    ...props.params,
-                    ...(search ? { search } : {}),
-                    page: defaultOptions.page,
-                    itemsPerPage: defaultOptions.itemsPerPage,
-                    sortBy: defaultOptions.sortBy.map((item) => ({
-                        [item.key]: item.order
-                    }))
+                    action: props.action,
+                    params: {
+                        ...toRaw(formFilterData.value ?? {}),
+                        ...props.params,
+                        ...(search ? { search } : {}),
+                        page: defaultOptions.page,
+                        itemsPerPage: defaultOptions.itemsPerPage,
+                        sortBy: defaultOptions.sortBy.map((item) => ({
+                            [item.key]: item.order
+                        }))
+                    },
+                    method: props.method
                 },
-                props.method
+                (page) => {
+                    error.value = undefined;
+                    items.value = page.items;
+                    totalItems.value = page.total ?? page.items.length;
+                }
             );
-            if (!page) return;
-            error.value = undefined;
-            items.value = page.items;
-            totalItems.value = page.total ?? page.items.length;
         };
         // Every trigger in a tick (an options change, a filter change, a page reset) sends
         // one request with the state as it is then.

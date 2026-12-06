@@ -9,9 +9,10 @@ import { isAbortError } from "../utils/abort";
  * the one in flight, and only the latest request turns `loading` off, so a superseded
  * request can't hide the spinner early. Requests are aborted on unmount.
  *
- * `fetchPage` resolves to the page, or to `undefined` when the request was aborted or
- * failed. A failure is logged and passed to `onError`; an abort is silent. Call it in
- * `setup`, where it finds the axios instance the app provided.
+ * `fetchPage` passes the page to `apply`, which runs before `loading` turns off, so the new
+ * rows and the end of the loading state render together, in one update. Nothing is applied
+ * when the request was aborted or failed; a failure is logged and passed to `onError`, an
+ * abort is silent.
  */
 export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) => void) => {
     let current: AbortController | undefined;
@@ -19,14 +20,14 @@ export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) =>
     onBeforeUnmount(abort);
 
     const fetchPage = async <T = unknown>(
-        action: string,
-        params: Record<string, unknown> = {},
-        method?: string
-    ): Promise<ListPage<T> | undefined> => {
+        request: { action: string; params?: Record<string, unknown>; method?: string },
+        apply: (page: ListPage<T>) => void
+    ): Promise<void> => {
         abort();
         const controller = new AbortController();
         current = controller;
 
+        const { action, params = {}, method } = request;
         const query = buildListQuery(params);
         loading.value = true;
         try {
@@ -34,12 +35,11 @@ export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) =>
                 method,
                 signal: controller.signal
             });
-            return readListPage<T>(body);
+            apply(readListPage<T>(body));
         } catch (e) {
-            if (isAbortError(e)) return undefined;
+            if (isAbortError(e)) return;
             console.error(e);
             onError(e);
-            return undefined;
         } finally {
             if (current === controller) loading.value = false;
         }

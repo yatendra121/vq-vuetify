@@ -185,25 +185,29 @@ const VqListImpl = defineComponent({
         const fetchPage = () => (pending = requestPage());
         const requestPage = async () => {
             const search = props.search;
-            const res = await fetchItems(
-                props.action,
+            await fetchItems(
                 {
-                    ...toRaw(formFilterData.value ?? {}),
-                    ...props.params,
-                    ...(search ? { search } : {}),
-                    ...toRaw(listOptions)
+                    action: props.action,
+                    params: {
+                        ...toRaw(formFilterData.value ?? {}),
+                        ...props.params,
+                        ...(search ? { search } : {}),
+                        ...toRaw(listOptions)
+                    },
+                    method: props.method
                 },
-                props.method
+                (res) => {
+                    error.value = undefined;
+                    items.value =
+                        listOptions.page === 1 ? res.items : [...items.value, ...res.items];
+                    // Without a total, a short page is the last one.
+                    finished.value =
+                        res.total !== undefined
+                            ? listOptions.page_size * listOptions.page >= res.total
+                            : res.items.length < listOptions.page_size;
+                    listOptions.page++;
+                }
             );
-            if (!res) return;
-            error.value = undefined;
-            items.value = listOptions.page === 1 ? res.items : [...items.value, ...res.items];
-            // Without a total, a short page is the last one.
-            finished.value =
-                res.total !== undefined
-                    ? listOptions.page_size * listOptions.page >= res.total
-                    : res.items.length < listOptions.page_size;
-            listOptions.page++;
         };
 
         // Every reason to start over in one tick (filter, search, params, action) sends one
@@ -295,12 +299,22 @@ const VqListImpl = defineComponent({
                 "no-data": noDataSlot,
                 ...listSlots
             } = slots;
-            const slotProps = {
-                items: items.value,
+            // Getters, so only what a slot reads is tracked: a list without slots doesn't
+            // render again, with each of its items, when `loading` turns on.
+            const slotProps: VqListSlotProps = {
+                get items() {
+                    return items.value;
+                },
                 loadMore,
-                finished: finished.value,
-                loading: loading.value,
-                error: error.value
+                get finished() {
+                    return finished.value;
+                },
+                get loading() {
+                    return loading.value;
+                },
+                get error() {
+                    return error.value;
+                }
             };
             const showError = (retry: () => void) =>
                 renderLoadError(

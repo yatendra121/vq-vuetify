@@ -5,12 +5,14 @@ import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { defineComponent, nextTick } from "vue";
 import { object, string } from "yup";
 
-vi.mock("@qnx/composables/axios", () => ({
-    useAsyncAxios: vi.fn(),
-    useErrorResponse: vi.fn()
+// Only the request is mocked; the real readErrorResponse runs.
+vi.mock("@qnx/composables/axios", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+    useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios, useErrorResponse } from "@qnx/composables/axios";
+import { useAsyncAxios } from "@qnx/composables/axios";
+import { ApiResponse } from "@qnx/composables";
 import { VqForm, useVqForm } from "../VqForm";
 import { VqTextField } from "../../VqTextField";
 import { useFormStore } from "../../../../store/reactivity/form";
@@ -32,7 +34,6 @@ describe("VqForm behaviour", () => {
         pinia = createPinia();
         setActivePinia(pinia);
         vi.mocked(useAsyncAxios).mockReset();
-        vi.mocked(useErrorResponse).mockReset();
     });
 
     const mountForm = (props: Record<string, unknown> = {}) =>
@@ -42,89 +43,126 @@ describe("VqForm behaviour", () => {
             global: { plugins: [vuetify, pinia] }
         });
 
-    it("emits submitedClientError when client validation fails, without a request", async () => {
+    it("emits submittedClientError when client validation fails, without a request", async () => {
         const wrapper = mountForm({ validationSchema: required });
 
         await wrapper.find("form").trigger("submit");
         await settle();
 
         expect(useAsyncAxios).not.toHaveBeenCalled();
-        expect(wrapper.emitted("submitedClientError")).toHaveLength(1);
+        expect(wrapper.emitted("submittedClientError")).toHaveLength(1);
         expect(wrapper.emitted("submittedClientError")).toHaveLength(1);
         expect(wrapper.text()).toContain("Email is required");
     });
 
-    it("emits submitedRequestError instead of an unhandled rejection on a 500", async () => {
+    // An axios-like rejection; the real readErrorResponse reads it.
+    const httpError = (status: number, data?: unknown) =>
+        Object.assign(new Error(`Request failed with status code ${status}`), {
+            response: { status, statusText: "", data }
+        });
+
+    it("emits submittedRequestError instead of an unhandled rejection on a 500", async () => {
         const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-        const failure = new Error("Server Error");
+        const failure = httpError(500, "<html>Server Error</html>");
         vi.mocked(useAsyncAxios).mockRejectedValue(failure as never);
-        vi.mocked(useErrorResponse).mockReturnValue({
-            getErrorResponse: vi.fn().mockRejectedValue(new Error("Server Error"))
-        } as never);
 
         const wrapper = mountForm();
         await wrapper.find("form").trigger("submit");
         await flushPromises();
 
-        expect(wrapper.emitted("submitedRequestError")?.[0]).toEqual([failure]);
+        expect(wrapper.emitted("submittedRequestError")?.[0]).toEqual([failure]);
         expect(wrapper.emitted("submittedRequestError")?.[0]).toEqual([failure]);
         expect(useFormStore().forms["f"].busy).toBe(false);
         errorSpy.mockRestore();
     });
 
-    it("emits submittedRequestError for a 422 without an error body", async () => {
-        const failure = Object.assign(new Error("422"), { response: { status: 422 } });
+    it("emits submittedRequestError for a network error", async () => {
+        const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+        const failure = new Error("Network Error");
         vi.mocked(useAsyncAxios).mockRejectedValue(failure as never);
-        vi.mocked(useErrorResponse).mockReturnValue({
-            getErrorResponse: vi.fn().mockResolvedValue({ eResponse: { value: undefined } })
-        } as never);
 
         const wrapper = mountForm();
         await wrapper.find("form").trigger("submit");
         await flushPromises();
 
         expect(wrapper.emitted("submittedRequestError")?.[0]).toEqual([failure]);
-        expect(wrapper.emitted("submitedRequestError")?.[0]).toEqual([failure]);
-        expect(wrapper.emitted("submittedError")).toBeUndefined();
+        errorSpy.mockRestore();
     });
 
-    it("leaves a 401 to the unauthenticated handler without an event", async () => {
-        const failure = Object.assign(new Error("401"), { response: { status: 401 } });
+    it("emits submittedRequestError for a 422 without an error body", async () => {
+        const failure = httpError(422);
         vi.mocked(useAsyncAxios).mockRejectedValue(failure as never);
-        vi.mocked(useErrorResponse).mockReturnValue({
-            getErrorResponse: vi.fn().mockResolvedValue({ eResponse: { value: undefined } })
-        } as never);
 
         const wrapper = mountForm();
         await wrapper.find("form").trigger("submit");
         await flushPromises();
 
-        expect(wrapper.emitted("submittedRequestError")).toBeUndefined();
+        expect(wrapper.emitted("submittedRequestError")?.[0]).toEqual([failure]);
+        expect(wrapper.emitted("submittedRequestError")?.[0]).toEqual([failure]);
         expect(wrapper.emitted("submittedError")).toBeUndefined();
-        expect(useFormStore().forms["f"].busy).toBe(false);
     });
 
-    it("emits success and server errors under both spellings", async () => {
-        vi.mocked(useAsyncAxios).mockResolvedValueOnce({ data: { message: "ok" } } as never);
+    it("reads a 401 like any other status", async () => {
+        const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.mocked(useAsyncAxios).mockRejectedValueOnce(
+            httpError(401, { errorCode: "unauthenticated", error: "Log in first" }) as never
+        );
+        const wrapper = mountForm();
+        await wrapper.find("form").trigger("submit");
+        await flushPromises();
+
+        const [error] = wrapper.emitted("submittedError")?.[0] ?? [];
+        expect((error as ApiResponse).getError()).toBe("Log in first");
+
+        const bare = httpError(401);
+        vi.mocked(useAsyncAxios).mockRejectedValueOnce(bare as never);
+        await wrapper.find("form").trigger("submit");
+        await flushPromises();
+
+        expect(wrapper.emitted("submittedRequestError")?.[0]).toEqual([bare]);
+        expect(useFormStore().forms["f"].busy).toBe(false);
+        errorSpy.mockRestore();
+    });
+
+    it("emits success and server errors, showing field errors, under the correct spelling only", async () => {
+        vi.mocked(useAsyncAxios).mockResolvedValueOnce({ message: "ok" } as never);
         const wrapper = mountForm();
         await wrapper.find("form").trigger("submit");
         await flushPromises();
 
         const [success] = wrapper.emitted("submittedSuccess")?.[0] ?? [];
-        expect(success).toBeDefined();
-        expect(wrapper.emitted("submitedSuccess")?.[0]).toEqual([success]);
+        expect(success).toBeInstanceOf(ApiResponse);
+        expect((success as ApiResponse).getMessage()).toBe("ok");
+        expect(wrapper.emitted("submitedSuccess")).toBeUndefined();
 
-        vi.mocked(useAsyncAxios).mockRejectedValueOnce(new Error("422") as never);
-        vi.mocked(useErrorResponse).mockReturnValue({
-            getErrorResponse: vi.fn().mockResolvedValue({
-                eResponse: { value: { message: "Invalid", errors: { email: ["Taken"] } } }
-            })
-        } as never);
+        vi.mocked(useAsyncAxios).mockRejectedValueOnce(
+            httpError(422, {
+                errorCode: "validation_failed",
+                message: "Invalid",
+                errors: { email: ["Taken"] }
+            }) as never
+        );
+        await wrapper.find("form").trigger("submit");
+        await settle();
+
+        expect(wrapper.emitted("submittedError")).toHaveLength(1);
+        expect(wrapper.emitted("submitedError")).toBeUndefined();
+        expect(wrapper.text()).toContain("Taken");
+    });
+
+    it("emits submittedError for a @qnx/response error body at another status, such as 409", async () => {
+        vi.mocked(useAsyncAxios).mockRejectedValue(
+            httpError(409, { errorCode: "conflict", error: "Already exists" }) as never
+        );
+
+        const wrapper = mountForm();
         await wrapper.find("form").trigger("submit");
         await flushPromises();
 
-        expect(wrapper.emitted("submittedError")).toHaveLength(1);
-        expect(wrapper.emitted("submitedError")).toHaveLength(1);
+        const [error] = wrapper.emitted("submittedError")?.[0] ?? [];
+        expect((error as ApiResponse).getErrorCode()).toBe("conflict");
+        expect((error as ApiResponse).getError()).toBe("Already exists");
+        expect(wrapper.emitted("submittedRequestError")).toBeUndefined();
     });
 
     it("ignores a second submit while the first request is running", async () => {
@@ -206,7 +244,7 @@ describe("VqForm behaviour", () => {
             const wrapper = mountForm({ initialValues, valuesSchema });
             await wrapper.find("form").trigger("submit");
             await flushPromises();
-            return vi.mocked(useAsyncAxios).mock.calls[0][1].data as Record<string, unknown>;
+            return vi.mocked(useAsyncAxios).mock.calls[0][1]!.data as Record<string, unknown>;
         };
 
         it("maps nested values to flat fields", async () => {
@@ -259,7 +297,7 @@ describe("useVqForm", () => {
         });
         const onSuccess = vi.fn();
         const wrapper = mount(Host, {
-            attrs: { onSubmitedSuccess: onSuccess },
+            attrs: { onSubmittedSuccess: onSuccess },
             global: { plugins: [vuetify, pinia] }
         });
         return { wrapper, form, onSuccess };
@@ -287,7 +325,7 @@ describe("useVqForm", () => {
         expect(wrapper.find("form").attributes("id")).toBe("edit");
     });
 
-    it("emits submitedSuccess and exposes form state", async () => {
+    it("emits submittedSuccess and exposes form state", async () => {
         vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
         const { wrapper, form, onSuccess } = mountComposable({
             initialValues: { email: "a@b.c" }

@@ -9,11 +9,12 @@ import {
     VSpacer,
     VTooltip
 } from "vuetify/components";
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { readErrorResponse, useAsyncAxios } from "@qnx/composables/axios";
 import { ApiResponse } from "@qnx/composables";
 import type { ApiResponseValue } from "@qnx/composables";
 import { useMessageInstance } from "../../composables/message";
-import { useFormFilterRepository } from "../../composables/form";
+import { useFormFilterStore } from "../../store/reactivity/formFiler";
+import { isAbortError } from "../../composables/list/fetch";
 import { useVqLocale } from "../../config/locale";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types/component";
 
@@ -39,7 +40,7 @@ const VqDatatableItemActionImpl = defineComponent({
         /** URL of the request; `/{itemId}` is appended. */
         action: {
             type: String as PropType<string>,
-            default: () => "user/change-status"
+            required: true
         },
         /** HTTP method of the request. */
         method: {
@@ -54,7 +55,7 @@ const VqDatatableItemActionImpl = defineComponent({
         /** Id of the row, appended to `action`. */
         itemId: {
             type: [String, Number] as PropType<string | number>,
-            default: () => "0"
+            required: true
         },
         /** Tooltip and accessible label of the button. Defaults to the locale's `changeStatusTooltip`. */
         tooltip: {
@@ -69,6 +70,8 @@ const VqDatatableItemActionImpl = defineComponent({
     },
     setup(props, { attrs }) {
         const useMessage = useMessageInstance();
+        // Resolved in setup: once the request returns, the active Pinia may belong to another app.
+        const filterStore = useFormFilterStore();
         const locale = useVqLocale();
 
         const dialog = ref(false);
@@ -96,11 +99,19 @@ const VqDatatableItemActionImpl = defineComponent({
                     const message = apiRes.getMessage();
                     if (message) useMessage.success(message);
                     dialog.value = false;
-                    // Resolved now, so a changed `id` reloads the table it names today.
-                    useFormFilterRepository(`${props.id}_filter`).reload();
+                    // Read now, so a changed `id` reloads the table it names today.
+                    filterStore.setReloadValue(`${props.id}_filter`, true);
                 })
                 .catch((err) => {
-                    if (err?.name !== "CanceledError") useMessage.error(locale.submitErrorMessage);
+                    if (isAbortError(err)) return;
+                    let message: string | undefined;
+                    try {
+                        const { data } = readErrorResponse(err);
+                        message = data.error || data.message || locale.submitErrorMessage;
+                    } catch {
+                        // No error body to read, such as a network error or a 5xx page.
+                    }
+                    useMessage.error(message || locale.requestErrorMessage);
                 })
                 .finally(() => {
                     loading.value = false;

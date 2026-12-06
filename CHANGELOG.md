@@ -1,4 +1,44 @@
-## 0.10.0 (2026-12-01)
+## 1.0.0-beta.0 (2026-12-06)
+
+The first 1.0 beta, published under the `next` tag: `npm install @qnx/vuetify@next`. It also contains the 0.10.0 changes listed further down, as 0.10.0 was not published on its own.
+
+Upgrade notes
+
+`@qnx/vuetify` now works with `@qnx/composables` 1.0 (`next`, `^1.0.0-beta.1`), which brings `@qnx/client` 1.0. It is the required peer dependency, and Node 20.19 or later (or 22.12 or later) is needed, as it is for `@qnx/composables`. App code that calls `@qnx/composables` directly has to follow its upgrade notes; the ones apps setting up `@qnx/vuetify` usually meet:
+
+- `setHandleUnauthenticated` is removed: what a 401 does is the app's to decide. Add a response interceptor to the axios instance, as the README's Configuration shows
+- `setAxiosInstance` also takes a config (`setAxiosInstance({ baseURL })`), and `AxiosPlugin` is removed
+
+Changes in behaviour:
+
+- `VqDataTable` and `VqList` leave empty filter values (`null`, `undefined`, `""`, an invalid Date) out of the query string instead of sending `search=`, as `objectToQueryString` now does. `0`, `false` and Dates are still sent
+- `VqForm` / `useVqForm` emit `submitted-error`, with the field errors shown, for an error body with an `errorCode` at any status (403, 404, 409, 500...), not only for a 400 or 422. Before, those emitted `submitted-request-error`. A 5xx without an `errorCode` still does
+- `VqForm` / `useVqForm` read a 401 like any other status: `submitted-error` with an `errorCode` body, else `submitted-request-error`. Before, a 401 emitted nothing and only ran the `setHandleUnauthenticated` handler
+- `VqDataTable`'s `sortBy` defaults to `[]`, so no `sortBy` is sent unless you set one. Before, every table sent `sortBy[0][name]=asc`, even without a `name` column. Pass `:sort-by="[{ key: 'name', order: 'asc' }]"` to keep the old sort
+- `VqDatatableItemAction`'s `action` and `item-id` are required. Before, they defaulted to `user/change-status` and `0`, so a missing `item-id` sent a request for row `0`
+- `VqDatatableItemAction` shows the new locale string `requestErrorMessage` ("Something went wrong. Please try again.") when a request fails without an error body, such as a network error. `submitErrorMessage` is now only for an error body without a message
+- `VqTextEditor` loads TinyMCE from `/static/tinymce/tinymce.min.js` on the app's own origin by default, instead of from `http://localhost:3000/`. Its default plugins and toolbar no longer list ones TinyMCE 7 removed (`template`, `print`) or that need a paid plan (`permanentpen`, `formatpainter`, `pageembed`, `a11ycheck`, comments, `checklist`)
+- The published `exports` no longer have a `require` entry: the package is ES modules only, and that entry pointed CommonJS tools at ES module code
+- Peer dependency ranges are set: `vue` `^3.5`, `vee-validate` `^4.12`, `axios` `^1`, `yup` `^1`
+- `VqForm` / `useVqForm` no longer emit the misspelled `submited-*` events, deprecated since they were renamed. Listen for `submitted-success`, `submitted-error`, `submitted-client-error` and `submitted-request-error`
+- `VqMessageQueue` uses Vuetify's `VSnackbarQueue`. A message leaves the message store when it is shown, and the snackbar is fixed to the window instead of positioned in its parent. The `Close` / `Next(n)` action stays
+- `VqFileUpload` shows its error state like the other fields, with the input in error colours
+- The default confirmation text of `VqDatatableItemAction` reads "Are you sure you want to delete this record?"
+- `VqSubmitBtn` and `VqAutocomplete` have component names matching their exports (`VqSubmitBtn`, `VqAutocomplete`), as Vue Devtools and warnings show them
+
+Features
+
+- `VqDataTable`, `VqList` and `VqAutocomplete` read a page as `@qnx/response` 1.0 sends it, `{ data: Row[], total }`. The nested `{ data: { data: Row[], total } }` still works
+
+Fixes
+
+- `VqDatatableItemAction` shows the server's error message from an error body, such as a 401, 403 or 409, instead of always the generic one
+- A `VqTableFilter`'s `initial-values` are used from the first request. Before, `VqDataTable` ignored them until a filter changed, and `VqList` did too when the filter came after it
+- `VqDatatableItemAction` reloads the table through the Pinia store of its own app, also when the request returns after another app became active (SSR, several apps on one page)
+
+### Prepared as 0.10.0
+
+Not published on its own; these changes ship in 1.0.0-beta.0.
 
 Upgrade notes
 

@@ -1,7 +1,8 @@
 import { reactive } from 'vue'
 
 export const config = reactive({
-    baseUrl: 'http://localhost:3000/'
+    /** The app's own origin by default, so the script loads from `/static/tinymce/...`. */
+    baseUrl: '/'
 })
 
 export const setConfig = (obj: { baseUrl: string }) => {

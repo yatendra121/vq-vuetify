@@ -6,8 +6,7 @@ import { defineComponent, inject, type Ref } from "vue";
 
 // Mock the async HTTP layer so submission is deterministic and offline.
 vi.mock("@qnx/composables/axios", () => ({
-    useAsyncAxios: vi.fn(),
-    useErrorResponse: vi.fn(() => ({ getErrorResponse: vi.fn() }))
+    useAsyncAxios: vi.fn()
 }));
 
 import { useAsyncAxios } from "@qnx/composables/axios";

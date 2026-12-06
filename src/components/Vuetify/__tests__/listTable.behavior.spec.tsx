@@ -176,6 +176,16 @@ describe("list & table behaviour", () => {
     });
 
     describe("VqDataTable", () => {
+        it("reads a @qnx/response page: rows in data, total at the top", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue({ data: [{ id: 1 }], total: 40 } as never);
+            const wrapper = mountTable();
+            await flushPromises();
+
+            const table = wrapper.findComponent(VDataTableServer);
+            expect(table.props("items")).toEqual([{ id: 1 }]);
+            expect(table.props("itemsLength")).toBe(40);
+        });
+
         it("follows later changes to itemsPerPage", async () => {
             const wrapper = mountTable();
             await flushPromises();
@@ -238,6 +248,12 @@ describe("list & table behaviour", () => {
             expect(wrapper.findComponent(VDataTableServer).props("sortBy")).toEqual([
                 { key: "b", order: "desc" }
             ]);
+        });
+
+        it("sends no sort by default", async () => {
+            mountTable();
+            await flushPromises();
+            expect(urls()[0]).not.toContain("sortBy");
         });
 
         it("sends no sort at all for an empty sortBy", async () => {
@@ -325,6 +341,26 @@ describe("list & table behaviour", () => {
     });
 
     describe("VqList", () => {
+        it("reads a @qnx/response page and stops at its total", async () => {
+            let loadMore = () => {};
+            vi.mocked(useAsyncAxios).mockResolvedValue({ data: [{ title: "Hello" }], total: 1 } as never);
+            const wrapper = mountList(
+                {},
+                {
+                    default: (slot: any) => {
+                        loadMore = slot.loadMore;
+                        return slot.items.map((item: { title: string }) => <p>{item.title}</p>);
+                    }
+                }
+            );
+            await flushPromises();
+            expect(wrapper.text()).toContain("Hello");
+
+            loadMore();
+            await flushPromises();
+            expect(urls()).toHaveLength(1);
+        });
+
         it("renders the load-more slot the README documents", async () => {
             const wrapper = mountList({}, { "load-more": () => <button class="more" /> });
             await flushPromises();
@@ -495,5 +531,44 @@ describe("list & table behaviour", () => {
             expect(urls().length).toBe(before + 1);
             expect(urls().at(-1)).toContain("search=a");
         });
+    });
+
+    describe("a VqTableFilter's starting values", () => {
+        const mountWith = (
+            Target: typeof VqDataTable | typeof VqList,
+            filterFirst: boolean,
+            initialValues: Record<string, unknown> = { status: "active" }
+        ) => {
+            const filter = <VqTableFilter id="t" initialValues={initialValues} />;
+            const target = <Target id="t" action="users" />;
+            const Page = defineComponent(
+                () => () => <div>{filterFirst ? [filter, target] : [target, filter]}</div>
+            );
+            return mount(Page, plugins());
+        };
+
+        for (const [name, Target] of [
+            ["VqDataTable", VqDataTable],
+            ["VqList", VqList]
+        ] as const) {
+            it(`${name} sends them in its first request when the filter comes first`, async () => {
+                mountWith(Target, true);
+                await flushPromises();
+                expect(urls()).toHaveLength(1);
+                expect(urls()[0]).toContain("status=active");
+            });
+
+            it(`${name} refetches with them when the filter comes after it`, async () => {
+                mountWith(Target, false);
+                await flushPromises();
+                expect(urls().at(-1)).toContain("status=active");
+            });
+
+            it(`${name} doesn't refetch for a later filter with only empty values`, async () => {
+                mountWith(Target, false, { status: "" });
+                await flushPromises();
+                expect(urls()).toHaveLength(1);
+            });
+        }
     });
 });

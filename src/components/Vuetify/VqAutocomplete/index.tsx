@@ -1,11 +1,11 @@
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref, toRef, watch } from "vue";
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { computed, defineComponent, onMounted, ref, toRef, watch } from "vue";
 import { VAutocomplete } from "vuetify/components";
 import { useVqField } from "../../../composables/field";
+import { isAbortError, useListFetch } from "../../../composables/list/fetch";
 import type { ComponentInstance } from "../../../types/component";
 
 const VqAutocompleteImpl = defineComponent({
-    name: "VqAutoComplete",
+    name: "VqAutocomplete",
     props: {
         /** Path of the field in the enclosing form's values, e.g. `email` or `address.city`. */
         name: {
@@ -13,8 +13,9 @@ const VqAutocompleteImpl = defineComponent({
             required: true
         },
         /**
-         * URL the options are fetched from (on mount and when it changes); the `data` of the
-         * response body is used as `items`. Without it, the `items` prop is used.
+         * URL the options are fetched from (on mount and when it changes). The response is
+         * `{ data: Item[] }` or `{ data: { data: Item[] } }`, and those items are used as
+         * `items`. Without it, the `items` prop is used.
          */
         action: {
             type: String
@@ -39,31 +40,25 @@ const VqAutocompleteImpl = defineComponent({
         const items = computed(() => (props.action && fetchedItems.value) || props.items);
         const loading = ref(false);
 
-        let abortController: AbortController | undefined;
+        const { fetchPage, abort } = useListFetch(loading);
         const fetchItems = () => {
-            abortController?.abort();
-            if (!props.action) return;
-
-            const controller = new AbortController();
-            abortController = controller;
-            loading.value = true;
-            useAsyncAxios(props.action, { signal: controller.signal })
+            if (!props.action) {
+                abort();
+                return;
+            }
+            fetchPage(props.action)
                 .then((res) => {
-                    fetchedItems.value = res.data.data;
+                    fetchedItems.value = res.items;
                 })
                 .catch((err) => {
-                    if (err?.name === "CanceledError") return;
-                    console.error(err.message);
+                    if (isAbortError(err)) return;
+                    console.error(err);
                     emit("error", err);
-                })
-                .finally(() => {
-                    if (abortController === controller) loading.value = false;
                 });
         };
 
         onMounted(fetchItems);
         watch(() => props.action, fetchItems);
-        onBeforeUnmount(() => abortController?.abort());
 
         return () => (
             <>
@@ -83,7 +78,6 @@ const VqAutocompleteImpl = defineComponent({
     }
 });
 
- 
 /**
  * A `v-autocomplete` bound to the form field `name`: it shows the field's value and its
  * validation error. Takes every VAutocomplete prop, event and slot.

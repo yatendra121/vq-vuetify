@@ -1,6 +1,6 @@
 import { useFormFilterStore } from '../../../store/reactivity/formFiler'
 import { useFormValues } from 'vee-validate'
-import { computed, defineComponent, onBeforeUnmount, onMounted, PropType, watch } from 'vue'
+import { defineComponent, onBeforeUnmount, PropType, watch } from 'vue'
 
 export const VqTableFilterHandler = defineComponent({
     props: {
@@ -10,22 +10,18 @@ export const VqTableFilterHandler = defineComponent({
         }
     },
     setup(props, { slots }) {
-        const filterId = computed(() => {
-            return `${props.id}`
-        })
-
         const formValues = useFormValues()
         const formFilterStore = useFormFilterStore()
 
-        onMounted(() => {
-            formFilterStore.addForm(filterId.value, formValues.value)
-        })
+        // Registered in setup, not on mount: a list or table placed after the filter
+        // sends its first request before the filter would mount, and must see these values.
+        formFilterStore.addForm(props.id, formValues.value)
 
         watch(formValues, (newVal) => {
-            formFilterStore.updateValues(filterId.value, newVal)
+            formFilterStore.updateValues(props.id, newVal)
         }, { deep: true })
 
-        onBeforeUnmount(() => formFilterStore.removeForm(filterId.value))
+        onBeforeUnmount(() => formFilterStore.removeForm(props.id))
 
         return () => <>{slots.default?.()}</>
     }

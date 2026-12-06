@@ -22,11 +22,6 @@ export const useMessageStore = defineStore("message_lib", {
             items: [],
             id: 1
         }) as MessageState,
-    getters: {
-        itemsArray(): MessageItem[] {
-            return this.items;
-        }
-    },
     actions: {
         addMessage(item: MessageItemWithoutId) {
             this.items.push({ id: this.id++, ...item });

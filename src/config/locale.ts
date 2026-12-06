@@ -19,8 +19,10 @@ export interface VqLocale {
     cancel: string;
     /** Tooltip on the row-action trigger button. */
     changeStatusTooltip: string;
-    /** Snackbar message shown when the row action request fails. */
+    /** Snackbar message when the row action's request is rejected with an error body that has no message. */
     submitErrorMessage: string;
+    /** Snackbar message when the row action's request fails without an error body, such as a network error. */
+    requestErrorMessage: string;
     /** Title of the `<VqTimePicker>` picker. */
     selectTime: string;
     /** Action on the last snackbar in `<VqMessageQueue>`. */
@@ -33,11 +35,12 @@ const defaults: VqLocale = {
     submit: "Submit",
     loadMore: "Load More",
     confirmTitle: "Confirmation",
-    confirmDeleteDescription: "Are you sure to want delete this record?",
+    confirmDeleteDescription: "Are you sure you want to delete this record?",
     confirm: "Confirm",
     cancel: "Cancel",
     changeStatusTooltip: "Change Status",
     submitErrorMessage: "Please check input values.",
+    requestErrorMessage: "Something went wrong. Please try again.",
     selectTime: "Select Time",
     close: "Close",
     next: "Next"

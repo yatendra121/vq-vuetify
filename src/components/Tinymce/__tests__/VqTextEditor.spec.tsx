@@ -54,6 +54,12 @@ describe("VqTextEditor", () => {
         );
     });
 
+    it("loads the script from the app's own origin by default", () => {
+        expect(mountEditor().find("textarea").attributes("tinymce-script-src")).toBe(
+            "/static/tinymce/tinymce.min.js"
+        );
+    });
+
     it("keeps filesPath relative when baseUrl is empty", () => {
         const wrapper = mountEditor({ baseUrl: "", filesPath: "static/tinymce.min.js" });
         expect(wrapper.find("textarea").attributes("tinymce-script-src")).toBe(

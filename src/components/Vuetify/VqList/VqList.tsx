@@ -8,18 +8,16 @@ import {
     watch,
     toRaw,
     toRefs,
-    provide,
     readonly,
     toRef,
-    h,
     VNode
 } from "vue";
 
 import { VList } from "vuetify/components";
-import { useAsyncAxios } from "@qnx/composables/axios";
 import { useListRepository } from "../../../composables/list";
 import { useListFilter } from "../../../composables/list/filter";
-import { buildListQuery } from "../../../composables/list/query";
+import { isAbortError, useListFetch } from "../../../composables/list/fetch";
+import { provideTableListId, provideVqList } from "../../../composables/context";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../../types/component";
 
 type TValue = unknown;
@@ -36,7 +34,8 @@ const VqListImpl = defineComponent({
         },
         /**
          * URL the items are fetched from. The query string carries the filter values,
-         * `page` and `page_size`; the response must be `{ data: { data: Item[], total: number } }`.
+         * `page` and `page_size`. The response is `{ data: Item[], total: number }`, as
+         * `@qnx/response` sends a page, or `{ data: { data: Item[], total: number } }`.
          */
         action: {
             type: String as PropType<string>,
@@ -66,16 +65,14 @@ const VqListImpl = defineComponent({
         const filterId = computed(() => {
             return `${props.id}_filter`;
         });
-        provide("tableListId", readonly(toRef(props, "id")));
+        provideTableListId(readonly(toRef(props, "id")));
 
         //Collect global values of list based on filter id
         const { removeList, collectListValues } = useListRepository(filterId.value);
         const { items, finished, loading } = toRefs(collectListValues<TValue>());
 
-        onBeforeUnmount(() => {
-            abortController?.abort();
-            removeList();
-        });
+        const { fetchPage: fetchItems } = useListFetch(loading);
+        onBeforeUnmount(removeList);
 
         const listOptions = reactive({
             page: 1,
@@ -103,17 +100,17 @@ const VqListImpl = defineComponent({
         );
         watch(() => props.action, reloadFromFirstPage);
 
-        // Aborting a request rejects its promise with a CanceledError; that is
-        // expected (a newer request superseded it) and must not surface as an
-        // error. Anything else is a real failure consumers should see.
-        const isAbortError = (e: unknown) => (e as { name?: string })?.name === "CanceledError";
-
         const fetchPage = () => {
-            fetchItems()
+            fetchItems(
+                props.action,
+                { ...toRaw(formFilterData.value ?? {}), ...toRaw(listOptions) },
+                props.method
+            )
                 .then((res) => {
-                    items.value = listOptions.page === 1 ? res.data : [...items.value, ...res.data];
+                    items.value =
+                        listOptions.page === 1 ? res.items : [...items.value, ...res.items];
 
-                    finished.value = listOptions.page_size * listOptions.page >= (res?.total ?? 0);
+                    finished.value = listOptions.page_size * listOptions.page >= res.total;
                     listOptions.page++;
                 })
                 .catch((e) => {
@@ -130,37 +127,9 @@ const VqListImpl = defineComponent({
             fetchPage();
         };
 
-        let abortController: AbortController | undefined;
-        const fetchItems = async () => {
-            abortController?.abort();
-            const controller = new AbortController();
-            abortController = controller;
-
-            loading.value = true;
-            try {
-                const response = await useAsyncAxios<{
-                    data: { data: unknown[]; total: number };
-                }>(
-                    `${props.action}?${buildListQuery({
-                        ...toRaw(formFilterData.value ?? {}),
-                        ...toRaw(listOptions)
-                    })}`,
-                    {
-                        method: props.method,
-                        signal: controller.signal
-                    }
-                );
-                return response.data;
-            } finally {
-                // Only the latest request owns the shared loading flag, so a
-                // superseded request can't switch the spinner off prematurely.
-                if (abortController === controller) loading.value = false;
-            }
-        };
-
         onMounted(fetchPage);
 
-        provide("vqList", {
+        provideVqList({
             loading,
             finished,
             tableListId: props.id,
@@ -196,7 +165,6 @@ const VqListImpl = defineComponent({
         };
     }
 });
-
 
 type VListInstance<TItem = any> = ComponentInstance<
     typeof VList<unknown, unknown, unknown, readonly TItem[]>
@@ -237,17 +205,6 @@ export const VqList = VqListImpl as VqListComponent;
 export type VqList = ComponentInstance<typeof VqListImpl>;
 
 /**
- * Creating composable function types to create strong typed component
- */
-export type ExtractComponentProps<TComponent> = TComponent extends new () => {
-    $props: infer P;
-}
-    ? P
-    : never;
-
-type GenericProps = ExtractComponentProps<typeof VqListImpl>;
-
-/**
  * Returns `VqList` typed for items of `TItem`, so `items` in the `default` and
  * `load-more` slots is `TItem[]` instead of `any[]`.
  *
@@ -258,12 +215,6 @@ type GenericProps = ExtractComponentProps<typeof VqListImpl>;
  * // </UserList>
  */
 export function useVqList<TItem = unknown>() {
-    const wrapper = defineComponent((props: GenericProps, { slots }) => {
-        // Returning functions in `setup` means this is the render function
-        return () => {
-            // Event handlers will also be passed in the `props` object
-            return h(VqListImpl, props, slots);
-        };
-    });
-    return wrapper as unknown as VqListComponent<TItem>;
+    // Item types exist only for the type checker, so this is VqList itself.
+    return VqListImpl as unknown as VqListComponent<TItem>;
 }

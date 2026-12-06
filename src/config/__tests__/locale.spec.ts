@@ -46,7 +46,7 @@ describe("VqLocale", () => {
         expect(locale.submit).toBe("Submit");
         expect(locale.loadMore).toBe("Load More");
         expect(locale.confirmTitle).toBe("Confirmation");
-        expect(locale.confirmDeleteDescription).toBe("Are you sure to want delete this record?");
+        expect(locale.confirmDeleteDescription).toBe("Are you sure you want to delete this record?");
         expect(locale.confirm).toBe("Confirm");
         expect(locale.cancel).toBe("Cancel");
         expect(locale.changeStatusTooltip).toBe("Change Status");

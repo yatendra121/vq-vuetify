@@ -1,6 +1,6 @@
 {
     "name": "@qnx/vuetify",
-    "version": "0.10.0",
+    "version": "1.0.0-beta.0",
     "type": "module",
     "license": "MIT",
     "author": "Yatendra Kushwaha <yatendra121kushwaha@gmail.com>",
@@ -34,7 +34,7 @@
         "vuetify components"
     ],
     "engines": {
-        "node": "^18.13 || ^20.11 || >=22"
+        "node": "^20.19 || >=22.12"
     },
     "sideEffects": false,
     "main": "./src/index.ts",
@@ -66,13 +66,11 @@
         "exports": {
             ".": {
                 "types": "./dist/index.d.ts",
-                "import": "./dist/index.js",
-                "require": "./dist/index.js"
+                "import": "./dist/index.js"
             },
             "./*": "./*",
             "./integrations": {
                 "types": "./dist/integrations.d.ts",
-                "require": "./dist/integrations.js",
                 "import": "./dist/integrations.js"
             }
         },
@@ -88,9 +86,8 @@
         }
     },
     "devDependencies": {
-        "@qnx/client": "^0.8.10",
-        "@qnx/composables": "^0.8.1",
-        "@rollup/plugin-alias": "^6.0.1",
+        "@qnx/client": "^1.0.0-beta.2",
+        "@qnx/composables": "^1.0.0-beta.1",
         "@tinymce/tinymce-vue": "^6.3.0",
         "@types/node": "^26.6.6",
         "@vitejs/plugin-vue": "^6.0.10",
@@ -114,7 +111,6 @@
         "typescript": "6.0.3",
         "vee-validate": "^4.15.1",
         "vite": "^8.3.5",
-        "vite-plugin-dts": "^5.1.2",
         "vite-plugin-vuetify": "^2.1.3",
         "vitest": "^5.0.5",
         "vue": "^3.5.44",
@@ -125,14 +121,14 @@
         "yup": "^1.7.1"
     },
     "peerDependencies": {
-        "@qnx/composables": "*",
+        "@qnx/composables": "^1.0.0-beta.1",
         "@tinymce/tinymce-vue": "*",
-        "axios": "*",
+        "axios": "^1.0.0",
         "pinia": "3.x || 4.x",
-        "vee-validate": "*",
-        "vue": "*",
+        "vee-validate": "^4.12.0",
+        "vue": "^3.5.0",
         "vuetify": "^4.1.0",
-        "yup": "*"
+        "yup": "^1.0.0"
     },
     "peerDependenciesMeta": {
         "@tinymce/tinymce-vue": {

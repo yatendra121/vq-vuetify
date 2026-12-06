@@ -60,11 +60,13 @@
 
 | Requirement | Version                          |
 | ----------- | -------------------------------- |
-| Node.js     | `^18.13` · `^20.11` · `>=22`     |
+| Node.js     | `^20.19` · `>=22.12`             |
 | Vue         | `^3.5`                           |
 | Vuetify     | `^4.1`                           |
 
 ### 1. Install
+
+The 1.0 beta is published under the `next` tag: install `@qnx/vuetify@next` to try it. Without a tag you get the latest stable release (0.9).
 
 ```bash
 # npm
@@ -81,8 +83,10 @@ bun add @qnx/vuetify
 Install the peer dependencies:
 
 ```bash
-npm install vuetify@^4.1.0 pinia vee-validate axios @qnx/composables
+npm install vuetify@^4.1.0 pinia vee-validate axios @qnx/composables@next
 ```
+
+`@qnx/composables` 1.0 is published under the `next` tag until its stable release.
 
 ### 2. Register
 
@@ -147,21 +151,33 @@ src/
 
 ### Point requests at your API
 
-Components send requests through the shared `axios` instance from `@qnx/composables`. Configure its base URL once at startup:
+Components send requests through the shared `axios` instance from `@qnx/composables`. Configure its base URL once at startup, and what a 401 does:
 
 ```ts
 import axios from 'axios'
 import { setAxiosInstance } from '@qnx/composables/axios'
 
-setAxiosInstance(
-  axios.create({
-    baseURL: import.meta.env.VITE_API_URL, // e.g. https://api.example.com
-    headers: { Accept: 'application/json' }
-  })
-)
+const api = setAxiosInstance({
+  baseURL: import.meta.env.VITE_API_URL, // e.g. https://api.example.com
+  headers: { Accept: 'application/json' }
+})
+
+// A 401 is the app's to handle: send the user to the login page here.
+api.interceptors.response.use(undefined, (error) => {
+  if (axios.isAxiosError(error) && error.response?.status === 401) void router.push('/login')
+  return Promise.reject(error)
+})
 ```
 
-Now a component `action="users"` resolves to `GET {baseURL}/users`.
+Now a component `action="users"` resolves to `GET {baseURL}/users`. `setAxiosInstance` also takes your own axios instance, and returns the one in use, for adding interceptors. The components read a 401 like any other failed request, so the interceptor is where it redirects. With server-side rendering, `provideAxiosInstance(app, config)` gives each request's app its own instance.
+
+### Server responses
+
+The components read the bodies [`@qnx/response`](https://www.npmjs.com/package/@qnx/response) sends:
+
+- `VqDataTable` and `VqList` read a page as `{ data: Row[], total }`. The shape earlier versions documented, `{ data: { data: Row[], total } }`, still works. `VqAutocomplete` reads its items the same way, without a total.
+- `VqForm` shows the field errors (`errors: { email: ['Taken'] }`) of a 400 or 422, or of an error body with an `errorCode` at any status, and emits `submitted-error` with it.
+- `VqDatatableItemAction` shows the success body's `message`.
 
 ### Required plugins
 
@@ -169,7 +185,7 @@ Now a component `action="users"` resolves to `GET {baseURL}/users`.
 
 ### Rich text editor *(optional)*
 
-`VqTextEditor` ships from the optional `/integrations` entry and requires `@tinymce/tinymce-vue`. Set the asset base URL once (the editor loads `{baseUrl}/{filesPath}`, with `filesPath` defaulting to `static/tinymce/tinymce.min.js`):
+`VqTextEditor` ships from the optional `/integrations` entry and requires `@tinymce/tinymce-vue`. It loads TinyMCE from `{baseUrl}/{filesPath}`: by default `/static/tinymce/tinymce.min.js` on your app's own origin. Serve it from somewhere else by setting the base URL once:
 
 ```ts
 import { setConfig } from '@qnx/vuetify/integrations'
@@ -274,6 +290,8 @@ A `VqTableFilter` and `VqDataTable` (or `VqList`) share an `id`; changing a filt
 </template>
 ```
 
+A filter's `initial-values` apply from the first request, wherever the filter sits on the page.
+
 ### Reloading after a change
 
 `useVqListControls` refreshes a table or list from anywhere, with or without a `VqTableFilter`. It takes the table's or list's `id`. `reload()` keeps a table on its current page; `reset()` returns to the first page. Lists restart from the first page for both.
@@ -340,7 +358,7 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 
 > **`VqFileInput` validation.** By default the value is stored under the literal key `name[file]`, so a schema must use that exact key: `object({ 'avatar[file]': mixed().required() })`. A schema on `avatar` or `avatar.file` never sees the value, so the form can't submit. For a schema on `avatar`, add `raw-name`, which stores the value at `avatar` and changes the submitted key from `avatar[file]` to `avatar`.
 
-> **Event names.** Listen for `submitted-*`. The original misspelled `submited-*` names are still emitted with the same payloads, so existing listeners keep working; they are deprecated.
+> **Event names.** Listen for `submitted-*`. The misspelled `submited-*` names are no longer emitted.
 
 <details>
 <summary><b><code>VqForm</code> props &amp; events</b></summary>
@@ -364,9 +382,9 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 | Event                    | Payload       | Emitted when                       |
 | ------------------------ | ------------- | ---------------------------------- |
 | `submitted-success`       | `ApiResponse` | Server responds successfully       |
-| `submitted-error`         | `ApiResponse` | Server returns a validation error  |
+| `submitted-error`         | `ApiResponse` | Server returns an error body: a 400 or 422, or a body with an `errorCode` at another status (401, 403, 404, 409…) |
 | `submitted-client-error`  | vee-validate invalid-submit context | Client-side validation fails |
-| `submitted-request-error` | `AxiosError`  | Request fails with any other error (500s, network failures) |
+| `submitted-request-error` | `AxiosError`  | Request fails without an error body (network failures, a 5xx without an `errorCode`) |
 
 </details>
 
@@ -392,7 +410,7 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 | `method`       | `string`        | `"GET"`                           | HTTP method                       |
 | `page`         | `number`        | `1`                               | Initial page                      |
 | `itemsPerPage` | `number`        | `10`                              | Rows per page                     |
-| `sortBy`       | `SortByValue[]` | `[{ key: "name", order: "asc" }]` | Default sort. The default is sent even if there's no `name` column; pass `[]` to send no sort |
+| `sortBy`       | `SortByValue[]` | `[]`                              | Initial sort, e.g. `[{ key: "name", order: "asc" }]`. With none, no `sortBy` is sent |
 | `filterDebounce` | `number`      | `0`                               | Delay (ms) before a filter change refetches |
 
 Changing `page`, `itemsPerPage`, `sortBy`, or `action` after mount refetches. Emits `error` when a fetch fails.
@@ -404,8 +422,8 @@ Requests send `page`, `itemsPerPage`, and `sortBy`. `VqList` sends `page` and `p
 | Prop          | Type     | Default                           | Description                               |
 | ------------- | -------- | --------------------------------- | ----------------------------------------- |
 | `id`          | `string` | —                                 | Table ID — reloads after action *(req.)*  |
-| `itemId`      | `string \| number` | `"0"`                  | Row ID, appended to `action` as a path    |
-| `action`      | `string` | `"user/change-status"`            | API endpoint                              |
+| `itemId`      | `string \| number` | —                      | Row ID, appended to `action` as a path *(required)* |
+| `action`      | `string` | —                                 | API endpoint *(required)*                 |
 | `method`      | `string` | `"PUT"`                           | HTTP method                               |
 | `title`       | `string` | `locale.confirmTitle`             | Dialog title                              |
 | `description` | `string` | `locale.confirmDeleteDescription` | Dialog message                            |
@@ -482,6 +500,8 @@ setVqLocale({
   confirmDeleteDescription: '¿Eliminar este registro?',
   confirm: 'Confirmar',
   cancel: 'Cancelar',
+  submitErrorMessage: 'Revisa los valores introducidos.',
+  requestErrorMessage: 'Algo salió mal. Inténtalo de nuevo.',
   selectTime: 'Seleccionar hora',
   close: 'Cerrar',
   next: 'Siguiente'

@@ -3,7 +3,6 @@ import vue from "@vitejs/plugin-vue";
 import vuetify from "vite-plugin-vuetify";
 import vueJsx from "@vitejs/plugin-vue-jsx";
 import { resolve } from "path";
-//import dts from 'vite-plugin-dts'
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -20,7 +19,6 @@ export default defineConfig({
             styles: "none"
         }),
         vueJsx()
-        //dts()
     ],
     define: { "process.env": {} },
     build: {
@@ -43,8 +41,7 @@ export default defineConfig({
                     "axios",
                     "pinia",
                     "yup",
-                    "@tinymce/tinymce-vue",
-                    "@mdi/js"
+                    "@tinymce/tinymce-vue"
                 ].some((pkg) => id === pkg || id.startsWith(pkg + "/"))
         }
     }

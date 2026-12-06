@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, onScopeDispose, watch } from "vue";
 import { useFormFilterStore } from "../../store/reactivity/formFiler";
+import { buildListQuery } from "./query";
 
 interface UseListFilterOptions {
     /** Filter values changed. */
@@ -58,9 +59,16 @@ export const useListFilter = (filterId: string, options: UseListFilterOptions) =
 
     watch(
         values,
-        (_newVal, oldVal) => {
-            // undefined -> values is the filter registering itself, not a change.
-            if (oldVal === undefined) return;
+        (newVal, oldVal) => {
+            if (oldVal === undefined) {
+                // A filter placed after the list registers once the list has already
+                // asked for its first page. Refetch only if its values change the query.
+                if (newVal && buildListQuery(newVal)) {
+                    clearTimer();
+                    options.onChange();
+                }
+                return;
+            }
             clearTimer();
             const delay = options.debounce();
             if (delay > 0) timer = setTimeout(options.onChange, delay);

@@ -38,7 +38,6 @@ const VqOtpInputImpl = defineComponent({
     }
 });
 
- 
 /**
  * A `v-otp-input` bound to the form field `name`: it shows the field's value and its
  * validation error. Takes every VOtpInput prop, event and slot.

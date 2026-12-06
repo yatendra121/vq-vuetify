@@ -1,12 +1,10 @@
 import {
     defineComponent,
-    h,
     isReactive,
     isRef,
     onBeforeUnmount,
     onMounted,
     PropType,
-    provide,
     readonly,
     ref,
     toRef,
@@ -14,19 +12,18 @@ import {
     watch
 } from "vue";
 import { SubmissionHandler, useForm, type GenericObject } from "vee-validate";
-import { useAsyncAxios, useErrorResponse } from "@qnx/composables/axios";
+import { readErrorResponse, useAsyncAxios } from "@qnx/composables/axios";
 import { ApiResponse, objectToFormData } from "@qnx/composables";
 import { useFormStore } from "../../../store/reactivity/form";
+import { provideFormId } from "../../../composables/context";
 
 //types
 import type { FormContext, FormOptions, SubmissionContext } from "vee-validate";
-import type { AxiosError, Method } from "axios";
+import type { AxiosError } from "axios";
 import type { ApiResponseValue } from "@qnx/composables";
+import type { ErrorResponse } from "@qnx/composables/axios";
 import type { InitialValues } from "../../../types";
-import type { ComponentInstance } from "../../../types/component";
-
-// axios's methods are suggested, but any string is accepted, as axios itself does.
-type SubmitMethod = Method | (string & {});
+import type { ComponentInstance, HttpMethod } from "../../../types/component";
 
 export type GenericFormValues = {
     [key: string]: unknown;
@@ -40,7 +37,7 @@ const submitProps = {
     },
     /** HTTP method of the request. */
     method: {
-        type: String as PropType<SubmitMethod>,
+        type: String as PropType<HttpMethod>,
         default: () => "POST"
     },
     /** Send the values as `multipart/form-data` (needed for files) instead of JSON. */
@@ -67,7 +64,7 @@ const submitProps = {
 
 interface SubmitProps {
     action: string;
-    method: SubmitMethod;
+    method: HttpMethod;
     formData: boolean;
     successResponseHandler?: (response: ApiResponseValue, actions: SubmissionContext) => void;
     errorResponseHandler?: (
@@ -78,25 +75,23 @@ interface SubmitProps {
 
 // Success and error carry an ApiResponse. The other two keep untyped payloads:
 // typing them `unknown` would break handlers such as `(e) => e.message`.
-// Each event is emitted under its correct spelling and, for existing listeners,
-// under the original misspelled `submited*` name.
 const submitEmits = {
     /** The request succeeded (and no `successResponseHandler` is set). */
     submittedSuccess: (_response: ApiResponse) => true,
-    /** The server rejected the values (400 or 422) with an error body; field errors are already shown. */
+    /**
+     * The server answered with an error body: a 400 or 422, or a `@qnx/response` error (one
+     * with an `errorCode`) at any other status, such as 401, 403, 404 or 409. Its field errors
+     * are already shown.
+     */
     submittedError: (_response: ApiResponse) => true,
     /** Client-side validation failed, so nothing was sent. Gets vee-validate's invalid-submission context. */
     submittedClientError: null,
-    /** The request failed without a usable error response (5xx, network error, a 400/422 with no body). Gets the AxiosError. A 401 goes to `setHandleUnauthenticated` instead. */
-    submittedRequestError: null,
-    /** @deprecated Use `submittedSuccess` (`@submitted-success`); this name is still emitted. */
-    submitedSuccess: (_response: ApiResponse) => true,
-    /** @deprecated Use `submittedError` (`@submitted-error`); this name is still emitted. */
-    submitedError: (_response: ApiResponse) => true,
-    /** @deprecated Use `submittedClientError` (`@submitted-client-error`); this name is still emitted. */
-    submitedClientError: null,
-    /** @deprecated Use `submittedRequestError` (`@submitted-request-error`); this name is still emitted. */
-    submitedRequestError: null
+    /**
+     * The request failed without a usable error body (a network error, a 5xx without an
+     * `errorCode`, a 400/422 with no body). Gets the AxiosError. What a 401 does, such as
+     * a redirect to the login page, is the app's to set, in an axios interceptor.
+     */
+    submittedRequestError: null
 };
 
 interface SubmitEmit {
@@ -104,10 +99,6 @@ interface SubmitEmit {
     (event: "submittedError", response: ApiResponse): void;
     (event: "submittedClientError", payload: unknown): void;
     (event: "submittedRequestError", payload: unknown): void;
-    (event: "submitedSuccess", response: ApiResponse): void;
-    (event: "submitedError", response: ApiResponse): void;
-    (event: "submitedClientError", payload: unknown): void;
-    (event: "submitedRequestError", payload: unknown): void;
 }
 
 /**
@@ -122,45 +113,33 @@ const createSubmitHandler = (
 ) => {
     const formStore = useFormStore();
 
-    const onFailure = async (
-        response: AxiosError<ApiResponseValue>,
-        actions: SubmissionContext
-    ) => {
+    const onFailure = (response: AxiosError<ApiResponseValue>, actions: SubmissionContext) => {
         if (props.errorResponseHandler) {
             props.errorResponseHandler(response, actions);
             return;
         }
 
-        // getErrorResponse only resolves for 400/401/422 and throws for anything
-        // else (500s, network failures).
-        let errorValue: ApiResponseValue | undefined;
+        // readErrorResponse throws when there is no error body to read: no response, or
+        // a status other than 400/422 without a `@qnx/response` error body.
+        let error: ErrorResponse<ApiResponseValue>;
         try {
-            const { getErrorResponse } = useErrorResponse();
-            const { eResponse } = await getErrorResponse(response);
-            errorValue = eResponse.value;
+            error = readErrorResponse(response);
         } catch {
             console.error(response);
             emit("submittedRequestError", response);
-            emit("submitedRequestError", response);
             return;
         }
 
-        if (errorValue) {
-            const apiResponse = new ApiResponse(errorValue);
-            const errors = apiResponse.getErrors();
-            if (errors) actions.setErrors(errors);
+        if (error.data) {
+            const apiResponse = new ApiResponse(error.data);
+            actions.setErrors(apiResponse.getErrors());
             emit("submittedError", apiResponse);
-            emit("submitedError", apiResponse);
             return;
         }
-
-        // A 401 has been passed to the app's unauthenticated handler (`setHandleUnauthenticated`).
-        if (response.response?.status === 401) return;
 
         // A 400/422 without a body: nothing to show on the fields, but the submit
         // still failed, and without an event the form would just do nothing.
         emit("submittedRequestError", response);
-        emit("submitedRequestError", response);
     };
 
     const onSubmit: SubmissionHandler<GenericFormValues> = (values, actions) => {
@@ -186,7 +165,6 @@ const createSubmitHandler = (
                     }
                     const apiResponse = new ApiResponse(response);
                     emit("submittedSuccess", apiResponse);
-                    emit("submitedSuccess", apiResponse);
                 },
                 (response: AxiosError<ApiResponseValue>) => onFailure(response, actions)
             )
@@ -197,7 +175,6 @@ const createSubmitHandler = (
 
     return handleSubmit(onSubmit, (context) => {
         emit("submittedClientError", context);
-        emit("submitedClientError", context);
     });
 };
 
@@ -236,7 +213,7 @@ export const VqForm = defineComponent({
     },
     emits: submitEmits,
     setup(props, { attrs, emit, slots }) {
-        provide("formId", readonly(toRef(props, "id")));
+        provideFormId(readonly(toRef(props, "id")));
 
         const formStore = useFormStore();
         onMounted(() => {
@@ -284,7 +261,7 @@ const defineFormWrapper = (formId: string, handleSubmit: FormContext<any>["handl
         props: submitProps,
         emits: submitEmits,
         setup(props, { attrs, emit, slots }) {
-            provide("formId", readonly(ref(formId)));
+            provideFormId(readonly(ref(formId)));
 
             const formStore = useFormStore();
             onMounted(() => {
@@ -366,15 +343,7 @@ export const useVqForm = <TValues extends GenericObject = any>(
         });
     }
 
-    const VqForm = defineFormWrapper(formId, handleSubmit);
-
-    const wrapper = defineComponent((props: any, { slots }) => {
-        // Returning functions in `setup` means this is the render function
-        return () => {
-            // Event handlers will also be passed in the `props` object
-            return h(VqForm, props, slots);
-        };
-    }) as unknown as VqFormWrapper;
+    const wrapper = defineFormWrapper(formId, handleSubmit);
 
     return {
         wrapper,

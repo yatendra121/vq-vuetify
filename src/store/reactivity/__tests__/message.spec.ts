@@ -25,13 +25,6 @@ describe("useMessageStore", () => {
         expect(store.id).toBe(3);
     });
 
-    it("itemsArray getter mirrors items", () => {
-        const store = useMessageStore();
-        store.addMessage({ message: "hi", color: "info" });
-        expect(store.itemsArray).toEqual(store.items);
-        expect(store.itemsArray).toHaveLength(1);
-    });
-
     it("removeMessage removes the oldest item (FIFO)", () => {
         const store = useMessageStore();
         store.addMessage({ message: "first", color: "success" });

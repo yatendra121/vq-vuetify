@@ -36,8 +36,20 @@ jobs:
             - name: Build
               run: pnpm build-force
 
+            # A prerelease (1.0.0-beta.0) goes to the `next` dist-tag, so `latest` keeps the
+            # last stable version. The pushed tag has to match package.json.
             - name: Publish
-              run: pnpm publish --no-git-checks --access public
+              run: |
+                  VERSION=$(node -p "require('./package.json').version")
+                  if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+                      echo "Tag $GITHUB_REF_NAME does not match package.json version $VERSION"
+                      exit 1
+                  fi
+                  case "$VERSION" in
+                      *-*) DIST_TAG=next ;;
+                      *) DIST_TAG=latest ;;
+                  esac
+                  pnpm publish --no-git-checks --access public --tag "$DIST_TAG"
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
                   NODE_OPTIONS: "--max-old-space-size=61440"

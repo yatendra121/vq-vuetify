@@ -2,7 +2,6 @@ import fs from 'fs/promises'
 //import { readFileSync } from "fs";
 
 import dts from 'rollup-plugin-dts'
-//import alias from "@rollup/plugin-alias";
 import fg from 'fast-glob'
 import mm from 'micromatch'
 
@@ -51,14 +50,6 @@ function createTypesConfig(input, output, renderChunk, filter) {
             plugins: [
                 dts(),
                 externalsPlugin(),
-                // alias({
-                //   entries: [
-                //     {
-                //       find: /^@\/(.*)/,
-                //       replacement: path.resolve(__dirname, "../types-temp/$1"),
-                //     },
-                //   ],
-                // }),
                 {
                     async renderChunk(code) {
                         return renderChunk ? renderChunk(code) : code

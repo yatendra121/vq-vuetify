@@ -1,11 +1,12 @@
-import { Ref, computed, defineComponent, inject, PropType } from "vue";
+import { computed, defineComponent, PropType } from "vue";
 import { useFormStore } from "../../store/reactivity/form";
 import { useVqLocale } from "../../config/locale";
+import { injectFormId } from "../../composables/context";
 import { VBtn } from "vuetify/components";
 import type { ComponentInstance } from "../../types/component";
 
 const VqSubmitBtnImpl = defineComponent({
-    name: "VqSubmitButton",
+    name: "VqSubmitBtn",
     props: {
         /** `id` of the form to submit, for a button placed outside that form. */
         form: {
@@ -22,10 +23,7 @@ const VqSubmitBtnImpl = defineComponent({
         const formStore = useFormStore();
         const locale = useVqLocale();
 
-        const injectedFormId = inject<Readonly<Ref<string | undefined>> | undefined>(
-            "formId",
-            undefined
-        );
+        const injectedFormId = injectFormId();
 
         // `form` targets a form from outside it, where nothing is injected.
         const loading = computed(() => {
@@ -50,7 +48,6 @@ const VqSubmitBtnImpl = defineComponent({
     }
 });
 
- 
 /**
  * A submit `v-btn` that shows a loading state while its form's request is running.
  * Takes every VBtn prop, event and slot.

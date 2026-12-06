@@ -1,7 +1,8 @@
-import { computed, defineComponent, PropType, ref, toRef } from "vue";
-import { VDatePicker, VDialog, VMenu, VTextField } from "vuetify/components";
+import { computed, defineComponent, PropType, toRef } from "vue";
+import { VDatePicker } from "vuetify/components";
 import type { ComponentInstance } from "../../../types/component";
-import { openPickerOnKeydown, splitPickerAttrs, useVqField } from "../../../composables/field";
+import { useVqField } from "../../../composables/field";
+import { pickerFieldProps, usePickerField } from "../pickerField";
 
 type DateValue = string | Date;
 type Value = DateValue | DateValue[] | undefined;
@@ -33,24 +34,10 @@ const VqDatePickerImpl = defineComponent({
     // Attrs are placed by hand; the picker's aren't read until its menu first opens.
     inheritAttrs: false,
     props: {
-        /** Path of the field in the enclosing form's values, e.g. `email` or `address.city`. */
-        name: {
-            type: String,
-            required: true
-        },
+        ...pickerFieldProps,
         /** Pick several dates (`true`), a range (`"range"`), or up to that many dates (a number). */
         multiple: {
             type: [Boolean, String, Number] as PropType<boolean | "range" | number | string>,
-            default: false
-        },
-        /** Label of the text field. */
-        label: {
-            type: String,
-            default: ""
-        },
-        /** Open the picker in a dialog instead of a menu. */
-        type: {
-            type: Boolean,
             default: false
         },
         /**
@@ -61,11 +48,6 @@ const VqDatePickerImpl = defineComponent({
         dateOnly: {
             type: Boolean,
             default: true
-        },
-        /** Props for the text field; other attrs go to the VDatePicker. */
-        fieldProps: {
-            type: Object as PropType<ComponentInstance<typeof VTextField>["$props"]>,
-            default: undefined
         }
     },
     setup(props, { attrs, slots }) {
@@ -81,8 +63,7 @@ const VqDatePickerImpl = defineComponent({
         const pickerValue = computed(() => (props.multiple ? dates.value : dates.value[0]));
         const displayValue = computed(() => dates.value.map(formatDate).join(", ") || undefined);
 
-        const modal = ref(false);
-        const onKeydown = openPickerOnKeydown(() => (modal.value = true));
+        const { open: modal, render } = usePickerField(props, attrs);
 
         const toStoredDate = (val: DateValue) =>
             props.dateOnly && val instanceof Date ? formatDate(val) : val;
@@ -93,46 +74,19 @@ const VqDatePickerImpl = defineComponent({
             if (!props.multiple) modal.value = false;
         };
 
-        return () => {
-            const ViewComponent = props.type ? VDialog : VMenu;
-            const { fieldAttrs, pickerAttrs } = splitPickerAttrs(attrs);
-            return (
-                <>
-                    <VTextField
-                        modelValue={displayValue.value}
-                        error={!!errorMessage.value}
-                        error-messages={errorMessage.value}
-                        messages={errorMessage.value}
-                        active={modal.value}
-                        focused={modal.value}
-                        label={props.label}
-                        readonly
-                        {...{ onKeydown }}
-                        {...fieldAttrs}
-                        {...props.fieldProps}
-                    >
-                        <ViewComponent
-                            close-on-content-click={false}
-                            v-model={modal.value}
-                            activator="parent"
-                            width="auto"
-                        >
-                            <VDatePicker
-                                multiple={props.multiple}
-                                modelValue={pickerValue.value}
-                                onUpdate:modelValue={updateValue}
-                                v-slots={slots}
-                                {...pickerAttrs}
-                            ></VDatePicker>
-                        </ViewComponent>
-                    </VTextField>
-                </>
-            );
-        };
+        return () =>
+            render(displayValue.value, errorMessage.value, (pickerAttrs) => (
+                <VDatePicker
+                    multiple={props.multiple}
+                    modelValue={pickerValue.value}
+                    onUpdate:modelValue={updateValue}
+                    v-slots={slots}
+                    {...pickerAttrs}
+                ></VDatePicker>
+            ));
     }
 });
 
- 
 /**
  * A read-only text field that opens a `VDatePicker` in a menu (or a dialog with `type`) and
  * binds the picked date to the form field `name`, showing its validation error.

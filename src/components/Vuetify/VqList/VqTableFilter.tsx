@@ -38,7 +38,6 @@ const VqTableFilterImpl = defineComponent({
     }
 });
 
- 
 /**
  * A form whose field values filter the `VqDataTable` or `VqList` with the same `id`:
  * every change refetches from the first page. Takes vee-validate Form's props.

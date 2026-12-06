@@ -55,12 +55,13 @@ describe("VqAutocomplete (remote items)", () => {
 
     it("logs and recovers when the fetch rejects", async () => {
         const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-        vi.mocked(useAsyncAxios).mockRejectedValue(new Error("network down") as never);
+        const error = new Error("network down");
+        vi.mocked(useAsyncAxios).mockRejectedValue(error as never);
 
         const wrapper = mountAutocomplete({ action: "countries" });
         await flushPromises();
 
-        expect(errorSpy).toHaveBeenCalledWith("network down");
+        expect(errorSpy).toHaveBeenCalledWith(error);
         // loading is cleared in finally even on failure
         expect(wrapper.findComponent(VAutocomplete).props("loading")).toBe(false);
 

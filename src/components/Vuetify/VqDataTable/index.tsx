@@ -3,28 +3,31 @@ import {
     defineComponent,
     readonly,
     toRef,
-    h,
     toRaw,
     reactive,
     toRefs,
     PropType,
-    provide,
     watch,
     onBeforeUnmount
 } from "vue";
 
 import { VDataTableServer } from "vuetify/components";
 import type { DataTableHeader } from "vuetify";
-import { useAsyncAxios } from "@qnx/composables/axios";
 import { useListRepository } from "../../../composables/list";
 import { useListFilter } from "../../../composables/list/filter";
-import { buildListQuery } from "../../../composables/list/query";
+import { isAbortError, useListFetch } from "../../../composables/list/fetch";
+import { provideTableListId } from "../../../composables/context";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../../types/component";
 
 type TValue = unknown;
 interface SortByValue {
     key: string;
     order: "asc" | "desc";
+}
+interface TableOptions {
+    page: number;
+    itemsPerPage: number;
+    sortBy: SortByValue[];
 }
 
 const VqDataTableImpl = defineComponent({
@@ -40,7 +43,8 @@ const VqDataTableImpl = defineComponent({
         },
         /**
          * URL the rows are fetched from. The query string carries the filter values,
-         * `page`, `itemsPerPage` and `sortBy`; the response must be `{ data: { data: Row[], total: number } }`.
+         * `page`, `itemsPerPage` and `sortBy`. The response is `{ data: Row[], total: number }`,
+         * as `@qnx/response` sends a page, or `{ data: { data: Row[], total: number } }`.
          */
         action: {
             type: String as PropType<string>,
@@ -61,10 +65,10 @@ const VqDataTableImpl = defineComponent({
             type: Number as PropType<number>,
             default: () => 10
         },
-        /** Initial sort; the user can change it from the column headers. */
+        /** Initial sort, e.g. `[{ key: "name", order: "asc" }]`; the user can change it from the column headers. */
         sortBy: {
             type: Array as PropType<SortByValue[]>,
-            default: () => [{ key: "name", order: "asc" }]
+            default: () => []
         },
         /** Delay in ms before a filter change refetches. */
         filterDebounce: {
@@ -87,12 +91,13 @@ const VqDataTableImpl = defineComponent({
             sortBy: props.sortBy
         });
 
-        provide("tableListId", readonly(toRef(props, "id")));
+        provideTableListId(readonly(toRef(props, "id")));
 
         //Collect global values of list based on filter id
         const { removeList, collectListValues } = useListRepository(filterId.value);
         const { items, loading, totalItems } = toRefs(collectListValues<TValue>());
-        //const totalItems = ref(0);
+        const { fetchPage } = useListFetch(loading);
+        onBeforeUnmount(removeList);
 
         watch(
             () => props.page,
@@ -128,19 +133,19 @@ const VqDataTableImpl = defineComponent({
             debounce: () => props.filterDebounce
         });
 
-        // Aborting a request rejects its promise with a CanceledError; that is
-        // expected (a newer request superseded it) and must not surface as an
-        // error. Anything else is a real failure consumers should see.
-        const isAbortError = (e: unknown) => (e as { name?: string })?.name === "CanceledError";
-
-        const loadItems = (options: {
-            page: number;
-            itemsPerPage: number;
-            sortBy: SortByValue[];
-        }) => {
-            fetchItems(options)
-                .then(({ data, total }) => {
-                    items.value = data;
+        const loadItems = (options: TableOptions) => {
+            fetchPage(
+                props.action,
+                {
+                    ...toRaw(formFilterData.value ?? {}),
+                    page: options.page,
+                    itemsPerPage: options.itemsPerPage,
+                    sortBy: options.sortBy.map((item) => ({ [item.key]: item.order }))
+                },
+                props.method
+            )
+                .then(({ items: rows, total }) => {
+                    items.value = rows;
                     totalItems.value = total;
                 })
                 .catch((e) => {
@@ -149,59 +154,6 @@ const VqDataTableImpl = defineComponent({
                     emit("error", e);
                 });
         };
-
-        let abortController: AbortController | undefined;
-        const fetchItems = async ({
-            page,
-            itemsPerPage,
-            sortBy
-        }: {
-            page: number;
-            itemsPerPage: number;
-            sortBy: SortByValue[];
-        }) => {
-            abortController?.abort();
-            const controller = new AbortController();
-            abortController = controller;
-
-            loading.value = true;
-            try {
-                const response = await useAsyncAxios<{
-                    data: { data: unknown[]; total: number };
-                }>(
-                    `${props.action}?${buildListQuery({
-                        ...toRaw(formFilterData.value ?? {}),
-                        page: page,
-                        itemsPerPage: itemsPerPage,
-                        sortBy: sortBy.map((item: SortByValue) => ({
-                            [item.key]: item.order
-                        }))
-                    })}`,
-                    {
-                        method: props.method,
-                        signal: controller.signal
-                    }
-                );
-                return response.data;
-            } finally {
-                // Only the latest request owns the shared loading flag, so a
-                // superseded request can't switch the spinner off prematurely.
-                if (abortController === controller) loading.value = false;
-            }
-        };
-
-        const updateOptions = (options: {
-            page: number;
-            itemsPerPage: number;
-            sortBy: SortByValue[];
-        }) => {
-            loadItems(options);
-        };
-
-        onBeforeUnmount(() => {
-            abortController?.abort();
-            removeList();
-        });
 
         return () => (
             <>
@@ -212,7 +164,7 @@ const VqDataTableImpl = defineComponent({
                     sortBy={defaultOptions.sortBy}
                     items={items.value}
                     itemsLength={totalItems.value}
-                    onUpdate:options={updateOptions}
+                    onUpdate:options={loadItems}
                     onUpdate:page={(val: number) => (defaultOptions.page = val)}
                     onUpdate:itemsPerPage={(val: number) => (defaultOptions.itemsPerPage = val)}
                     onUpdate:sortBy={(val: SortByValue[]) => (defaultOptions.sortBy = val)}
@@ -223,7 +175,6 @@ const VqDataTableImpl = defineComponent({
         );
     }
 });
-
 
 type VDataTableServerInstance<TItem = any> = ComponentInstance<
     typeof VDataTableServer<readonly TItem[], unknown>
@@ -249,17 +200,6 @@ export const VqDataTable = VqDataTableImpl as VqDataTableComponent;
 export type VqDataTable = ComponentInstance<typeof VqDataTableImpl>;
 
 /**
- * Creating composable function types to create strong typed component
- */
-export type ExtractComponentProps<TComponent> = TComponent extends new () => {
-    $props: infer P;
-}
-    ? P
-    : never;
-
-type GenericProps = ExtractComponentProps<typeof VqDataTableImpl>;
-
-/**
  * Returns `VqDataTable` typed for rows of `TItem`, so slot props such as `item` in
  * `#item.name="{ item }"` are `TItem` instead of `any`.
  *
@@ -270,14 +210,8 @@ type GenericProps = ExtractComponentProps<typeof VqDataTableImpl>;
  * // </UserTable>
  */
 export function useVqDataTable<TItem = unknown>() {
-    const wrapper = defineComponent((props: GenericProps, { slots }) => {
-        // Returning functions in `setup` means this is the render function
-        return () => {
-            // Event handlers will also be passed in the `props` object
-            return h(VqDataTableImpl, props, slots);
-        };
-    });
-    return wrapper as unknown as VqDataTableComponent<TItem>;
+    // Row types exist only for the type checker, so this is VqDataTable itself.
+    return VqDataTableImpl as unknown as VqDataTableComponent<TItem>;
 }
 
 /**
@@ -319,6 +253,5 @@ export const VqSerialNo = defineComponent({
     }
 });
 
- 
 /** The instance a template ref to `VqSerialNo` holds. */
 export type VqSerialNo = ComponentInstance<typeof VqSerialNo>;

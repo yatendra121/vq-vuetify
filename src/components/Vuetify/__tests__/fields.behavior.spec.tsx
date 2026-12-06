@@ -13,14 +13,14 @@ import {
 } from "vuetify/components";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { mixed, object, string } from "yup";
-import { ref } from "vue";
 
-vi.mock("@qnx/composables/axios", () => ({
-    useAsyncAxios: vi.fn(),
-    useErrorResponse: vi.fn()
+// Only the request is mocked; the real readErrorResponse reads the failures.
+vi.mock("@qnx/composables/axios", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+    useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios, useErrorResponse } from "@qnx/composables/axios";
+import { useAsyncAxios } from "@qnx/composables/axios";
 import { VqForm } from "../VqForm/VqForm";
 import { VqDatePicker } from "../VqDatePicker";
 import { VqOtpInput } from "../VqOtpInput";
@@ -38,6 +38,12 @@ const pickers: Record<string, any> = {
 };
 
 // vee-validate debounces schema validation by 5ms, past what flushPromises waits.
+// A 422 rejection shaped like axios's, which the real readErrorResponse reads.
+const validationError = (data: object) =>
+    Object.assign(new Error("Request failed with status code 422"), {
+        response: { status: 422, statusText: "", data: { errorCode: "validation_failed", ...data } }
+    });
+
 const settle = async () => {
     await flushPromises();
     await new Promise((r) => setTimeout(r, 20));
@@ -130,7 +136,7 @@ describe("field wrappers behaviour", () => {
                 await flushPromises();
                 await wrapper.find("form").trigger("submit");
                 await settle();
-                return vi.mocked(useAsyncAxios).mock.calls[0][1].data as { d: unknown };
+                return vi.mocked(useAsyncAxios).mock.calls[0][1]!.data as { d: unknown };
             };
 
             it("is the picked calendar day by default, even east of Greenwich", async () => {
@@ -254,12 +260,9 @@ describe("field wrappers behaviour", () => {
         it.each(["avatar", "avatar.file", "avatar[file]"])(
             "shows a server error reported on `%s`",
             async (key) => {
-                vi.mocked(useAsyncAxios).mockRejectedValue(new Error("422") as never);
-                vi.mocked(useErrorResponse).mockReturnValue({
-                    getErrorResponse: async () => ({
-                        eResponse: ref({ errors: { [key]: ["Too large"] }, message: "bad" })
-                    })
-                } as never);
+                vi.mocked(useAsyncAxios).mockRejectedValue(
+                    validationError({ errors: { [key]: ["Too large"] }, message: "bad" }) as never
+                );
                 const wrapper = mountFile({});
 
                 await wrapper.find("form").trigger("submit");
@@ -286,7 +289,7 @@ describe("field wrappers behaviour", () => {
 
             await wrapper.find("form").trigger("submit");
             await settle();
-            expect(vi.mocked(useAsyncAxios).mock.calls[0][1].data).toEqual({
+            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({
                 "avatar[file]": file
             });
         });
@@ -308,16 +311,13 @@ describe("field wrappers behaviour", () => {
 
             await wrapper.find("form").trigger("submit");
             await settle();
-            expect(vi.mocked(useAsyncAxios).mock.calls[0][1].data).toEqual({ avatar: file });
+            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ avatar: file });
         });
 
         it("clears a server error on `name` when no schema is set", async () => {
-            vi.mocked(useAsyncAxios).mockRejectedValue(new Error("422") as never);
-            vi.mocked(useErrorResponse).mockReturnValue({
-                getErrorResponse: async () => ({
-                    eResponse: ref({ errors: { avatar: ["Too large"] }, message: "bad" })
-                })
-            } as never);
+            vi.mocked(useAsyncAxios).mockRejectedValue(
+                validationError({ errors: { avatar: ["Too large"] }, message: "bad" }) as never
+            );
             const wrapper = mountFile({});
             await wrapper.find("form").trigger("submit");
             await settle();
@@ -359,7 +359,7 @@ describe("field wrappers behaviour", () => {
             await wrapper.find("form").trigger("submit");
             await flushPromises();
 
-            expect(vi.mocked(useAsyncAxios).mock.calls[0][1].data).toEqual({ otp: "123456" });
+            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ otp: "123456" });
         });
 
         it("adds no message row, and so no layout shift, while valid", () => {

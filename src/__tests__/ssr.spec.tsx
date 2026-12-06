@@ -7,8 +7,7 @@ import { createVuetify } from "vuetify";
 import { createPinia } from "pinia";
 
 vi.mock("@qnx/composables/axios", () => ({
-    useAsyncAxios: vi.fn(),
-    useErrorResponse: vi.fn()
+    useAsyncAxios: vi.fn()
 }));
 
 import { useAsyncAxios } from "@qnx/composables/axios";

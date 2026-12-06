@@ -1,6 +1,6 @@
 import { VColorInput } from "vuetify/components";
 import { defineVqField } from "./defineVqField";
-import type { ComponentInstance } from "../../types";
+import type { ComponentInstance, VqFieldComponent } from "../../types";
 
 const VqColorPickerImpl = defineVqField("VqColorPicker", VColorInput);
 
@@ -9,6 +9,9 @@ const VqColorPickerImpl = defineVqField("VqColorPicker", VColorInput);
  * `name`, showing its validation error. Takes every VColorInput prop, event and slot:
  * text field props such as `label`, and picker props such as `mode` and `swatches`.
  */
-export const VqColorPicker = VqColorPickerImpl as typeof VqColorPickerImpl & typeof VColorInput;
+export const VqColorPicker = VqColorPickerImpl as unknown as VqFieldComponent<
+    typeof VqColorPickerImpl,
+    typeof VColorInput
+>;
 /** The instance a template ref to `VqColorPicker` holds. */
 export type VqColorPicker = ComponentInstance<typeof VqColorPickerImpl>;

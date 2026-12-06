@@ -1,6 +1,6 @@
 import { computed, defineComponent, PropType } from "vue";
 import { VDateInput } from "vuetify/components";
-import type { ComponentInstance } from "../../types";
+import type { ComponentInstance, VqFieldComponent } from "../../types";
 import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 import { formatDate, parseDate, type DateValue } from "../../utils/date";
 
@@ -39,14 +39,20 @@ const VqDatePickerImpl = defineComponent({
             const list = Array.isArray(current) ? current : [current];
             return list.map(parseDate).filter((date): date is Date => !!date);
         });
-        const inputValue = computed(() => (props.multiple ? dates.value : (dates.value[0] ?? null)));
+        const inputValue = computed(() =>
+            props.multiple ? dates.value : (dates.value[0] ?? null)
+        );
 
         const toStoredDate = (val: DateValue) =>
             props.dateOnly && val instanceof Date ? formatDate(val) : val;
 
         const updateValue = (val: Value) =>
             field.update(
-                val == null ? undefined : Array.isArray(val) ? val.map(toStoredDate) : toStoredDate(val)
+                val == null
+                    ? undefined
+                    : Array.isArray(val)
+                      ? val.map(toStoredDate)
+                      : toStoredDate(val)
             );
 
         return () => (
@@ -68,6 +74,9 @@ const VqDatePickerImpl = defineComponent({
  * showing its validation error. Takes every VDateInput prop, event and slot: text field
  * props such as `label` and `variant`, and picker props such as `min` and `max`.
  */
-export const VqDatePicker = VqDatePickerImpl as typeof VqDatePickerImpl & typeof VDateInput;
+export const VqDatePicker = VqDatePickerImpl as unknown as VqFieldComponent<
+    typeof VqDatePickerImpl,
+    typeof VDateInput
+>;
 /** The instance a template ref to `VqDatePicker` holds. */
 export type VqDatePicker = ComponentInstance<typeof VqDatePickerImpl>;

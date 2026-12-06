@@ -68,6 +68,16 @@ Features
 - `VqSubmitBtn`, `VqListLoadMoreBtn`, `VqDataTableItemAction`, `VqOtpInput` and `VqMessageQueue` read their styling from `createVuetify({ defaults })` under their own name, like Vuetify's components: `defaults: { VqSubmitBtn: { color: 'secondary' } }`. A prop on the component still wins, and `defaults.VBtn` still applies inside them
 - `VqDataTable`, `VqList` and `VqAutocomplete` read a page as `@qnx/response` 1.0 sends it, `{ data: Row[], total }`. The nested `{ data: { data: Row[], total } }` still works
 
+Types
+
+- A field's `v-model` has the type of the Vuetify input it renders, as on that input: `VqTextField`'s is a string, `VqCheckbox`'s is `VCheckbox`'s, `VqFileInput`'s is `File | File[]`. Before, it was `any`, so binding a number to a text field or a string to a file input type-checked. `VqAutocomplete`'s stays untyped, as `VAutocomplete`'s is
+- `VqForm` / `useVqForm`'s `invalid` event gives vee-validate's `InvalidSubmissionContext` (`values`, `errors`, `results`), and `request-error` always gives an `Error`: the `AxiosError` when the request was sent, else an `Error` whose `cause` is what was thrown. Both were `any`
+- The form component of `useVqForm<T>()` types its default slot by `T`: `values.email`, `errors.email`. `VqFormSlotProps<T>` and `VqFormExposed<T>` take the values type, and their `setValues`, `setFieldValue`, `setErrors`, `validate` and `reset` are vee-validate's typed ones
+- `VqFormOption`'s `validationSchema` has vee-validate's type, and `valuesSchema` is `Record<string, string>`; both were `any`. `VqForm`'s `initial-values` is an object
+- `VqList`'s `selected` and `VqDataTable`'s `model-value` take any mutable array, so `v-model:selected` and `v-model` bind to a `number[]` or `User[]`. `VqList`'s `selected` was typed `undefined` by `VList`'s generic props
+- The published types no longer declare a global `JSX.ElementChildrenAttribute` or add `JSXComponent` to `vue`, which changed JSX checking in the apps that installed the package. The global component types are unchanged
+- `src/__tests__/types/templateTypes.vue` checks the template types an app gets with `vue-tsc` (`strictTemplates` is on): each `@vue-expect-error` must hit, so a type that widens to `any` fails the type check
+
 Deprecated
 
 - `VqDatatableItemAction`: use `VqDataTableItemAction`. The old name stays a named export, not registered globally, so an app's own global component of that name keeps working

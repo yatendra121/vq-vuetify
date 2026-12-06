@@ -90,6 +90,31 @@ describe("VqForm behaviour", () => {
         errorSpy.mockRestore();
     });
 
+    it("emits requestError with an Error when the request rejects with something else", async () => {
+        const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.mocked(useAsyncAxios).mockRejectedValue("offline" as never);
+
+        const wrapper = mountForm();
+        await wrapper.find("form").trigger("submit");
+        await flushPromises();
+
+        const [error] = wrapper.emitted("requestError")?.[0] as [Error];
+        expect(error).toBeInstanceOf(Error);
+        expect(error.message).toBe("offline");
+        expect(error.cause).toBe("offline");
+        errorSpy.mockRestore();
+    });
+
+    it("emits invalid with vee-validate's submission context", async () => {
+        const wrapper = mountForm({ validationSchema: required });
+
+        await wrapper.find("form").trigger("submit");
+        await settle();
+
+        const [context] = wrapper.emitted("invalid")?.[0] as [{ errors: Record<string, string> }];
+        expect(context.errors).toEqual({ email: "Email is required" });
+    });
+
     it("emits success with a readable ApiResponse for a null body", async () => {
         vi.mocked(useAsyncAxios).mockResolvedValue(null as never);
         const wrapper = mountForm();

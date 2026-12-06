@@ -16,11 +16,15 @@ const resolveSchemaPath = (item: unknown, segments: string[]): unknown => {
  * Internal — VqForm's `values-schema`: returns `values` with each schema key set to the
  * value at its path, e.g. `{ city: "address.city" }` or `{ tagIds: "tags.*.id" }`.
  */
-export const applyValuesSchema = (values: any, schema: Record<string, string> | undefined) => {
+export const applyValuesSchema = <T extends object | null | undefined>(
+    values: T,
+    schema: Record<string, string> | undefined
+): T => {
     if (!values || !schema) return values;
     const mapped: Record<string, unknown> = {};
     for (const [key, path] of Object.entries(schema)) {
         mapped[key] = resolveSchemaPath(values, path.split("."));
     }
+    // The schema's keys are the form's own fields, which `T` describes.
     return { ...values, ...mapped };
 };

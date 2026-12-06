@@ -1,6 +1,6 @@
 import { defineComponent, ref, type PropType } from "vue";
 import { VMenu, VTextField, VTimePicker } from "vuetify/components";
-import type { ComponentInstance } from "../../types";
+import type { ComponentInstance, VqFieldComponent } from "../../types";
 import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 
 type VTimePickerProps = ComponentInstance<typeof VTimePicker>["$props"];
@@ -80,6 +80,9 @@ const VqTimePickerImpl = defineComponent({
  * (an `HH:mm` string) and showing its validation error. Takes every VTextField prop, event
  * and slot; `picker-props` and `menu-props` go to the picker and its menu, as in VDateInput.
  */
-export const VqTimePicker = VqTimePickerImpl as typeof VqTimePickerImpl & typeof VTextField;
+export const VqTimePicker = VqTimePickerImpl as unknown as VqFieldComponent<
+    typeof VqTimePickerImpl,
+    typeof VTextField
+>;
 /** The instance a template ref to `VqTimePicker` holds. */
 export type VqTimePicker = ComponentInstance<typeof VqTimePickerImpl>;

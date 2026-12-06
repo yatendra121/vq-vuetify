@@ -214,8 +214,7 @@ const VqDataTableItemActionImpl = defineComponent({
 export const VqDataTableItemAction = VqDataTableItemActionImpl as typeof VqDataTableItemActionImpl &
     TemplateComponent<
         Omit<VBtnProps, "icon"> & ComponentInstance<typeof VqDataTableItemActionImpl>["$props"],
-        // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-        {}
+        Record<never, never>
     >;
 /** The instance a template ref to `VqDataTableItemAction` holds. */
 export type VqDataTableItemAction = ComponentInstance<typeof VqDataTableItemActionImpl>;

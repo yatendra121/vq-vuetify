@@ -1,4 +1,12 @@
-import { computed, defineComponent, toRef, watch, type PropType, type SlotsType } from "vue";
+import {
+    computed,
+    defineComponent,
+    toRef,
+    watch,
+    type PropType,
+    type SlotsType,
+    type VNodeChild
+} from "vue";
 import { useForm } from "vee-validate";
 import {
     submitEmits,
@@ -32,7 +40,7 @@ export const VqForm = defineComponent({
         ...submitProps,
         /** Starting values; a new object resets the form to it. */
         initialValues: {
-            type: Object as PropType<Record<string, any> | undefined>,
+            type: Object as PropType<object | undefined>,
             default: undefined
         },
         /**
@@ -50,7 +58,7 @@ export const VqForm = defineComponent({
         }
     },
     emits: submitEmits,
-    slots: Object as SlotsType<{ default?: (props: VqFormSlotProps) => any }>,
+    slots: Object as SlotsType<{ default?: (props: VqFormSlotProps) => VNodeChild }>,
     setup(props, { attrs, emit, slots, expose }) {
         const autoId = useAutoId("vq-form");
         const formId = computed(() => props.id ?? autoId);
@@ -65,7 +73,10 @@ export const VqForm = defineComponent({
 
         watch(
             () => props.initialValues,
-            () => form.resetForm({ values: applyValuesSchema(props.initialValues, props.valuesSchema) })
+            () =>
+                form.resetForm({
+                    values: applyValuesSchema(props.initialValues, props.valuesSchema)
+                })
         );
 
         const { exposed, render } = useFormSubmit(() => formId.value, props, emit, form);

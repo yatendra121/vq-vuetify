@@ -1,4 +1,4 @@
-import { computed, defineComponent, onMounted, ref, watch } from "vue";
+import { computed, defineComponent, onMounted, ref, watch, type PropType } from "vue";
 import { VAutocomplete } from "vuetify/components";
 import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 import { useListFetch } from "../../composables/useListFetch";
@@ -10,6 +10,12 @@ const VqAutocompleteImpl = defineComponent({
     inheritAttrs: false,
     props: {
         ...vqFieldProps,
+        // Untyped, as VAutocomplete's own `v-model` is: its value depends on `item-value`,
+        // `return-object` and `multiple`, which its generic type can't follow here.
+        modelValue: {
+            type: null as unknown as PropType<any>,
+            default: undefined
+        },
         /**
          * URL the options are fetched from (on mount and when it changes). The response is
          * `{ data: Item[] }` or `{ data: { data: Item[] } }`, and those items are used as
@@ -26,6 +32,7 @@ const VqAutocompleteImpl = defineComponent({
     },
     emits: {
         ...vqFieldEmits,
+        "update:modelValue": (_value: any) => true,
         /** Fetching the options from `action` failed. */
         error: (_error: unknown) => true
     },
@@ -74,6 +81,9 @@ const VqAutocompleteImpl = defineComponent({
  * A `v-autocomplete` bound to the form field `name`: it shows the field's value and its
  * validation error. Takes every VAutocomplete prop, event and slot.
  */
-export const VqAutocomplete = VqAutocompleteImpl as typeof VqAutocompleteImpl & typeof VAutocomplete;
+// VAutocomplete is generic, so the field type can't be built from it: its constructor
+// would hide this component's own props. Its `v-model` is untyped in Vuetify too.
+export const VqAutocomplete = VqAutocompleteImpl as typeof VqAutocompleteImpl &
+    typeof VAutocomplete;
 /** The instance a template ref to `VqAutocomplete` holds. */
 export type VqAutocomplete = ComponentInstance<typeof VqAutocompleteImpl>;

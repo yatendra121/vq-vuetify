@@ -16,3 +16,18 @@ export type TemplateComponent<Props, Slots> = new () => { $props: Props; $slots:
 // `string & {}` keeps the literals from collapsing into `string`, so editors still
 // offer them as completions.
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | (string & {});
+
+/**
+ * Internal — the template type of a Vq* field: the Vuetify input it renders (`Input`), so
+ * its props, events and slots are suggested and `v-model` keeps the input's value type,
+ * plus the wrapper's own props (`name`, `rules`, `validate-on`...). The wrapper's
+ * `modelValue` is left out: typed for every input at once, it would widen the input's.
+ */
+export type VqFieldComponent<
+    Impl extends abstract new (...args: any) => { $props: object },
+    Input
+> = Input &
+    TemplateComponent<
+        Omit<InstanceType<Impl>["$props"], "modelValue" | "onUpdate:modelValue">,
+        Record<never, never>
+    >;

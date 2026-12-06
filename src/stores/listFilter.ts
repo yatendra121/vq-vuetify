@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 
-type Values = Record<string, any>;
+type Values = Record<string, unknown>;
 
 /** The filter state of one VqDataTable / VqList, keyed by `<id>_filter`. */
 export interface ListFilter {

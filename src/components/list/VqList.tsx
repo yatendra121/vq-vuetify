@@ -98,7 +98,7 @@ const VqListImpl = defineComponent({
         },
         /** VList's selected items' values, for `v-model:selected` with `selectable`. */
         selected: {
-            type: null as unknown as PropType<any>,
+            type: Array as PropType<unknown[]>,
             default: undefined
         },
         /**
@@ -138,7 +138,9 @@ const VqListImpl = defineComponent({
         /** A request failed. Superseded (aborted) requests don't emit. */
         error: (_error: unknown) => true,
         /** The selection changed. */
-        "update:selected": (_value: unknown) => true
+        // `any[]`, as VqDataTable's `update:modelValue`: `v-model:selected` binds the values
+        // `item-value` picks to the app's own array.
+        "update:selected": (_value: any[]) => true
     },
     setup(props, { attrs, slots, emit, expose }) {
         const autoId = useAutoId("vq-list");
@@ -157,12 +159,12 @@ const VqListImpl = defineComponent({
             emit("error", e);
         });
 
-        const selected = ref<unknown>(props.selected);
+        const selected = ref<unknown[] | undefined>(props.selected);
         watch(
             () => props.selected,
             (value) => (selected.value = value)
         );
-        const select = (value: unknown) => {
+        const select = (value: unknown[]) => {
             selected.value = value;
             emit("update:selected", value);
         };
@@ -218,10 +220,8 @@ const VqListImpl = defineComponent({
 
         // Other items: start over, without the selection.
         const startOver = () => {
-            const any = Array.isArray(selected.value)
-                ? selected.value.length > 0
-                : !!selected.value;
-            if (isMounted() && !props.keepSelection && any) select([]);
+            const hasSelection = (selected.value?.length ?? 0) > 0;
+            if (isMounted() && !props.keepSelection && hasSelection) select([]);
             return reloadFromFirstPage();
         };
 
@@ -407,7 +407,11 @@ type VqListSlots<TItem> = Omit<VListInstance<TItem>["$slots"], "default"> & {
 /** VqList's template type, with items of type `TItem` in its slots. */
 export type VqListComponent<TItem = any> = typeof VqListImpl &
     TemplateComponent<
-        Omit<InstanceType<typeof VList>["$props"], "items" | "v-slots"> &
+        // VList's `selected` comes out as `undefined` from its uninstantiated generic type.
+        Omit<
+            InstanceType<typeof VList>["$props"],
+            "items" | "v-slots" | "selected" | "onUpdate:selected"
+        > &
             ComponentInstance<typeof VqListImpl>["$props"] & {
                 /** VqList's slots, for TSX. */
                 "v-slots"?: Partial<VqListSlots<TItem>>;

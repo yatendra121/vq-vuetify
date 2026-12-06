@@ -6,7 +6,8 @@ import {
     onMounted,
     watch,
     type PropType,
-    type SetupContext
+    type SetupContext,
+    type VNodeChild
 } from "vue";
 import { VForm } from "vuetify/components";
 import { readErrorResponse } from "@qnx/composables/axios";
@@ -17,7 +18,13 @@ import { useRequest } from "./useRequest";
 import { provideFormId, provideFormValidateOn } from "./context";
 import type { VqValidateOn } from "./useVqField";
 
-import type { FormContext, SubmissionContext, SubmissionHandler } from "vee-validate";
+import type {
+    FormContext,
+    GenericObject,
+    InvalidSubmissionContext,
+    SubmissionContext,
+    SubmissionHandler
+} from "vee-validate";
 import type { AxiosError } from "axios";
 import type { ApiResponseValue } from "@qnx/composables";
 import type { ErrorResponse } from "@qnx/composables/axios";
@@ -90,8 +97,6 @@ export interface SubmitProps {
     ) => void;
 }
 
-// Success and error carry an ApiResponse. The other two keep untyped payloads:
-// typing them `unknown` would break handlers such as `(e) => e.message`.
 export const submitEmits = {
     /** The request succeeded (and no `successResponseHandler` is set). */
     success: (_response: ApiResponse) => true,
@@ -101,44 +106,48 @@ export const submitEmits = {
      * are already shown.
      */
     error: (_response: ApiResponse) => true,
-    /** Client-side validation failed, so nothing was sent. Gets vee-validate's invalid-submission context. */
-    invalid: null,
+    /**
+     * Client-side validation failed, so nothing was sent. Gets vee-validate's
+     * invalid-submission context: the `values`, the `errors` by field and the `results`.
+     */
+    invalid: (_context: InvalidSubmissionContext) => true,
     /**
      * The request failed without a usable error body (a network error, a 5xx without an
-     * `errorCode`, a 400/422 with no body). Gets the AxiosError. What a 401 does, such as
-     * a redirect to the login page, is the app's to set, in an axios interceptor.
+     * `errorCode`, a 400/422 with no body). Gets the error: an `AxiosError` when the
+     * request was sent (check with `axios.isAxiosError`). What a 401 does, such as a
+     * redirect to the login page, is the app's to set, in an axios interceptor.
      */
-    requestError: null
+    requestError: (_error: Error) => true
 };
 
 /** Props of the default slot of VqForm and of useVqForm's form component. */
-export interface VqFormSlotProps<TValues = any> {
+export interface VqFormSlotProps<TValues extends GenericObject = any> {
     /** The form's current values. */
     values: TValues;
     /** The first error of each invalid field, by field name. */
-    errors: Partial<Record<string, string>>;
+    errors: FormContext<TValues>["errors"]["value"];
     /** vee-validate's form state: `valid`, `dirty`, `touched`, `pending`... */
-    meta: FormContext<any>["meta"]["value"];
+    meta: FormContext<TValues>["meta"]["value"];
     /** The request is running. */
     loading: boolean;
 }
 
 /** What a template ref to VqForm holds, besides the component instance. */
-export interface VqFormExposed<TValues = any> {
+export interface VqFormExposed<TValues extends GenericObject = any> {
     /** Validates and submits the form, as its submit button does. */
     submit: () => Promise<void>;
     /** Validates every field and shows their errors. */
-    validate: FormContext<any>["validate"];
+    validate: FormContext<TValues>["validate"];
     /** Restores the initial values (or the given ones) and clears the errors. */
-    reset: FormContext<any>["resetForm"];
+    reset: FormContext<TValues>["resetForm"];
     /** Clears the errors shown, keeping the values. */
     resetValidation: () => void;
-    setValues: FormContext<any>["setValues"];
-    setFieldValue: FormContext<any>["setFieldValue"];
-    setErrors: FormContext<any>["setErrors"];
+    setValues: FormContext<TValues>["setValues"];
+    setFieldValue: FormContext<TValues>["setFieldValue"];
+    setErrors: FormContext<TValues>["setErrors"];
     values: TValues;
-    errors: Partial<Record<string, string>>;
-    meta: FormContext<any>["meta"]["value"];
+    errors: FormContext<TValues>["errors"]["value"];
+    meta: FormContext<TValues>["meta"]["value"];
     /** The request is running. */
     loading: boolean;
 }
@@ -146,8 +155,8 @@ export interface VqFormExposed<TValues = any> {
 export interface SubmitEmit {
     (event: "success", response: ApiResponse): void;
     (event: "error", response: ApiResponse): void;
-    (event: "invalid", payload: unknown): void;
-    (event: "requestError", payload: unknown): void;
+    (event: "invalid", context: InvalidSubmissionContext): void;
+    (event: "requestError", error: Error): void;
 }
 
 /**
@@ -156,15 +165,18 @@ export interface SubmitEmit {
  * returns the `<form>`'s submit handler: validation, the request, the busy state, and
  * routing the outcome to the handler props or the events.
  */
-export const useFormSubmit = (
+export const useFormSubmit = <TValues extends GenericObject>(
     getFormId: () => string,
     props: SubmitProps,
     emit: SubmitEmit,
-    form: FormContext<any>
+    form: FormContext<TValues>
 ) => {
     const formStore = useFormStore();
     const request = useRequest();
     const loading = computed(() => !!formStore.forms[getFormId()]?.busy);
+    // The same form, keyed by plain field names: the server's field errors and the
+    // handler props name fields as strings, not as paths of `TValues`.
+    const byName = form as unknown as FormContext;
 
     provideFormId(computed(getFormId));
     provideFormValidateOn(computed(() => props.validateOn));
@@ -179,9 +191,13 @@ export const useFormSubmit = (
     );
     onBeforeUnmount(() => formStore.removeForm(getFormId()));
 
-    const onFailure = (response: AxiosError<ApiResponseValue>, actions: SubmissionContext) => {
+    const onFailure = (failure: unknown, actions: SubmissionContext) => {
+        // An interceptor can reject with anything; listeners get an Error either way.
+        const response =
+            failure instanceof Error ? failure : new Error(String(failure), { cause: failure });
         if (props.errorResponseHandler) {
-            props.errorResponseHandler(response, actions);
+            // Typed as axios rejects; the handler is the app's own reading of its API.
+            props.errorResponseHandler(response as AxiosError<ApiResponseValue>, actions);
             return;
         }
 
@@ -203,8 +219,9 @@ export const useFormSubmit = (
             return;
         }
 
-        // A 400/422 without a JSON object body, such as an empty or a text one: nothing to show on the fields, but the submit
-        // still failed, and without an event the form would just do nothing.
+        // A 400/422 without a JSON object body, such as an empty or a text one: nothing to
+        // show on the fields, but the submit still failed, and without an event the form
+        // would just do nothing.
         emit("requestError", response);
     };
 
@@ -231,32 +248,33 @@ export const useFormSubmit = (
                     }
                     emit("success", toApiResponse(response));
                 },
-                (response: AxiosError<ApiResponseValue>) => onFailure(response, actions)
+                (failure: unknown) => onFailure(failure, actions)
             )
             .finally(() => {
                 formStore.changeBusy(formId, false);
             });
     };
 
-    const submit = form.handleSubmit(onSubmit, (context) => {
+    const submit = byName.handleSubmit(onSubmit, (context) => {
         emit("invalid", context);
     });
 
-    const slotProps = (): VqFormSlotProps => ({
+    const slotProps = (): VqFormSlotProps<TValues> => ({
         values: form.values,
         errors: form.errors.value,
         meta: form.meta.value,
         loading: loading.value
     });
 
-    // Refs here are unwrapped on the template ref, like a component's own state.
-    const exposed = {
+    // Refs here are unwrapped on the template ref, like a component's own state. Its
+    // type for consumers is `VqFormExposed`.
+    const exposed: Record<string, unknown> = {
         submit: () => submit(),
         validate: form.validate,
         reset: form.resetForm,
         // setErrors only touches the fields it is given, so name every one with an error.
         resetValidation: () =>
-            form.setErrors(
+            byName.setErrors(
                 Object.fromEntries(Object.keys(form.errors.value).map((key) => [key, undefined]))
             ),
         setValues: form.setValues,
@@ -273,7 +291,10 @@ export const useFormSubmit = (
      * input inside it. VForm's own reset empties its inputs; resetting the vee-validate
      * form afterwards restores the initial values instead.
      */
-    const render = (attrs: SetupContext["attrs"], slots: SetupContext["slots"]) =>
+    const render = (
+        attrs: SetupContext["attrs"],
+        slots: { default?: (props: VqFormSlotProps<TValues>) => VNodeChild }
+    ) =>
         h(
             VForm,
             mergeProps(

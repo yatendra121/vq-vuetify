@@ -2,7 +2,7 @@ import { defineComponent } from "vue";
 import { VMessages, VOtpInput } from "vuetify/components";
 import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import type { ComponentInstance } from "../../types";
+import type { ComponentInstance, VqFieldComponent } from "../../types";
 
 const VqOtpInputImpl = defineComponent({
     name: "VqOtpInput",
@@ -43,6 +43,9 @@ const VqOtpInputImpl = defineComponent({
  * validation error. Takes every VOtpInput prop, event and slot, and `rules` and
  * `validate-on` as the other Vq* fields do.
  */
-export const VqOtpInput = VqOtpInputImpl as typeof VqOtpInputImpl & typeof VOtpInput;
+export const VqOtpInput = VqOtpInputImpl as unknown as VqFieldComponent<
+    typeof VqOtpInputImpl,
+    typeof VOtpInput
+>;
 /** The instance a template ref to `VqOtpInput` holds. */
 export type VqOtpInput = ComponentInstance<typeof VqOtpInputImpl>;

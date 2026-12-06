@@ -1,4 +1,12 @@
-import { defineComponent, isReactive, isRef, toValue, watch, type SlotsType } from "vue";
+import {
+    defineComponent,
+    isReactive,
+    isRef,
+    toValue,
+    watch,
+    type SlotsType,
+    type VNodeChild
+} from "vue";
 import { useForm, type GenericObject } from "vee-validate";
 import {
     submitEmits,
@@ -11,12 +19,15 @@ import { useAutoId } from "../../composables/context";
 import type { FormContext, FormOptions } from "vee-validate";
 
 /** The form component `useVqForm` returns, bound to the form it created. */
-const defineFormWrapper = (formId: string, form: FormContext<any>) =>
+const defineFormWrapper = <TValues extends GenericObject>(
+    formId: string,
+    form: FormContext<TValues>
+) =>
     defineComponent({
         inheritAttrs: false,
         props: submitProps,
         emits: submitEmits,
-        slots: Object as SlotsType<{ default?: (props: VqFormSlotProps) => any }>,
+        slots: Object as SlotsType<{ default?: (props: VqFormSlotProps<TValues>) => VNodeChild }>,
         setup(props, { attrs, emit, slots, expose }) {
             const { exposed, render } = useFormSubmit(() => formId, props, emit, form);
             expose(exposed);
@@ -27,9 +38,12 @@ const defineFormWrapper = (formId: string, form: FormContext<any>) =>
 
 /**
  * The form component of `useVqForm`: a `<form>` that submits the values of the form
- * `useVqForm` created to `action`, with VqForm's submit props and events.
+ * `useVqForm` created to `action`, with VqForm's submit props and events. Its default
+ * slot's `values` and `errors` are typed by `TValues`.
  */
-export type VqFormWrapper = ReturnType<typeof defineFormWrapper>;
+export type VqFormWrapper<TValues extends GenericObject = any> = ReturnType<
+    typeof defineFormWrapper<TValues>
+>;
 
 /**
  * Pass a type argument to type the form's values: `useVqForm<MyValues>({...})`.
@@ -42,15 +56,16 @@ export interface VqFormOption<TValues extends GenericObject = any> extends FormO
      * with `form`. Generated when not set.
      */
     formId?: string;
-    /** Maps form fields to paths in `initialValues`, as VqForm's `values-schema` does. */
-    valuesSchema?: any;
-    /** vee-validate schema: a yup/zod typed schema or an object of rules per field. */
-    validationSchema?: any;
+    /**
+     * Maps form fields to paths in `initialValues`, as VqForm's `values-schema` does, e.g.
+     * `{ city: "address.city" }`.
+     */
+    valuesSchema?: Record<string, string>;
 }
 
 export interface UseVqFormReturn<TValues extends GenericObject = any> {
     /** The form component to render; its fields read and write this form's values. */
-    wrapper: VqFormWrapper;
+    wrapper: VqFormWrapper<TValues>;
     resetForm: FormContext<TValues>["resetForm"];
     values: FormContext<TValues>["values"];
     errors: FormContext<TValues>["errors"];
@@ -86,7 +101,7 @@ export const useVqForm = <TValues extends GenericObject = any>(
     if (isRef(source) || isReactive(source) || typeof source === "function") {
         watch(source as () => unknown, () => {
             resetForm({
-                values: applyValuesSchema(toValue(opts.initialValues), valuesSchema)
+                values: applyValuesSchema(toValue(opts.initialValues), valuesSchema) ?? undefined
             });
         });
     }
@@ -105,4 +120,3 @@ export const useVqForm = <TValues extends GenericObject = any>(
         validate: form.validate
     };
 };
-

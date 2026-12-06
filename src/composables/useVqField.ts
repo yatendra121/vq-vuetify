@@ -21,7 +21,7 @@ export const vqFieldProps = {
     },
     /** The field's value, for `v-model`; kept in step with the form's value at `name`. */
     modelValue: {
-        type: null as unknown as PropType<any>,
+        type: null as unknown as PropType<unknown>,
         default: undefined
     },
     /**
@@ -47,7 +47,7 @@ export const vqFieldProps = {
 /** Internal — the events every Vq* field emits. */
 export const vqFieldEmits = {
     /** The field's value changed, from the input or from the form. */
-    "update:modelValue": (_value: any) => true
+    "update:modelValue": (_value: unknown) => true
 };
 
 interface VqFieldProps {

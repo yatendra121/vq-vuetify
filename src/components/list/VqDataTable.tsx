@@ -122,7 +122,7 @@ const VqDataTableImpl = defineComponent({
         },
         /** The selected rows' `item-value`s, for `v-model` with `show-select`. */
         modelValue: {
-            type: Array as PropType<readonly unknown[]>,
+            type: Array as PropType<unknown[]>,
             default: undefined
         },
         /**
@@ -139,7 +139,9 @@ const VqDataTableImpl = defineComponent({
         /** A request failed. Superseded (aborted) requests don't emit. */
         error: (_error: unknown) => true,
         /** The selection changed. */
-        "update:modelValue": (_value: readonly unknown[]) => true
+        // `any[]`: the values are whatever `item-value` picks, which nothing here can check,
+        // and `v-model` must still bind them to the app's own array, such as `number[]`.
+        "update:modelValue": (_value: any[]) => true
     },
     setup(props, { attrs, slots, emit, expose }) {
         const autoId = useAutoId("vq-table");
@@ -172,12 +174,12 @@ const VqDataTableImpl = defineComponent({
         });
         const text = useVqText();
 
-        const selected = ref<readonly unknown[]>(props.modelValue ?? []);
+        const selected = ref<unknown[]>(props.modelValue ?? []);
         watch(
             () => props.modelValue,
             (value) => (selected.value = value ?? [])
         );
-        const select = (value: readonly unknown[]) => {
+        const select = (value: unknown[]) => {
             selected.value = value;
             emit("update:modelValue", value);
         };
@@ -335,6 +337,8 @@ const VqDataTableImpl = defineComponent({
     }
 });
 
+type VDataTableServerProps = InstanceType<typeof VDataTableServer>["$props"];
+
 type VDataTableServerInstance<TItem = any> = ComponentInstance<
     typeof VDataTableServer<readonly TItem[], unknown>
 >;
@@ -349,10 +353,7 @@ type VqDataTableSlots<TItem> = VDataTableServerInstance<TItem>["$slots"] & {
 // some of them (no `show-select`, `density`...). The instantiated type still types slots.
 export type VqDataTableComponent<TItem = any> = typeof VqDataTableImpl &
     TemplateComponent<
-        Omit<
-            InstanceType<typeof VDataTableServer>["$props"],
-            "items" | "itemsLength" | "modelValue"
-        > &
+        Omit<VDataTableServerProps, "items" | "itemsLength" | "modelValue"> &
             ComponentInstance<typeof VqDataTableImpl>["$props"] & {
                 /** For TSX: VDataTableServer's slots, and `error`. */
                 "v-slots"?: { error?: VqDataTableSlots<TItem>["error"] };

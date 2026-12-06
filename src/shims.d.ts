@@ -1,21 +1,8 @@
-// /<reference types="vite/client" />
-import type { ComponentPublicInstance, FunctionalComponent } from 'vue'
+// The global component types, generated into the published types from components/index.ts.
+// `export {}` keeps this file a module, so it augments 'vue' instead of replacing it.
+export {};
 
-declare global {
-    namespace JSX {
-        interface ElementChildrenAttribute {
-            $children: {}
-        }
-    }
-}
-
-declare module 'vue' {
-    export type JSXComponent<Props = any> =
-        | { new (): ComponentPublicInstance<Props> }
-        | FunctionalComponent<Props>
-}
-
-declare module 'vue' {
+declare module "vue" {
     export interface GlobalComponents {
         // @generate-components
     }

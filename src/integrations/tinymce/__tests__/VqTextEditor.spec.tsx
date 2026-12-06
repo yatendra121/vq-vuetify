@@ -1,6 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
+import { createVuetify } from "vuetify";
 
 // The real TinyMCE editor lazy-loads a remote script and a full DOM editor,
 // which can't run under jsdom. Stub it with a minimal model-value <-> input
@@ -25,8 +26,10 @@ vi.mock("@tinymce/tinymce-vue", () => ({
 import { VqTextEditor } from "../VqTextEditor";
 
 describe("VqTextEditor", () => {
+    const vuetify = createVuetify();
+    const global = { plugins: [vuetify] };
     const mountEditor = (props: Record<string, unknown> = {}) =>
-        mount(VqTextEditor, { props: { name: "body", ...props } });
+        mount(VqTextEditor, { props: { name: "body", ...props }, global });
 
     it("mounts and renders the (stubbed) editor", () => {
         const wrapper = mountEditor();
@@ -72,14 +75,25 @@ describe("VqTextEditor", () => {
         expect(mountEditor().find("label").exists()).toBe(false);
     });
 
-    it("does not render an empty error paragraph", () => {
-        expect(mountEditor().find("p").exists()).toBe(false);
+    it("does not render an empty error message", () => {
+        expect(mountEditor().find(".v-messages__message").exists()).toBe(false);
+    });
+
+    it("follows the Vuetify theme unless is-dark is set", async () => {
+        const dark = createVuetify({ theme: { defaultTheme: "dark" } });
+        const onDark = mount(VqTextEditor, { props: { name: "body" }, global: { plugins: [dark] } });
+        const keyOf = (w: ReturnType<typeof mountEditor>) =>
+            w.findComponent({ name: "TinyEditorStub" }).vm.$.vnode.key;
+        expect(keyOf(onDark)).toBe("dark");
+        expect(keyOf(mountEditor())).toBe("light");
+        expect(keyOf(mountEditor({ isDark: true }))).toBe("dark");
     });
 
     it("forwards extra attrs to the editor", () => {
         const wrapper = mount(VqTextEditor, {
             props: { name: "body" },
-            attrs: { "data-testid": "editor" }
+            attrs: { "data-testid": "editor" },
+            global
         });
         expect(wrapper.find("textarea").attributes("data-testid")).toBe("editor");
     });

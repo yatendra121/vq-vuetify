@@ -1,6 +1,7 @@
 import { defineComponent } from "vue";
 import { VBtn } from "vuetify/components";
-import { useVqLocale } from "../../config/locale";
+import { useVqText } from "../../config/locale";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 import { injectVqList } from "../../composables/context";
 import type { ComponentInstance } from "../../types";
 
@@ -11,7 +12,8 @@ const VqListLoadMoreBtnImpl = defineComponent({
     setup(_props, { attrs, slots }) {
         const vqList = injectVqList();
 
-        const locale = useVqLocale();
+        const text = useVqText();
+        const defaults = useVqDefaults("VqListLoadMoreBtn", { color: "primary", variant: undefined });
 
         return () => (
             <>
@@ -19,12 +21,12 @@ const VqListLoadMoreBtnImpl = defineComponent({
                     <VBtn
                         loading={vqList?.loading.value}
                         disabled={vqList?.loading.value}
-                        color="primary"
+                        {...defaults.value}
                         {...{ onClick: () => vqList?.loadMore() }}
                         v-slots={slots}
                         {...attrs}
                     >
-                        {locale.loadMore}
+                        {text("loadMore")}
                     </VBtn>
                 )}
             </>

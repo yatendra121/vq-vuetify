@@ -59,7 +59,7 @@ const VqListImpl = defineComponent({
             default: () => 0
         },
         /**
-         * Shows a "Load More" button below the list until every item is loaded. Ignored
+         * Shows a "Load more" button below the list until every item is loaded. Ignored
          * when a `load-more` slot is given; turn it off to load pages yourself, such as
          * on scroll with the `loadMore` slot prop.
          */
@@ -202,7 +202,7 @@ export type VqListComponent<TItem = any> = typeof VqListImpl &
     >;
 
 /**
- * A `v-list` that fetches its own items from `action` page by page, with a "Load More"
+ * A `v-list` that fetches its own items from `action` page by page, with a "Load more"
  * button below it that appends the next page (or `loadMore` from the slots). Takes every
  * VList prop, event and slot except `items`, which it supplies itself.
  *

@@ -199,6 +199,8 @@ app.use(VqIntegrations, { baseUrl: '/tinymce' }) // registers VqTextEditor
 
 Or without the plugin: `import { VqTextEditor, setConfig } from '@qnx/vuetify/integrations'` and `setConfig({ baseUrl: '/tinymce' })`.
 
+The editor switches to TinyMCE's dark skin when the current Vuetify theme is dark; pass `is-dark` to force one or the other. Its label and error use Vuetify's `VLabel` and `VMessages`.
+
 ## 📸 Demo
 
 | Resource          | Link                                                |
@@ -256,7 +258,7 @@ For typed rows in slots, use `useVqDataTable<User>()`. With an `item` slot (a wh
 
 ### Infinite-scroll list
 
-A "Load More" button below the list fetches the next page and hides once everything is loaded:
+A "Load more" button below the list fetches the next page and hides once everything is loaded:
 
 ```vue
 <template>
@@ -319,6 +321,27 @@ message.success('Saved')
   <VqMessageQueue />
 </template>
 ```
+
+It renders Vuetify's `VSnackbarQueue`, so it takes the same props and slots: `<VqMessageQueue location="bottom end" :timeout="5000" />`.
+
+### Theming with Vuetify defaults
+
+Vq components read their look from `createVuetify({ defaults })` under their own name, just like Vuetify's components, so you can restyle them once for the whole app. A prop set on the component still wins:
+
+```ts
+createVuetify({
+  defaults: {
+    VqSubmitBtn: { color: 'secondary', variant: 'tonal' },
+    VqListLoadMoreBtn: { variant: 'outlined' },
+    VqDatatableItemAction: { color: 'error' },
+    VqOtpInput: { baseColor: 'secondary' },
+    VqMessageQueue: { location: 'bottom end', timeout: 5000 },
+    VBtn: { rounded: 'xl' } // still applies inside Vq components
+  }
+})
+```
+
+Fields (`VqTextField`, `VqSelect`, …) render the Vuetify field directly, so `defaults.VTextField`, `defaults.VSelect` and so on already apply to them.
 
 ## 📘 API Reference
 
@@ -452,7 +475,7 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. Fo
 | `method`   | `string` | `"GET"` | HTTP method                          |
 | `pageSize` | `number` | `10`    | Items per page                       |
 | `filterDebounce` | `number` | `0` | Delay (ms) before a filter change refetches |
-| `loadMoreBtn` | `boolean` | `true` | Shows a "Load More" button below the list |
+| `loadMoreBtn` | `boolean` | `true` | Shows a "Load more" button below the list |
 
 **Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`; a `load-more` slot replaces the default button. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails.
 
@@ -487,7 +510,9 @@ const { wrapper: EditUser, resetForm } = useVqForm({
 
 ### Localization
 
-Override any built-in string (`"Submit"`, `"Load More"`, dialog labels…) with the plugin's `locale` option or `setVqLocale`. It accepts a partial — omitted keys keep the English default. `resetVqLocale()` restores defaults.
+Override any built-in string (`"Submit"`, dialog labels…) with the plugin's `locale` option or `setVqLocale`. It accepts a partial — omitted keys keep the English default. `resetVqLocale()` restores defaults.
+
+`loadMore`, `cancel` and `close` default to Vuetify's own translations (`$vuetify.infiniteScroll.loadMore`, `$vuetify.confirmEdit.cancel`, `$vuetify.close`), so they already follow the locale you set in `createVuetify({ locale })`. Set them here only to change the wording.
 
 ```ts
 import { setVqLocale } from '@qnx/vuetify'
@@ -502,7 +527,6 @@ setVqLocale({
   cancel: 'Cancelar',
   submitErrorMessage: 'Revisa los valores introducidos.',
   requestErrorMessage: 'Algo salió mal. Inténtalo de nuevo.',
-  selectTime: 'Seleccionar hora',
   close: 'Cerrar',
   next: 'Siguiente'
 })

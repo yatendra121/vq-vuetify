@@ -1,6 +1,7 @@
 import { defineComponent, toRef } from "vue";
 import { VMessages, VOtpInput } from "vuetify/components";
 import { useVqField } from "../../composables/useVqField";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance } from "../../types";
 
 const VqOtpInputImpl = defineComponent({
@@ -17,13 +18,15 @@ const VqOtpInputImpl = defineComponent({
             toRef(props, "name")
         );
 
+        const defaults = useVqDefaults("VqOtpInput", { baseColor: "primary", variant: undefined });
+
         // Default to empty without discarding a value from the form's initialValues.
         if (value.value === undefined) resetField({ value: "" });
 
         return () => (
             <>
                 <VOtpInput
-                    baseColor="primary"
+                    {...defaults.value}
                     error={!!errorMessage.value}
                     v-model={value.value}
                     v-slots={slots}

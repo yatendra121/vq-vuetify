@@ -13,7 +13,7 @@ describe("VqListLoadMoreBtn", () => {
             global: { plugins: [vuetify], provide: { vqList: injection } }
         });
 
-    it("renders the localized 'Load More' button when the list is not finished", () => {
+    it("renders the localized 'Load more' button when the list is not finished", () => {
         const wrapper = mountBtn({
             loading: ref(false),
             finished: ref(false),
@@ -21,7 +21,7 @@ describe("VqListLoadMoreBtn", () => {
             loadMore: vi.fn()
         });
         expect(wrapper.find(".v-btn").exists()).toBe(true);
-        expect(wrapper.text()).toContain("Load More");
+        expect(wrapper.text()).toContain("Load more");
     });
 
     it("calls loadMore from the injection when clicked", async () => {

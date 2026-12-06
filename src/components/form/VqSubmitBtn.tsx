@@ -1,6 +1,7 @@
 import { computed, defineComponent, PropType } from "vue";
 import { useFormStore } from "../../stores/form";
 import { useVqLocale } from "../../config/locale";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 import { injectFormId } from "../../composables/context";
 import { VBtn } from "vuetify/components";
 import type { ComponentInstance } from "../../types";
@@ -22,6 +23,7 @@ const VqSubmitBtnImpl = defineComponent({
     setup(props, { attrs, slots }) {
         const formStore = useFormStore();
         const locale = useVqLocale();
+        const defaults = useVqDefaults("VqSubmitBtn", { color: "primary" });
 
         const injectedFormId = injectFormId();
 
@@ -36,7 +38,7 @@ const VqSubmitBtnImpl = defineComponent({
                 <VBtn
                     loading={loading.value}
                     {...{ type: "submit", form: props.form }}
-                    color="primary"
+                    {...defaults.value}
                     v-slots={{
                         ...slots,
                         default: () => (slots.default ? slots.default() : (props.text ?? locale.submit))
@@ -50,7 +52,8 @@ const VqSubmitBtnImpl = defineComponent({
 
 /**
  * A submit `v-btn` that shows a loading state while its form's request is running.
- * Takes every VBtn prop, event and slot.
+ * Takes every VBtn prop, event and slot. Its `primary` colour can be changed app-wide
+ * with `createVuetify({ defaults: { VqSubmitBtn: { color, variant, ... } } })`.
  */
 export const VqSubmitBtn = VqSubmitBtnImpl as typeof VqSubmitBtnImpl & typeof VBtn;
 /** The instance a template ref to `VqSubmitBtn` holds. */

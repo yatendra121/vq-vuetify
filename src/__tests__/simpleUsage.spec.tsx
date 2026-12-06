@@ -244,7 +244,7 @@ describe("simple usage", () => {
 
     describe("VqList load-more button", () => {
         const loadMoreBtns = (wrapper: { findAll: (s: string) => { text: () => string }[] }) =>
-            wrapper.findAll(".v-btn").filter((b) => b.text() === "Load More");
+            wrapper.findAll(".v-btn").filter((b) => b.text() === "Load more");
 
         it("shows one by default, loads the next page and hides when finished", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValue(page([{ id: 1 }, { id: 2 }], 3) as never);

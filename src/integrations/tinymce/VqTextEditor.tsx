@@ -1,5 +1,7 @@
 import { computed, defineComponent, PropType, toRef } from "vue";
 import TinyEditor from "@tinymce/tinymce-vue";
+import { useTheme } from "vuetify";
+import { VLabel, VMessages } from "vuetify/components";
 import { config, defaultPlugins, defaultToolbar } from "./config";
 import { useVqField } from "../../composables/useVqField";
 import type { ComponentInstance } from "../../types";
@@ -57,10 +59,10 @@ export const VqTextEditor = defineComponent({
             type: Number,
             default: () => 250
         },
-        /** Use TinyMCE's dark skin and content styles. */
+        /** Use TinyMCE's dark skin and content styles. Defaults to the current Vuetify theme's. */
         isDark: {
             type: Boolean,
-            default: () => false
+            default: undefined
         },
         /** Base URL `filesPath` is resolved against. Defaults to the one given to `setConfig`. */
         baseUrl: {
@@ -85,6 +87,10 @@ export const VqTextEditor = defineComponent({
             value.value = val;
         };
 
+        // TinyMCE reads its skin only when it starts, so a theme switch restarts it.
+        const theme = useTheme();
+        const dark = computed(() => props.isDark ?? theme.current.value.dark);
+
         const scriptSrc = computed(() =>
             props.baseUrl
                 ? `${props.baseUrl.replace(/\/+$/, "")}/${props.filesPath.replace(/^\/+/, "")}`
@@ -93,8 +99,9 @@ export const VqTextEditor = defineComponent({
 
         return () => (
             <>
-                {props.label && <label style="display:block;margin-bottom:4px">{props.label}</label>}
+                {props.label && <VLabel class="mb-1" text={props.label} />}
                 <TinyEditor
+                    key={dark.value ? "dark" : "light"}
                     model-value={value.value}
                     // tinymce-vue emits update:modelValue but leaves it out of its prop types.
                     {...{ "onUpdate:modelValue": updateModelValue }}
@@ -104,17 +111,21 @@ export const VqTextEditor = defineComponent({
                         plugins: defaultPlugins,
                         toolbar: defaultToolbar,
                         placeholder: props.placeholder,
-                        skin: props.isDark ? "oxide-dark" : "oxide",
-                        content_css: props.isDark ? "dark" : "default",
+                        skin: dark.value ? "oxide-dark" : "oxide",
+                        content_css: dark.value ? "dark" : "default",
                         ...props.init
                     }}
                     tinymce-script-src={scriptSrc.value}
                     {...attrs}
                 ></TinyEditor>
                 {errorMessage.value && (
-                    <p role="alert" style="color:rgb(var(--v-theme-error));padding:4px 0px 0px 10px;font-size:12px">
-                        {errorMessage.value}
-                    </p>
+                    <VMessages
+                        class="px-4 pt-1"
+                        active
+                        color="error"
+                        {...{ role: "alert" }}
+                        messages={errorMessage.value}
+                    />
                 )}
             </>
         );

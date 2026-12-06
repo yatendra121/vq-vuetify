@@ -17,8 +17,8 @@ Changes in behaviour:
 - `VqDataTable`'s `sortBy` defaults to `[]`, so no `sortBy` is sent unless you set one. Before, every table sent `sortBy[0][name]=asc`, even without a `name` column. Pass `:sort-by="[{ key: 'name', order: 'asc' }]"` to keep the old sort
 - `VqDatePicker` is built on Vuetify's `VDateInput` and `VqColorPicker` on `VColorInput`, instead of a read-only text field with a hand-made menu. They take those components' props directly: `field-props` and `type` are removed (put text field props on the component itself; a dialog is not offered by Vuetify's inputs). `VqDatePicker` shows dates in the format of Vuetify's locale (`display-format` changes it), accepts typed dates, and still stores `YYYY-MM-DD`. `VqColorPicker` shows Vuetify's OK/Cancel actions by default (`hide-actions` removes them)
 - `VqTimePicker` takes VTextField props itself, with `picker-props` and `menu-props` for the picker and its menu, as `VDateInput` does. `field-props` and `type` are removed. It no longer forces a 24-hour clock or its own title: Vuetify's defaults apply, so set `:picker-props="{ format: '24hr' }"` to keep the 24-hour clock. The stored value is still `HH:mm`
-- Fields no longer set `error` and `messages` next to `error-messages`; Vuetify derives the error state from `error-messages`, so a `messages` (hint) attr now shows while the field is valid
-- `VqList` shows a "Load More" button below the list by default, so a list pages without a `#load-more` slot. Set `:load-more-btn="false"` to load pages yourself, such as on scroll; a `load-more` slot still replaces it. Attrs go to the inner `VList` as before
+- Fields pass only `error-messages`, which Vuetify derives the error state from, instead of also setting `error` and `messages`
+- `VqList` shows a "Load more" button below the list by default, so a list pages without a `#load-more` slot. Set `:load-more-btn="false"` to load pages yourself, such as on scroll; a `load-more` slot still replaces it. Attrs go to the inner `VList` as before
 - `VqFileInput` stores its file at `name`, like every other field: `name="avatar"` is validated by a schema on `avatar` and submitted as `avatar`. Before, it was stored under the literal key `avatar[file]` unless `raw-name` was set. The `raw-name` prop is removed. To keep sending `avatar[file]`, set `name="avatar[file]"`
 - `VqDatatableItemAction` deletes by default: `method` defaults to `DELETE` (was `PUT`) and its tooltip to "Delete" (was "Change Status"), matching its delete icon and confirmation text. The locale key `changeStatusTooltip` is renamed to `deleteTooltip`. For a status change, set `method="PUT"`, `tooltip`, `description` and `icon`
 - `VqDatatableItemAction`'s `action` and `item-id` are required. Before, they defaulted to `user/change-status` and `0`, so a missing `item-id` sent a request for row `0`
@@ -29,6 +29,9 @@ Changes in behaviour:
 - `VqForm` / `useVqForm` events are renamed to short names: `submitted-success` → `success`, `submitted-error` → `error`, `submitted-client-error` → `invalid`, `submitted-request-error` → `request-error`. The payloads are the same. The misspelled `submited-*` events, deprecated since 0.9, are removed too
 - `VqMessageQueue` uses Vuetify's `VSnackbarQueue`. A message leaves the message store when it is shown, and the snackbar is fixed to the window instead of positioned in its parent. The `Close` / `Next(n)` action stays
 - `VqFileUpload` shows its error state like the other fields, with the input in error colours
+- The locale keys `loadMore`, `cancel` and `close` default to Vuetify's own translations (`$vuetify.infiniteScroll.loadMore`, `$vuetify.confirmEdit.cancel`, `$vuetify.close`), so they follow `createVuetify({ locale })`. The load-more button reads "Load more" (was "Load More"); `setVqLocale({ loadMore: 'Load More' })` keeps the old text. The unused `selectTime` key is removed
+- `VqMessageQueue` passes its attrs and slots to `VSnackbarQueue`, so it takes that component's props (`location`, `timeout`, `color`...). Its action button no longer forces a white text colour: it uses the snackbar's own action styling
+- `VqTextEditor` follows the current Vuetify theme: `is-dark` defaults to the theme's `dark` instead of `false`, and the editor reloads with TinyMCE's dark or light skin when the theme changes. Its label and error are rendered by Vuetify's `VLabel` and `VMessages`
 - The default confirmation text of `VqDatatableItemAction` reads "Are you sure you want to delete this record?"
 - `VqSubmitBtn` and `VqAutocomplete` have component names matching their exports (`VqSubmitBtn`, `VqAutocomplete`), as Vue Devtools and warnings show them
 
@@ -40,6 +43,7 @@ Features
 - The integrations plugin takes the TinyMCE base URL: `app.use(VqIntegrations, { baseUrl: '/tinymce' })`
 - `VqDataTable`'s `serial-no` prop adds a first `#` column numbered across pages, without `collectVqHeaders`, an `item` slot or `VqSerialNo`
 - `useVqListControls<Row>(id)` also returns `updateItem(itemId, row)`, `updateItem(itemId, key, value)` and `removeItem(itemId)`, so one composable reloads a list and changes its rows
+- `VqSubmitBtn`, `VqListLoadMoreBtn`, `VqDatatableItemAction`, `VqOtpInput` and `VqMessageQueue` read their styling from `createVuetify({ defaults })` under their own name, like Vuetify's components: `defaults: { VqSubmitBtn: { color: 'secondary' } }`. A prop on the component still wins, and `defaults.VBtn` still applies inside them
 - `VqDataTable`, `VqList` and `VqAutocomplete` read a page as `@qnx/response` 1.0 sends it, `{ data: Row[], total }`. The nested `{ data: { data: Row[], total } }` still works
 
 Deprecated
@@ -55,7 +59,7 @@ Fixes
 
 Internal
 
-- The source is reorganised by responsibility: `components/{form,fields,list,feedback}`, `composables/`, `stores/`, `utils/` and `integrations/tinymce/`. Duplicated logic is shared: one submit pipeline for `VqForm` and `useVqForm`, one fetch helper (abort and error reporting) for `VqDataTable`, `VqList` and `VqAutocomplete`, one picker-field helper for the date, time and colour pickers, and one plugin helper for both entries. The public API, exported types and global component types are unchanged
+- The source is reorganised by responsibility: `components/{form,fields,list,feedback}`, `composables/`, `stores/`, `utils/` and `integrations/tinymce/`. Duplicated logic is shared: one submit pipeline for `VqForm` and `useVqForm`, one fetch helper (abort and error reporting) for `VqDataTable`, `VqList` and `VqAutocomplete`, and one plugin helper for both entries. The public API, exported types and global component types are unchanged
 
 ### Prepared as 0.10.0
 

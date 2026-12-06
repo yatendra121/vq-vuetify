@@ -16,7 +16,8 @@ import { useMessageInstance } from "../../composables/useMessageInstance";
 import { injectTableListId } from "../../composables/context";
 import { useListFilterStore } from "../../stores/listFilter";
 import { isAbortError } from "../../utils/abort";
-import { useVqLocale } from "../../config/locale";
+import { useVqLocale, useVqText } from "../../config/locale";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
 
 // The mdiDelete path, inlined so the component doesn't need @mdi/js installed.
@@ -78,6 +79,13 @@ const VqDatatableItemActionImpl = defineComponent({
         const filterStore = useListFilterStore();
         const locale = useVqLocale();
         const enclosingListId = injectTableListId();
+        const text = useVqText();
+        const defaults = useVqDefaults("VqDatatableItemAction", {
+            color: "primary",
+            variant: "text",
+            size: undefined,
+            density: undefined
+        });
 
         const dialog = ref(false);
         const loading = ref(false);
@@ -131,8 +139,7 @@ const VqDatatableItemActionImpl = defineComponent({
                         activator: ({ props: tooltipProps }: { props: Record<string, unknown> }) => (
                             <VBtn
                                 {...tooltipProps}
-                                variant="text"
-                                color="primary"
+                                {...defaults.value}
                                 icon={props.icon}
                                 aria-label={tooltipText.value}
                                 {...{ onClick: () => (dialog.value = true) }}
@@ -152,10 +159,10 @@ const VqDatatableItemActionImpl = defineComponent({
                                 disabled={loading.value}
                                 {...{ onClick: () => (dialog.value = false) }}
                             >
-                                {locale.cancel}
+                                {text("cancel")}
                             </VBtn>
                             <VBtn
-                                color="primary"
+                                color={defaults.value.color}
                                 loading={loading.value}
                                 {...{ onClick: onConfirm }}
                             >

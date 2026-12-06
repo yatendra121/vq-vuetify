@@ -11,11 +11,9 @@ const VqOtpInputImpl = defineComponent({
     props: vqFieldProps,
     emits: vqFieldEmits,
     setup(props, { attrs, slots }) {
-        const field = useVqField<string | undefined>(props, attrs);
+        // Starts empty, without discarding a value from the form's initialValues.
+        const field = useVqField<string | undefined>(props, attrs, { emptyValue: () => "" });
         const defaults = useVqDefaults("VqOtpInput", { baseColor: "primary", variant: undefined });
-
-        // Default to empty without discarding a value from the form's initialValues.
-        if (field.value.value === undefined) field.resetField({ value: "" });
 
         return () => {
             const messages = field.errorMessages();

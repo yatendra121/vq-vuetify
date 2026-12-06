@@ -17,32 +17,39 @@ interface UseListFilterOptions {
 
 /**
  * Internal — wires VqList / VqDataTable to the filter store: current filter
- * values, reload/reset requests, and filter changes.
+ * values, reload/reset requests, and filter changes. `getFilterId()` is read again when
+ * it changes (the list's `id` changed): the list then follows that id's filter.
  */
-export const useListFilter = (filterId: string, options: UseListFilterOptions) => {
+export const useListFilter = (getFilterId: () => string, options: UseListFilterOptions) => {
     const store = useListFilterStore();
+    const entry = () => store.filters[getFilterId()];
+    // Only drop an entry this list created; a mounted filter still owns its own.
+    const release = (filterId: string) => {
+        if (store.filters[filterId]?.values === undefined) store.removeFilter(filterId);
+    };
 
     // reload()/reset() are flags on the store entry, so the entry has to exist
     // even when no VqTableFilter is mounted for this list.
-    store.ensureFilter(filterId);
+    store.ensureFilter(getFilterId());
     const stopKeepingEntry = watch(
-        () => store.filters[filterId],
+        entry,
         (filter) => {
-            if (!filter) store.ensureFilter(filterId);
+            if (!filter) store.ensureFilter(getFilterId());
         },
         { flush: "sync" }
     );
+    watch(getFilterId, (_filterId, oldFilterId) => release(oldFilterId), { flush: "sync" });
 
-    const values = computed(() => store.filters[filterId]?.values);
+    const values = computed(() => entry()?.values);
 
     let timer: ReturnType<typeof setTimeout> | undefined;
     const clearTimer = () => clearTimeout(timer);
 
     watch(
-        () => store.filters[filterId]?.reloadRequired,
+        () => entry()?.reloadRequired,
         (required) => {
             if (!required) return;
-            store.setReloadValue(filterId, false);
+            store.setReloadValue(getFilterId(), false);
             // The reload fetches the current filter values, so a pending change is covered.
             clearTimer();
             options.onReload();
@@ -50,19 +57,19 @@ export const useListFilter = (filterId: string, options: UseListFilterOptions) =
     );
 
     watch(
-        () => store.filters[filterId]?.resetRequired,
+        () => entry()?.resetRequired,
         (required) => {
             if (!required) return;
-            store.setResetValue(filterId, false);
+            store.setResetValue(getFilterId(), false);
             clearTimer();
             options.onReset();
         }
     );
 
     watch(
-        () => store.filters[filterId]?.removedIds.length,
+        () => entry()?.removedIds.length,
         (count) => {
-            const filter = store.filters[filterId];
+            const filter = entry();
             if (!count || !filter) return;
             const ids = filter.removedIds.splice(0);
             options.onRemoved(ids);
@@ -93,8 +100,7 @@ export const useListFilter = (filterId: string, options: UseListFilterOptions) =
 
     onBeforeUnmount(() => {
         stopKeepingEntry();
-        // Only drop the entry this list created; a mounted filter still owns its own.
-        if (store.filters[filterId]?.values === undefined) store.removeFilter(filterId);
+        release(getFilterId());
     });
 
     return { values };

@@ -15,6 +15,7 @@ import {
     type VqFormSlotProps
 } from "../../composables/useFormSubmit";
 import { applyValuesSchema } from "../../utils/values";
+import { isSameData } from "../../utils/equal";
 import { useAutoId } from "../../composables/context";
 import type { FormContext, FormOptions } from "vee-validate";
 
@@ -99,7 +100,11 @@ export const useVqForm = <TValues extends GenericObject = any>(
     // Plain objects are valid `initialValues` too; only reactive sources can change.
     const source = opts.initialValues as unknown;
     if (isRef(source) || isReactive(source) || typeof source === "function") {
-        watch(source as () => unknown, () => {
+        watch(source as () => unknown, (values, oldValues) => {
+            // A getter's new object with the same content (it re-ran for another
+            // dependency) keeps what the user typed. The same object changed in place
+            // (a reactive source) is new content.
+            if (values !== oldValues && isSameData(values, oldValues)) return;
             resetForm({
                 values: applyValuesSchema(toValue(opts.initialValues), valuesSchema) ?? undefined
             });

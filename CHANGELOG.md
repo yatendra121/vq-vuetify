@@ -76,6 +76,7 @@ Types
 - `VqFormOption`'s `validationSchema` has vee-validate's type, and `valuesSchema` is `Record<string, string>`; both were `any`. `VqForm`'s `initial-values` is an object
 - `VqList`'s `selected` and `VqDataTable`'s `model-value` take any mutable array, so `v-model:selected` and `v-model` bind to a `number[]` or `User[]`. `VqList`'s `selected` was typed `undefined` by `VList`'s generic props
 - The published types no longer declare a global `JSX.ElementChildrenAttribute` or add `JSXComponent` to `vue`, which changed JSX checking in the apps that installed the package. The global component types are unchanged
+- `VqTableFilter` no longer deep-watches its values: the store holds the form's reactive values object, so the list already sees every edit
 - `src/__tests__/types/templateTypes.vue` checks the template types an app gets with `vue-tsc` (`strictTemplates` is on): each `@vue-expect-error` must hit, so a type that widens to `any` fails the type check
 
 Deprecated
@@ -104,6 +105,11 @@ Fixes
 - `VqDataTableItemAction` shows the server's error message from an error body, such as a 401, 403 or 409, instead of always the generic one
 - A `VqTableFilter`'s `initial-values` are used from the first request. Before, `VqDataTable` ignored them until a filter changed, and `VqList` did too when the filter came after it
 - `VqDataTableItemAction` reloads the table through the Pinia store of its own app, also when the request returns after another app became active (SSR, several apps on one page)
+- `VqForm` keeps what the user typed when its parent re-renders with an inline `:initial-values="{ ... }"`, a new but equal object. Before, every parent render reset the form to it. Values with other content still reset it. A `useVqForm` `initialValues` getter that runs again with equal values keeps it too, and a `reactive()` one changed in place still resets
+- `VqDataTable` and `VqList` follow a changed `id`: their rows, `useVqListControls(id)`, `VqTableFilter` and `VqDataTableItemAction` use the new one. Before, they kept the first `id`, and the old one's store entries stayed behind. A `VqTableFilter` whose `id` changes filters the list it now names
+- `VqDataTable` and `VqList` send no request asked for in the tick they unmount, such as a `reload()` before leaving the page. Before, it was sent after the unmount, where nothing aborted it. A `reload()` waiting for the first load stops waiting when the list unmounts before mounting
+- A `VqDataTable` or `VqList` that replaces one with the same `id` in a transition keeps its rows in the store, so `useVqListControls(id)` reaches them. Before, the old one removed them as it left
+- `VqCheckbox` and `VqOtpInput` start empty (`false`, `""`) at a new `name` too, as they do on mount
 
 Internal
 

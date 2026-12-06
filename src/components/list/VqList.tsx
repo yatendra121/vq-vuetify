@@ -18,7 +18,7 @@ import { renderLoadError, type VqLoadErrorSlotProps } from "./loadError";
 import { withoutIds } from "../../utils/selection";
 import { useVqText } from "../../config/locale";
 import { VqListLoadMoreBtn } from "./VqListLoadMoreBtn";
-import { useListRepository } from "../../composables/useListItems";
+import { useStoredList } from "../../composables/useListItems";
 import { useListFilter } from "../../composables/useListFilter";
 import { useListFetch, useQueuedLoad, watchParams } from "../../composables/useListFetch";
 import { useVqDefaults } from "../../composables/useVqDefaults";
@@ -148,9 +148,8 @@ const VqListImpl = defineComponent({
         const filterId = computed(() => `${listId.value}_filter`);
         provideTableListId(listId);
 
-        //Collect global values of list based on filter id
-        const { removeList, collectListValues } = useListRepository(filterId.value);
-        const { items, finished, loading } = toRefs(collectListValues<TValue>());
+        // The rows, kept in the store under the list's id for useVqListControls.
+        const { items, finished, loading } = toRefs(useStoredList<TValue>(() => filterId.value));
 
         // The failure of the last request; the list shows it with a retry button.
         const error = shallowRef<unknown>();
@@ -170,7 +169,6 @@ const VqListImpl = defineComponent({
         };
         const text = useVqText();
         const infiniteScroll = ref<{ reset: () => void }>();
-        onBeforeUnmount(removeList);
 
         const defaults = useVqDefaults("VqList", { filterDebounce: 0 });
         const debounce = () => props.filterDebounce ?? (defaults.value.filterDebounce as number);
@@ -225,7 +223,7 @@ const VqListImpl = defineComponent({
             return reloadFromFirstPage();
         };
 
-        const { values: formFilterData } = useListFilter(filterId.value, {
+        const { values: formFilterData } = useListFilter(() => filterId.value, {
             onChange: startOver,
             onReload: reloadFromFirstPage,
             onReset: startOver,
@@ -279,7 +277,10 @@ const VqListImpl = defineComponent({
         provideVqList({
             loading,
             finished,
-            tableListId: listId.value,
+            // A getter, so it follows a changed `id`.
+            get tableListId() {
+                return listId.value;
+            },
             loadMore
         });
 

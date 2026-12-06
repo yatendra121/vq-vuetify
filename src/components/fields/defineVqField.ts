@@ -15,7 +15,11 @@ interface VqFieldOptions {
  * blur to the form. Every other attr, event and slot goes to the input, and an attr given
  * by the app wins over these bindings.
  */
-export const defineVqField = (componentName: string, Field: Component, options: VqFieldOptions = {}) =>
+export const defineVqField = (
+    componentName: string,
+    Field: Component,
+    options: VqFieldOptions = {}
+) =>
     defineComponent({
         name: componentName,
         // Attrs are merged by hand onto the input, over the bindings.
@@ -23,12 +27,9 @@ export const defineVqField = (componentName: string, Field: Component, options: 
         props: vqFieldProps,
         emits: vqFieldEmits,
         setup(props, { attrs, slots }) {
-            const field = useVqField(props, attrs);
-
-            const empty = options.emptyValue?.(attrs);
-            if (field.value.value === undefined && empty !== undefined) {
-                field.resetField({ value: empty });
-            }
+            const field = useVqField(props, attrs, {
+                emptyValue: options.emptyValue && (() => options.emptyValue!(attrs))
+            });
 
             return () =>
                 h(

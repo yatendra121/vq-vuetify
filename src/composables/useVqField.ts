@@ -1,4 +1,4 @@
-import { computed, inject, type PropType } from "vue";
+import { computed, inject, nextTick, onScopeDispose, watch, type PropType } from "vue";
 import { FormContextKey, useField } from "vee-validate";
 import { injectFormValidateOn } from "./context";
 
@@ -74,7 +74,15 @@ const asList = (value: unknown): string[] =>
 export const useVqField = <T = unknown>(
     props: VqFieldProps,
     attrs: Record<string, unknown>,
-    options: { label?: () => string | undefined } = {}
+    options: {
+        label?: () => string | undefined;
+        /**
+         * The value the field starts with when the form has none at `name`, such as `false`
+         * for an unchecked checkbox, so it is submitted instead of left out. Applied again
+         * when `name` changes to a path without a value.
+         */
+        emptyValue?: () => unknown;
+    } = {}
 ) => {
     const formValidateOn = injectFormValidateOn();
     const form = inject(FormContextKey, undefined);
@@ -102,6 +110,23 @@ export const useVqField = <T = unknown>(
         syncVModel: true,
         label
     });
+
+    // Without resetting a value the form already has, such as one from `initialValues`.
+    const applyEmptyValue = () => {
+        const empty = options.emptyValue?.();
+        if (field.value.value === undefined && empty !== undefined) {
+            field.resetField({ value: empty as T });
+        }
+    };
+    applyEmptyValue();
+    // vee-validate moves the field to the new path in a nextTick of its own, which writes
+    // the value it reads there; this one is queued after it, unless the field is gone.
+    let active = true;
+    onScopeDispose(() => (active = false));
+    watch(
+        () => props.name,
+        () => nextTick(() => active && applyEmptyValue())
+    );
 
     const mode = computed(() => props.validateOn ?? formValidateOn?.value ?? "submit");
 

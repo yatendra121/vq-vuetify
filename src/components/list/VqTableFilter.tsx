@@ -21,10 +21,18 @@ const FilterValuesSync = defineComponent({
 
         // Registered in setup, not on mount: a list or table placed after the filter
         // sends its first request before the filter would mount, and must see these values.
+        // The entry holds the form's reactive values object, so the list sees every edit
+        // without copying; only another object (another form context) is stored again.
         store.addFilter(props.filterKey, values.value);
-        watch(values, (newValues) => store.updateValues(props.filterKey, newValues), {
-            deep: true
-        });
+        watch(values, (newValues) => store.updateValues(props.filterKey, newValues));
+        // Another `id` filters another list: move the values to its entry.
+        watch(
+            () => props.filterKey,
+            (key, oldKey) => {
+                store.removeFilter(oldKey);
+                store.addFilter(key, values.value);
+            }
+        );
         onBeforeUnmount(() => store.removeFilter(props.filterKey));
 
         return () => slots.default?.();

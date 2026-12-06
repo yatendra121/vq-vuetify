@@ -22,7 +22,8 @@ const settle = async () => {
 };
 
 const required = (v: unknown) => !!v || "Name is required";
-const sent = () => vi.mocked(useAsyncAxios).mock.calls.map(([, config]) => (config as { data?: unknown })?.data);
+const sent = () =>
+    vi.mocked(useAsyncAxios).mock.calls.map(([, config]) => (config as { data?: unknown })?.data);
 
 // How a Vq* field binds to its VqForm: rules, validate-on, touched, v-model,
 // error-messages and default values.
@@ -113,7 +114,11 @@ describe("field binding", () => {
             mount(
                 () => (
                     <VqForm action="users" {...form}>
-                        <VqTextField name="name" rules={[(v: string) => !v || v.length > 2 || "Too short"]} {...field} />
+                        <VqTextField
+                            name="name"
+                            rules={[(v: string) => !v || v.length > 2 || "Too short"]}
+                            {...field}
+                        />
                     </VqForm>
                 ),
                 plugins()
@@ -235,7 +240,10 @@ describe("field binding", () => {
 
         await submit(wrapper);
         // Vuetify shows `max-errors` (1) of them.
-        expect(wrapper.findComponent(VTextField).props("errorMessages")).toEqual(["Name is required", "Taken"]);
+        expect(wrapper.findComponent(VTextField).props("errorMessages")).toEqual([
+            "Name is required",
+            "Taken"
+        ]);
         expect(wrapper.find(".v-messages").text()).toBe("Name is required");
     });
 
@@ -297,6 +305,25 @@ describe("field binding", () => {
             );
             await submit(wrapper);
             expect(sent()).toEqual([{ agree: true }]);
+        });
+
+        it("starts unchecked at a new name too", async () => {
+            const name = ref("agree");
+            const wrapper = mount(
+                () => (
+                    <VqForm action="users">
+                        <VqCheckbox name={name.value} />
+                    </VqForm>
+                ),
+                plugins()
+            );
+            await flushPromises();
+
+            name.value = "consent";
+            await flushPromises();
+            await submit(wrapper);
+
+            expect(sent()).toEqual([{ agree: false, consent: false }]);
         });
     });
 });

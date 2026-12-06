@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
+import { mount } from "@vue/test-utils";
+import { defineComponent, nextTick, ref, type Ref } from "vue";
+import { useListDataStore, type List } from "../../stores/list";
 import {
+    useStoredList,
     useListRepository,
     updateItemKeyValue,
     updateItemValue,
@@ -11,10 +15,9 @@ import {
 // each case an isolated, empty list map.
 const seed = (key: string, items: any[], totalItems = items.length) => {
     const repo = useListRepository(key);
-    const list = repo.collectListValues<any>();
-    list.items = items;
-    list.totalItems = totalItems;
-    return { repo, list };
+    const lists = useListDataStore().lists;
+    lists[key] = { items, totalItems, finished: false, loading: false };
+    return { repo, list: lists[key] };
 };
 
 describe("useListRepository", () => {
@@ -27,30 +30,6 @@ describe("useListRepository", () => {
 
     afterEach(() => {
         errorSpy.mockRestore();
-    });
-
-    it("collectListValues creates a fresh list with sane defaults", () => {
-        const list = useListRepository("a").collectListValues<any>();
-        expect(list).toEqual({ items: [], totalItems: 0, finished: false, loading: false });
-    });
-
-    it("collectListValues returns the same list instance on subsequent calls", () => {
-        const repo = useListRepository("b");
-        const first = repo.collectListValues<any>();
-        first.items.push({ id: "1" });
-        const second = repo.collectListValues<any>();
-        expect(second).toBe(first);
-        expect(second.items).toHaveLength(1);
-    });
-
-    it("removeList drops the list so the next collect recreates it empty", () => {
-        const repo = useListRepository("c");
-        const first = repo.collectListValues<any>();
-        first.items.push({ id: "1" });
-        repo.removeList();
-        const recreated = repo.collectListValues<any>();
-        expect(recreated.items).toHaveLength(0);
-        expect(recreated).not.toBe(first);
     });
 
     it("updateListItemValue replaces the whole item when no key is given", () => {
@@ -118,5 +97,71 @@ describe("useListRepository", () => {
             expect(list.items).toEqual([{ id: "2" }]);
             expect(list.totalItems).toBe(1);
         });
+    });
+});
+
+describe("useStoredList", () => {
+    beforeEach(() => setActivePinia(createPinia()));
+
+    // A component using the list stored under `key`, as VqList / VqDataTable do.
+    const user = (key: Ref<string>, out: { list?: List<any> } = {}) =>
+        defineComponent({
+            setup() {
+                out.list = useStoredList(() => key.value);
+                return () => null;
+            }
+        });
+
+    it("creates an empty list under the key, and removes it on unmount", () => {
+        const key = ref("a_filter");
+        const out: { list?: List<any> } = {};
+        const wrapper = mount(user(key, out));
+        const lists = useListDataStore().lists;
+
+        expect(lists.a_filter).toEqual({
+            items: [],
+            totalItems: 0,
+            finished: false,
+            loading: false
+        });
+        expect(lists.a_filter).toBe(out.list);
+        wrapper.unmount();
+        expect(lists.a_filter).toBeUndefined();
+    });
+
+    it("uses a list already stored under the key", () => {
+        const lists = useListDataStore().lists;
+        lists.b_filter = { items: [{ id: 1 }], totalItems: 1, finished: true, loading: false };
+        const out: { list?: List<any> } = {};
+        mount(user(ref("b_filter"), out));
+
+        expect(out.list?.items).toEqual([{ id: 1 }]);
+    });
+
+    it("moves the rows to a new key", async () => {
+        const key = ref("c_filter");
+        const out: { list?: List<any> } = {};
+        mount(user(key, out));
+        out.list!.items.push({ id: 1 });
+
+        key.value = "d_filter";
+        await nextTick();
+
+        const lists = useListDataStore().lists;
+        expect(lists.c_filter).toBeUndefined();
+        expect(lists.d_filter?.items).toEqual([{ id: 1 }]);
+    });
+
+    it("keeps the entry while another mounted list with the key uses it", () => {
+        const key = ref("e_filter");
+        const old = mount(user(key));
+        const replacement = mount(user(key));
+        const lists = useListDataStore().lists;
+
+        // A keyed swap or a transition unmounts the old list after the new one's setup.
+        old.unmount();
+        expect(lists.e_filter).toBeDefined();
+        replacement.unmount();
+        expect(lists.e_filter).toBeUndefined();
     });
 });

@@ -1,33 +1,45 @@
-import { reactive } from "vue";
+import { onBeforeUnmount, reactive, watch } from "vue";
 import { useListDataStore, type List } from "../stores/list";
 import { useListFilterStore } from "../stores/listFilter";
+
+// How many mounted lists use each stored list, so the one that unmounts last removes it.
+const users = new WeakMap<object, number>();
+
+/**
+ * Internal — the rows of a VqList / VqDataTable, stored under the key `getKey()` returns so
+ * `useVqListControls` reaches them. An entry already there is used, such as one the server
+ * rendered. A new key moves the rows to it, and the entry is removed once no mounted list
+ * uses it: a list that replaces another with the same id (a keyed swap, a transition) keeps
+ * the rows the old one leaves behind as it unmounts.
+ */
+export const useStoredList = <T>(getKey: () => string): List<T> => {
+    const lists = useListDataStore().lists;
+    const list: List<T> =
+        lists[getKey()] ??
+        (lists[getKey()] = reactive<List<T>>({
+            items: [],
+            totalItems: 0,
+            finished: false,
+            loading: false
+        }) as List<T>);
+    users.set(list, (users.get(list) ?? 0) + 1);
+
+    watch(getKey, (key, oldKey) => {
+        if (lists[oldKey] === list) delete lists[oldKey];
+        lists[key] = list;
+    });
+    onBeforeUnmount(() => {
+        const count = (users.get(list) ?? 1) - 1;
+        users.set(list, count);
+        if (count === 0 && lists[getKey()] === list) delete lists[getKey()];
+    });
+    return list;
+};
 
 /** Internal — reads and changes the loaded rows of the list stored under `key`. */
 export const useListRepository = (key: string) => {
     // Resolve per-app state lazily so it is not shared across SSR requests.
     const allList = useListDataStore().lists;
-
-    const createNewList = <T>(): List<T> => {
-        const objData = reactive<List<T>>({
-            items: [],
-            totalItems: 0,
-            finished: false,
-            loading: false
-        });
-
-        allList[key] = objData;
-
-        return allList[key];
-    };
-
-    const removeList = () => {
-        delete allList[key];
-    };
-
-    /** The list stored under `key`, created when there is none. */
-    const collectListValues = <T>(): List<T> => {
-        return allList[key] ?? createNewList<T>();
-    };
 
     const getItemIndex = (itemId: string | number) => {
         return (
@@ -56,8 +68,6 @@ export const useListRepository = (key: string) => {
     };
 
     return {
-        removeList,
-        collectListValues,
         updateListItemValue,
         deleteListItemValue
     };

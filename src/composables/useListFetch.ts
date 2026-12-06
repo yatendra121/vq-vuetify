@@ -57,22 +57,30 @@ export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) =>
  */
 export const useQueuedLoad = (load: () => Promise<void>) => {
     let mounted = false;
+    let unmounted = false;
     let queued: Promise<void> | undefined;
     let loadedOnMount!: () => void;
     // What a request made before mount waits for: the load the mount sends.
     const firstLoad = new Promise<void>((resolve) => (loadedOnMount = resolve));
     const request = (): Promise<void> => {
+        if (unmounted) return Promise.resolve();
         if (!mounted) return firstLoad;
         return (queued ??= nextTick().then(() => {
             queued = undefined;
-            return load();
+            // Asked for in the tick the list unmounted: nothing would abort this request.
+            return unmounted ? undefined : load();
         }));
     };
     onMounted(() => {
         mounted = true;
         request().then(loadedOnMount);
     });
-    return { request, isMounted: () => mounted };
+    onBeforeUnmount(() => {
+        unmounted = true;
+        // A caller still waiting for the first load stops waiting.
+        loadedOnMount();
+    });
+    return { request, isMounted: () => mounted && !unmounted };
 };
 
 /**

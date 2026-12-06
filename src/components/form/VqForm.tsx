@@ -16,6 +16,7 @@ import {
     type VqFormSlotProps
 } from "../../composables/useFormSubmit";
 import { applyValuesSchema } from "../../utils/values";
+import { isSameData } from "../../utils/equal";
 import { useAutoId } from "../../composables/context";
 import type { ComponentInstance } from "../../types";
 
@@ -38,7 +39,10 @@ export const VqForm = defineComponent({
             default: undefined
         },
         ...submitProps,
-        /** Starting values; a new object resets the form to it. */
+        /**
+         * Starting values. Values with other content reset the form to them; an equal
+         * object, such as an inline `{ ... }` made again on a parent render, does nothing.
+         */
         initialValues: {
             type: Object as PropType<object | undefined>,
             default: undefined
@@ -71,12 +75,14 @@ export const VqForm = defineComponent({
             initialValues: applyValuesSchema(props.initialValues, props.valuesSchema)
         });
 
+        // By content: an inline object is new on every parent render, and resetting then
+        // would throw away what the user typed.
         watch(
             () => props.initialValues,
-            () =>
-                form.resetForm({
-                    values: applyValuesSchema(props.initialValues, props.valuesSchema)
-                })
+            (values, oldValues) => {
+                if (isSameData(values, oldValues)) return;
+                form.resetForm({ values: applyValuesSchema(values, props.valuesSchema) });
+            }
         );
 
         const { exposed, render } = useFormSubmit(() => formId.value, props, emit, form);

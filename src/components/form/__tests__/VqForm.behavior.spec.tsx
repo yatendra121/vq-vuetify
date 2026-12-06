@@ -2,7 +2,7 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
-import { defineComponent, nextTick } from "vue";
+import { defineComponent, nextTick, reactive, ref } from "vue";
 import { object, string } from "yup";
 
 // Only the request is mocked; the real readErrorResponse runs.
@@ -75,6 +75,43 @@ describe("VqForm behaviour", () => {
         expect(wrapper.emitted("requestError")?.[0]).toEqual([failure]);
         expect(useFormStore().forms["f"].busy).toBe(false);
         errorSpy.mockRestore();
+    });
+
+    // An inline `:initial-values="{ ... }"` is a new object on every parent render.
+    const mountWithInlineValues = () => {
+        const email = ref("a@b.c");
+        const tick = ref(0);
+        const Host = defineComponent({
+            setup: () => () => (
+                <div data-tick={tick.value}>
+                    <VqForm id="f" action="users" initialValues={{ email: email.value }}>
+                        <VqTextField name="email" />
+                    </VqForm>
+                </div>
+            )
+        });
+        const wrapper = mount(Host, { global: { plugins: [vuetify, pinia] } });
+        return { wrapper, email, tick };
+    };
+
+    it("keeps what was typed when the parent re-renders with equal initial-values", async () => {
+        const { wrapper, tick } = mountWithInlineValues();
+        await wrapper.find("input").setValue("typed@b.c");
+
+        tick.value++;
+        await flushPromises();
+
+        expect(wrapper.find("input").element.value).toBe("typed@b.c");
+    });
+
+    it("resets to initial-values whose content changed", async () => {
+        const { wrapper, email } = mountWithInlineValues();
+        await wrapper.find("input").setValue("typed@b.c");
+
+        email.value = "new@b.c";
+        await flushPromises();
+
+        expect(wrapper.find("input").element.value).toBe("new@b.c");
     });
 
     it("emits requestError for a network error", async () => {
@@ -359,6 +396,31 @@ describe("useVqForm", () => {
         expect(wrapper.find("input").element.value).toBe("a@b.c");
         expect(warn.mock.calls.flat().join(" ")).not.toContain("Invalid watch source");
         warn.mockRestore();
+    });
+
+    it("keeps what was typed when an initialValues getter re-runs with equal values", async () => {
+        const user = ref({ email: "a@b.c", visits: 0 });
+        const { wrapper } = mountComposable({
+            initialValues: () => ({ email: user.value.email })
+        });
+        await wrapper.find("input").setValue("typed@b.c");
+
+        // The getter re-runs, and returns the same email.
+        user.value = { ...user.value, visits: 1 };
+        await flushPromises();
+
+        expect(wrapper.find("input").element.value).toBe("typed@b.c");
+    });
+
+    it("resets when reactive initialValues change in place", async () => {
+        const values = reactive({ email: "a@b.c" });
+        const { wrapper } = mountComposable({ initialValues: values });
+        await wrapper.find("input").setValue("typed@b.c");
+
+        values.email = "new@b.c";
+        await flushPromises();
+
+        expect(wrapper.find("input").element.value).toBe("new@b.c");
     });
 
     it("works with no initialValues at all", () => {

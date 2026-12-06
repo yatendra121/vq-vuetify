@@ -14,7 +14,7 @@ import {
 
 import { VDataTableServer } from "vuetify/components";
 import type { DataTableHeader } from "vuetify";
-import { useListRepository } from "../../composables/useListItems";
+import { useStoredList } from "../../composables/useListItems";
 import { useListFilter } from "../../composables/useListFilter";
 import { useListFetch, useQueuedLoad, watchParams } from "../../composables/useListFetch";
 import { useAutoId, provideTableListId } from "../../composables/context";
@@ -161,9 +161,8 @@ const VqDataTableImpl = defineComponent({
 
         provideTableListId(listId);
 
-        //Collect global values of list based on filter id
-        const { removeList, collectListValues } = useListRepository(filterId.value);
-        const { items, loading, totalItems } = toRefs(collectListValues<TValue>());
+        // The rows, kept in the store under the list's id for useVqListControls.
+        const { items, loading, totalItems } = toRefs(useStoredList<TValue>(() => filterId.value));
         // The failure of the last request; the table shows it with a retry button.
         const error = shallowRef<unknown>();
         const { fetchPage } = useListFetch(loading, (e) => {
@@ -183,7 +182,6 @@ const VqDataTableImpl = defineComponent({
             selected.value = value;
             emit("update:modelValue", value);
         };
-        onBeforeUnmount(removeList);
 
         const loadItems = async () => {
             const search = props.search;
@@ -268,7 +266,7 @@ const VqDataTableImpl = defineComponent({
             }
         );
 
-        const { values: formFilterData } = useListFilter(filterId.value, {
+        const { values: formFilterData } = useListFilter(() => filterId.value, {
             onChange: startOver,
             onReload: () => load(),
             onReset: startOver,

@@ -18,6 +18,11 @@ export interface VqListContext {
  */
 export type VqListLoadStatus = "ok" | "empty" | "error";
 
+export const provideFormValidateOn = (validateOn: Readonly<Ref<string | undefined>>) =>
+    provide("vqFormValidateOn", validateOn);
+export const injectFormValidateOn = () =>
+    inject<Readonly<Ref<string | undefined>> | undefined>("vqFormValidateOn", undefined);
+
 export const provideFormId = (id: Readonly<Ref<string>>) => provide("formId", id);
 export const injectFormId = () =>
     inject<Readonly<Ref<string | undefined>> | undefined>("formId", undefined);

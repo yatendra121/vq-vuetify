@@ -1,7 +1,7 @@
-import { computed, defineComponent, PropType, toRef } from "vue";
+import { computed, defineComponent, PropType } from "vue";
 import { VDateInput } from "vuetify/components";
 import type { ComponentInstance } from "../../types";
-import { useVqField } from "../../composables/useVqField";
+import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 import { formatDate, parseDate, type DateValue } from "../../utils/date";
 
 type Value = DateValue | DateValue[] | null | undefined;
@@ -11,11 +11,7 @@ const VqDatePickerImpl = defineComponent({
     // Attrs are spread by hand onto the inner component, after the bindings.
     inheritAttrs: false,
     props: {
-        /** Path of the field in the enclosing form's values, e.g. `birthday`. */
-        name: {
-            type: String,
-            required: true
-        },
+        ...vqFieldProps,
         /** Pick several dates (`true`), a range (`"range"`), or up to that many dates (a number). */
         multiple: {
             type: [Boolean, String, Number] as PropType<boolean | "range" | number | string>,
@@ -31,8 +27,10 @@ const VqDatePickerImpl = defineComponent({
             default: true
         }
     },
+    emits: vqFieldEmits,
     setup(props, { attrs, slots }) {
-        const { value, errorMessage } = useVqField<Value>(toRef(props, "name"));
+        const field = useVqField<Value>(props, attrs);
+        const value = field.value;
 
         // VDateInput works with Date objects; a stored calendar day becomes local midnight.
         const dates = computed(() => {
@@ -46,19 +44,20 @@ const VqDatePickerImpl = defineComponent({
         const toStoredDate = (val: DateValue) =>
             props.dateOnly && val instanceof Date ? formatDate(val) : val;
 
-        const updateValue = (val: Value) => {
-            if (val == null) value.value = undefined;
-            else value.value = Array.isArray(val) ? val.map(toStoredDate) : toStoredDate(val);
-        };
+        const updateValue = (val: Value) =>
+            field.update(
+                val == null ? undefined : Array.isArray(val) ? val.map(toStoredDate) : toStoredDate(val)
+            );
 
         return () => (
             <VDateInput
                 multiple={props.multiple}
                 modelValue={inputValue.value}
                 onUpdate:modelValue={updateValue}
-                errorMessages={errorMessage.value}
+                onUpdate:focused={field.onFocused}
+                errorMessages={field.errorMessages()}
                 v-slots={slots}
-                {...attrs}
+                {...field.inputAttrs()}
             />
         );
     }

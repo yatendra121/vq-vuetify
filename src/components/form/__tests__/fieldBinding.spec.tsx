@@ -1,0 +1,302 @@
+import { mount, flushPromises } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createVuetify } from "vuetify";
+import { createPinia, setActivePinia } from "pinia";
+import { ref } from "vue";
+import { VTextField } from "vuetify/components";
+import { object, string } from "yup";
+
+vi.mock("@qnx/composables/axios", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
+    useAsyncAxios: vi.fn()
+}));
+
+import { useAsyncAxios } from "@qnx/composables/axios";
+import { VqCheckbox, VqColorPicker, VqForm, VqTextField, type VqFormExposed } from "../../..";
+
+// vee-validate debounces validation by a few ms, past what flushPromises waits.
+const settle = async () => {
+    await flushPromises();
+    await new Promise((r) => setTimeout(r, 30));
+    await flushPromises();
+};
+
+const required = (v: unknown) => !!v || "Name is required";
+const sent = () => vi.mocked(useAsyncAxios).mock.calls.map(([, config]) => (config as { data?: unknown })?.data);
+
+// How a Vq* field binds to its VqForm: rules, validate-on, touched, v-model,
+// error-messages and default values.
+describe("field binding", () => {
+    const plugins = () => {
+        const pinia = createPinia();
+        setActivePinia(pinia);
+        return { global: { plugins: [createVuetify(), pinia] }, attachTo: document.body };
+    };
+
+    beforeEach(() => {
+        vi.mocked(useAsyncAxios).mockReset();
+        vi.mocked(useAsyncAxios).mockResolvedValue({ message: "ok" } as never);
+    });
+
+    afterEach(() => {
+        document.body.innerHTML = "";
+    });
+
+    const type = async (wrapper: ReturnType<typeof mount>, value: string) => {
+        await wrapper.find("input").setValue(value);
+        await settle();
+    };
+    const blur = async (wrapper: ReturnType<typeof mount>) => {
+        await wrapper.find("input").trigger("focus");
+        await wrapper.find("input").trigger("blur");
+        await settle();
+    };
+    const submit = async (wrapper: ReturnType<typeof mount>) => {
+        await wrapper.find("form").trigger("submit");
+        await settle();
+    };
+
+    describe("rules", () => {
+        it("block the submit and show their message", async () => {
+            const wrapper = mount(
+                () => (
+                    <VqForm action="users">
+                        <VqTextField name="name" rules={[required]} />
+                    </VqForm>
+                ),
+                plugins()
+            );
+            await submit(wrapper);
+
+            expect(useAsyncAxios).not.toHaveBeenCalled();
+            expect(wrapper.text()).toContain("Name is required");
+
+            await type(wrapper, "Ann");
+            expect(wrapper.text()).not.toContain("Name is required");
+            await submit(wrapper);
+            expect(sent()).toEqual([{ name: "Ann" }]);
+        });
+
+        it("take a fixed result, as Vuetify does", async () => {
+            const wrapper = mount(
+                () => (
+                    <VqForm action="users">
+                        <VqTextField name="name" rules={["Always wrong"]} />
+                    </VqForm>
+                ),
+                plugins()
+            );
+            await submit(wrapper);
+            expect(wrapper.text()).toContain("Always wrong");
+            expect(useAsyncAxios).not.toHaveBeenCalled();
+        });
+
+        it("are ignored, with a warning, when the form has a validation-schema", async () => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+            const wrapper = mount(
+                () => (
+                    <VqForm action="users" validationSchema={object({ name: string() })}>
+                        <VqTextField name="name" rules={[required]} />
+                    </VqForm>
+                ),
+                plugins()
+            );
+            expect(warn.mock.calls.flat().join(" ")).toContain("validation-schema");
+            await submit(wrapper);
+            expect(useAsyncAxios).toHaveBeenCalledTimes(1);
+            warn.mockRestore();
+        });
+    });
+
+    describe("validate-on", () => {
+        const mountName = (form: Record<string, unknown>, field: Record<string, unknown> = {}) =>
+            mount(
+                () => (
+                    <VqForm action="users" {...form}>
+                        <VqTextField name="name" rules={[(v: string) => !v || v.length > 2 || "Too short"]} {...field} />
+                    </VqForm>
+                ),
+                plugins()
+            );
+
+        it("is submit by default: typing and blur show no error until a submit", async () => {
+            const wrapper = mountName({});
+            await type(wrapper, "a");
+            await blur(wrapper);
+            expect(wrapper.text()).not.toContain("Too short");
+
+            await submit(wrapper);
+            expect(wrapper.text()).toContain("Too short");
+        });
+
+        it("re-validates on input once an error shows", async () => {
+            const wrapper = mountName({});
+            await type(wrapper, "a");
+            await submit(wrapper);
+            await type(wrapper, "abc");
+            expect(wrapper.text()).not.toContain("Too short");
+        });
+
+        it("input on the field validates as you type", async () => {
+            const wrapper = mountName({}, { validateOn: "input" });
+            await type(wrapper, "a");
+            expect(wrapper.text()).toContain("Too short");
+        });
+
+        it("blur on the field validates when it loses focus", async () => {
+            const wrapper = mountName({}, { validateOn: "blur" });
+            await type(wrapper, "a");
+            expect(wrapper.text()).not.toContain("Too short");
+            await blur(wrapper);
+            expect(wrapper.text()).toContain("Too short");
+        });
+
+        it("on the form applies to every field, and the field's own wins", async () => {
+            const formLevel = mountName({ validateOn: "input" });
+            await type(formLevel, "a");
+            expect(formLevel.text()).toContain("Too short");
+
+            const fieldWins = mountName({ validateOn: "input" }, { validateOn: "submit" });
+            await type(fieldWins, "a");
+            expect(fieldWins.text()).not.toContain("Too short");
+        });
+    });
+
+    it("blur marks the field touched", async () => {
+        const form = ref<VqFormExposed>();
+        const wrapper = mount(
+            () => (
+                <VqForm ref={form} action="users">
+                    <VqTextField name="name" />
+                </VqForm>
+            ),
+            plugins()
+        );
+        expect(form.value!.meta.touched).toBe(false);
+        await blur(wrapper);
+        expect(form.value!.meta.touched).toBe(true);
+    });
+
+    it("a color picker marks the field touched on blur too", async () => {
+        const form = ref<VqFormExposed>();
+        const wrapper = mount(
+            () => (
+                <VqForm ref={form} action="users">
+                    <VqColorPicker name="color" />
+                </VqForm>
+            ),
+            plugins()
+        );
+        await blur(wrapper);
+        expect(form.value!.meta.touched).toBe(true);
+    });
+
+    describe("v-model", () => {
+        it("follows the form value both ways", async () => {
+            const name = ref("Ann");
+            const form = ref<VqFormExposed>();
+            const wrapper = mount(
+                () => (
+                    <VqForm ref={form} action="users">
+                        <VqTextField name="name" v-model={name.value} />
+                    </VqForm>
+                ),
+                plugins()
+            );
+            await settle();
+            expect(form.value!.values).toEqual({ name: "Ann" });
+            expect((wrapper.find("input").element as HTMLInputElement).value).toBe("Ann");
+
+            await type(wrapper, "Bob");
+            expect(name.value).toBe("Bob");
+
+            form.value!.setFieldValue("name", "Cat");
+            await settle();
+            expect(name.value).toBe("Cat");
+            expect((wrapper.find("input").element as HTMLInputElement).value).toBe("Cat");
+
+            name.value = "Dan";
+            await settle();
+            expect(form.value!.values).toEqual({ name: "Dan" });
+        });
+    });
+
+    it("shows error-messages from the app after the validation error", async () => {
+        const wrapper = mount(
+            () => (
+                <VqForm action="users">
+                    <VqTextField name="name" rules={[required]} error-messages="Taken" />
+                </VqForm>
+            ),
+            plugins()
+        );
+        await settle();
+        expect(wrapper.text()).toContain("Taken");
+
+        await submit(wrapper);
+        // Vuetify shows `max-errors` (1) of them.
+        expect(wrapper.findComponent(VTextField).props("errorMessages")).toEqual(["Name is required", "Taken"]);
+        expect(wrapper.find(".v-messages").text()).toBe("Name is required");
+    });
+
+    it("reset clears the values without showing errors", async () => {
+        const form = ref<VqFormExposed>();
+        const wrapper = mount(
+            () => (
+                <VqForm ref={form} action="users">
+                    <VqTextField name="name" rules={[required]} />
+                </VqForm>
+            ),
+            plugins()
+        );
+        await type(wrapper, "Ann");
+        await submit(wrapper);
+        await wrapper.find("form").trigger("reset");
+        await settle();
+
+        expect(form.value!.values.name).toBeFalsy();
+        expect(wrapper.text()).not.toContain("Name is required");
+    });
+
+    describe("VqCheckbox default", () => {
+        it("submits false when left unchecked, and the false-value if set", async () => {
+            const wrapper = mount(
+                () => (
+                    <VqForm action="users">
+                        <VqCheckbox name="agree" />
+                        <VqCheckbox name="plan" trueValue="pro" falseValue="free" />
+                    </VqForm>
+                ),
+                plugins()
+            );
+            await submit(wrapper);
+            expect(sent()).toEqual([{ agree: false, plan: "free" }]);
+        });
+
+        it("leaves a checkbox group (value or multiple) to the app", async () => {
+            const wrapper = mount(
+                () => (
+                    <VqForm action="users">
+                        <VqCheckbox name="roles" value="admin" />
+                    </VqForm>
+                ),
+                plugins()
+            );
+            await submit(wrapper);
+            expect(sent()).toEqual([{}]);
+        });
+
+        it("keeps an initial value", async () => {
+            const wrapper = mount(
+                () => (
+                    <VqForm action="users" initialValues={{ agree: true }}>
+                        <VqCheckbox name="agree" />
+                    </VqForm>
+                ),
+                plugins()
+            );
+            await submit(wrapper);
+            expect(sent()).toEqual([{ agree: true }]);
+        });
+    });
+});

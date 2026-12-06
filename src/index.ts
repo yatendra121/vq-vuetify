@@ -30,6 +30,7 @@ export type { VqListComponent, VqListSlotProps } from "./components/list/VqList"
 export type { VqListLoadStatus } from "./composables/context";
 export type { VqFormOption, VqFormWrapper, UseVqFormReturn } from "./components/form/useVqForm";
 export type { VqFormExposed, VqFormSlotProps } from "./composables/useFormSubmit";
+export type { VqFieldRule, VqValidateOn } from "./composables/useVqField";
 
 /** Options of `app.use(VqVuetify, options)`. */
 interface VqPluginOptions {

@@ -1,6 +1,6 @@
-import { defineComponent, toRef } from "vue";
+import { defineComponent } from "vue";
 import { VMessages, VOtpInput } from "vuetify/components";
-import { useVqField } from "../../composables/useVqField";
+import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance } from "../../types";
 
@@ -8,44 +8,40 @@ const VqOtpInputImpl = defineComponent({
     name: "VqOtpInput",
     // Attrs go to the OTP input, not to the error messages beside it.
     inheritAttrs: false,
-    props: {
-        /** Path of the field in the enclosing form's values, e.g. `email` or `address.city`. */
-        name: {
-            type: String,
-            required: true
-        }
-    },
+    props: vqFieldProps,
+    emits: vqFieldEmits,
     setup(props, { attrs, slots }) {
-        const { value, resetField, errorMessage } = useVqField<string | undefined>(
-            toRef(props, "name")
-        );
-
+        const field = useVqField<string | undefined>(props, attrs);
         const defaults = useVqDefaults("VqOtpInput", { baseColor: "primary", variant: undefined });
 
         // Default to empty without discarding a value from the form's initialValues.
-        if (value.value === undefined) resetField({ value: "" });
+        if (field.value.value === undefined) field.resetField({ value: "" });
 
-        return () => (
-            <>
-                <VOtpInput
-                    {...defaults.value}
-                    error={!!errorMessage.value}
-                    v-model={value.value}
-                    v-slots={slots}
-                    {...attrs}
-                ></VOtpInput>
-                {/* VOtpInput has no error-messages prop of its own. */}
-                {errorMessage.value && (
-                    <VMessages active color="error" messages={errorMessage.value}></VMessages>
-                )}
-            </>
-        );
+        return () => {
+            const messages = field.errorMessages();
+            return (
+                <>
+                    <VOtpInput
+                        {...defaults.value}
+                        error={messages.length > 0}
+                        modelValue={field.value.value}
+                        onUpdate:modelValue={field.update}
+                        onUpdate:focused={field.onFocused}
+                        v-slots={slots}
+                        {...field.inputAttrs()}
+                    />
+                    {/* VOtpInput has no error-messages prop of its own. */}
+                    {messages.length > 0 && <VMessages active color="error" messages={messages} />}
+                </>
+            );
+        };
     }
 });
 
 /**
  * A `v-otp-input` bound to the form field `name`: it shows the field's value and its
- * validation error. Takes every VOtpInput prop, event and slot.
+ * validation error. Takes every VOtpInput prop, event and slot, and `rules` and
+ * `validate-on` as the other Vq* fields do.
  */
 export const VqOtpInput = VqOtpInputImpl as typeof VqOtpInputImpl & typeof VOtpInput;
 /** The instance a template ref to `VqOtpInput` holds. */

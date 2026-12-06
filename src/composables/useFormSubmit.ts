@@ -12,7 +12,8 @@ import { VForm } from "vuetify/components";
 import { readErrorResponse, useAsyncAxios } from "@qnx/composables/axios";
 import { ApiResponse, objectToFormData } from "@qnx/composables";
 import { useFormStore } from "../stores/form";
-import { provideFormId } from "./context";
+import { provideFormId, provideFormValidateOn } from "./context";
+import type { VqValidateOn } from "./useVqField";
 
 import type { FormContext, SubmissionContext, SubmissionHandler } from "vee-validate";
 import type { AxiosError } from "axios";
@@ -39,6 +40,14 @@ export const submitProps = {
     disabled: {
         type: Boolean,
         default: false
+    },
+    /**
+     * When the form's fields validate: `"input"` (every change), `"blur"`, or `"submit"`
+     * (the default). A field's own `validate-on` wins, as with Vuetify's VForm.
+     */
+    validateOn: {
+        type: String as PropType<VqValidateOn>,
+        default: undefined
     },
     /** Makes every field read-only, as Vuetify's VForm `readonly` does. */
     readonly: {
@@ -72,6 +81,7 @@ export interface SubmitProps {
     method: HttpMethod;
     disabled: boolean;
     readonly: boolean;
+    validateOn?: VqValidateOn;
     formData: boolean;
     successResponseHandler?: (response: ApiResponseValue, actions: SubmissionContext) => void;
     errorResponseHandler?: (
@@ -156,6 +166,7 @@ export const useFormSubmit = (
     const loading = computed(() => !!formStore.forms[getFormId()]?.busy);
 
     provideFormId(computed(getFormId));
+    provideFormValidateOn(computed(() => props.validateOn));
     onMounted(() => formStore.addForm(getFormId(), props.disabled));
     watch(getFormId, (newId, oldId) => {
         formStore.removeForm(oldId);

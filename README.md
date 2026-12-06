@@ -373,7 +373,23 @@ Use inside a `VqForm` / `useVqForm` wrapper — they bind to form state and disp
 | `VqFileUpload`   | File upload with upload handling                    |
 | `VqSubmitBtn`    | Submit button reflecting form busy state            |
 
-Fields validate on submit. Once a field shows an error, it re-validates as its value changes, so the message clears when corrected.
+Every field takes `name` (its path in the form's values) and the props of the Vuetify input it wraps. On top of that:
+
+- **`rules`** work as on Vuetify's inputs, `:rules="[v => !!v || 'Required']"`, and block the submit like a schema does. Use either `rules` or the form's `validation-schema`: with a schema, field rules are ignored (with a console warning), as in vee-validate.
+- **`validate-on`**: `submit` (default), `input` or `blur`, on a field or on the `VqForm` for all of its fields. Once a field shows an error, it re-validates as its value changes, so the message clears when corrected. A reset or `setFieldValue` never shows errors.
+- **`v-model`** follows the form's value both ways, without a ref to the form.
+- **`error-messages`** you pass are shown after the validation error (Vuetify shows `max-errors` of them, 1 by default), for example a message from your own check.
+- Leaving a field marks it touched (`meta.touched`).
+- **`VqCheckbox`** submits `false` (or its `false-value`) when left unchecked. A checkbox group (`value` or `multiple`) has no default, so its value is whatever the app sets.
+
+```vue
+<VqForm action="users" validate-on="blur">
+  <VqTextField name="name" label="Name" :rules="[v => !!v || 'Name is required']" />
+  <VqTextField name="email" label="Email" v-model="email" :error-messages="emailTaken ? 'Taken' : []" />
+  <VqCheckbox name="newsletter" label="Send me news" />
+  <VqSubmitBtn />
+</VqForm>
+```
 
 `VqDatePicker` and `VqColorPicker` are Vuetify's `VDateInput` and `VColorInput` bound to the form, so they take those components' props: text field props (`label`, `variant`, ...), picker props (`min`, `max`, `allowed-dates`, `mode`, ...), `menu-props` and `picker-props`. `VqDatePicker` shows the date in the format of Vuetify's locale (set `display-format` to change it) and lets the user type one. `VqTimePicker` follows the same shape: attrs go to its read-only text field, `picker-props` (e.g. `{ format: '24hr' }`) to the `VTimePicker`, `menu-props` to the menu; Space or ArrowDown opens it, Enter still submits the form.
 
@@ -396,6 +412,7 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 | `initialValues`          | `object`   | `undefined` | Initial values — form resets when this changes   |
 | `validationSchema`       | `object`   | `undefined` | Yup validation schema. It can be swapped later, but vee-validate ignores one first set after the form is created; change the form's `key` to recreate it |
 | `valuesSchema`           | `object`   | `undefined` | Maps nested response fields to flat form fields  |
+| `validateOn`             | `string`   | `"submit"`  | When its fields validate: `submit`, `input` or `blur`. A field's own `validate-on` wins |
 | `disabled`               | `boolean`  | `false`     | Disables every field and `VqSubmitBtn`, and blocks submitting |
 | `readonly`               | `boolean`  | `false`     | Makes every field read-only                      |
 | `formData`               | `boolean`  | `false`     | Submit as `multipart/form-data`                  |

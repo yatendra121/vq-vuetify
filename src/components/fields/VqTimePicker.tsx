@@ -1,7 +1,7 @@
-import { defineComponent, ref, toRef, type PropType } from "vue";
+import { defineComponent, ref, type PropType } from "vue";
 import { VMenu, VTextField, VTimePicker } from "vuetify/components";
 import type { ComponentInstance } from "../../types";
-import { useVqField } from "../../composables/useVqField";
+import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 
 type VTimePickerProps = ComponentInstance<typeof VTimePicker>["$props"];
 type VMenuProps = ComponentInstance<typeof VMenu>["$props"];
@@ -13,11 +13,7 @@ const VqTimePickerImpl = defineComponent({
     // Attrs go to the text field by hand, after the bindings above them.
     inheritAttrs: false,
     props: {
-        /** Path of the field in the enclosing form's values, e.g. `startsAt`. */
-        name: {
-            type: String,
-            required: true
-        },
+        ...vqFieldProps,
         /** Props for the VTimePicker in the menu, e.g. `{ format: "24hr" }`. */
         pickerProps: {
             type: Object as PropType<VTimePickerProps>,
@@ -29,8 +25,10 @@ const VqTimePickerImpl = defineComponent({
             default: undefined
         }
     },
+    emits: vqFieldEmits,
     setup(props, { attrs, slots }) {
-        const { value, errorMessage } = useVqField<string | undefined>(toRef(props, "name"));
+        const field = useVqField<string | undefined>(props, attrs);
+        const value = field.value;
         const menu = ref(false);
 
         // The field is read-only, so the keyboard opens the menu; Enter still submits.
@@ -45,16 +43,22 @@ const VqTimePickerImpl = defineComponent({
             <VTextField
                 modelValue={value.value}
                 // The field is read-only, so this is only its clear icon.
-                onUpdate:modelValue={(val: string | null) => (value.value = val || undefined)}
-                errorMessages={errorMessage.value}
+                onUpdate:modelValue={(val: string | null) => field.update(val || undefined)}
+                // Focus stays on the field while its menu is open; leaving both is a blur.
+                onUpdate:focused={(focused: boolean) => field.onFocused(focused || menu.value)}
+                errorMessages={field.errorMessages()}
                 focused={menu.value || undefined}
                 readonly
                 {...{ onKeydown }}
                 v-slots={slots}
-                {...attrs}
+                {...field.inputAttrs()}
             >
                 <VMenu
-                    v-model={menu.value}
+                    modelValue={menu.value}
+                    onUpdate:modelValue={(open: boolean) => {
+                        menu.value = open;
+                        if (!open) field.onFocused(false);
+                    }}
                     activator="parent"
                     closeOnContentClick={false}
                     minWidth={0}
@@ -62,7 +66,7 @@ const VqTimePickerImpl = defineComponent({
                 >
                     <VTimePicker
                         modelValue={value.value}
-                        onUpdate:modelValue={(val: string | null) => (value.value = val ?? undefined)}
+                        onUpdate:modelValue={(val: string | null) => field.update(val ?? undefined)}
                         {...props.pickerProps}
                     />
                 </VMenu>

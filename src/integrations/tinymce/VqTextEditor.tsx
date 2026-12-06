@@ -1,9 +1,9 @@
-import { computed, defineComponent, PropType, toRef } from "vue";
+import { computed, defineComponent, PropType } from "vue";
 import TinyEditor from "@tinymce/tinymce-vue";
 import { useTheme } from "vuetify";
 import { VLabel, VMessages } from "vuetify/components";
 import { config, defaultPlugins, defaultToolbar } from "./config";
-import { useVqField } from "../../composables/useVqField";
+import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 import type { ComponentInstance } from "../../types";
 
 /**
@@ -41,11 +41,7 @@ export const VqTextEditor = defineComponent({
     // Attrs go to the editor, not to the label and messages beside it.
     inheritAttrs: false,
     props: {
-        /** Path of the field in the enclosing form's values, e.g. `description`. */
-        name: {
-            type: String,
-            required: true
-        },
+        ...vqFieldProps,
         /** Label shown above the editor. */
         label: {
             type: String,
@@ -82,12 +78,9 @@ export const VqTextEditor = defineComponent({
             default: undefined
         }
     },
+    emits: vqFieldEmits,
     setup(props, { attrs }) {
-        const { errorMessage, value } = useVqField<string | undefined>(toRef(props, "name"));
-
-        const updateModelValue = (val: string) => {
-            value.value = val;
-        };
+        const field = useVqField<string | undefined>(props, attrs, { label: () => props.label || undefined });
 
         // TinyMCE reads its skin only when it starts, so a theme switch restarts it.
         const theme = useTheme();
@@ -104,9 +97,12 @@ export const VqTextEditor = defineComponent({
                 {props.label && <VLabel class="mb-1" text={props.label} />}
                 <TinyEditor
                     key={dark.value ? "dark" : "light"}
-                    model-value={value.value}
-                    // tinymce-vue emits update:modelValue but leaves it out of its prop types.
-                    {...{ "onUpdate:modelValue": updateModelValue }}
+                    model-value={field.value.value}
+                    // tinymce-vue emits these but leaves them out of its prop types.
+                    {...{
+                        "onUpdate:modelValue": field.update,
+                        onBlur: () => field.onFocused(false)
+                    }}
                     init={{
                         height: props.height,
                         menubar: true,
@@ -118,15 +114,15 @@ export const VqTextEditor = defineComponent({
                         ...props.init
                     }}
                     tinymce-script-src={scriptSrc.value}
-                    {...attrs}
+                    {...field.inputAttrs()}
                 ></TinyEditor>
-                {errorMessage.value && (
+                {field.errorMessages().length > 0 && (
                     <VMessages
                         class="px-4 pt-1"
                         active
                         color="error"
                         {...{ role: "alert" }}
-                        messages={errorMessage.value}
+                        messages={field.errorMessages()}
                     />
                 )}
             </>

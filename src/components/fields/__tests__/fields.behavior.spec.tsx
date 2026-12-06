@@ -181,7 +181,7 @@ describe("field wrappers behaviour", () => {
             });
             await wrapper.find("form").trigger("submit");
             await settle();
-            expect(wrapper.findComponent(VDateInput).props("errorMessages")).toBe("Pick a date");
+            expect(wrapper.findComponent(VDateInput).props("errorMessages")).toEqual(["Pick a date"]);
             expect(wrapper.text()).toContain("Pick a date");
         });
     });

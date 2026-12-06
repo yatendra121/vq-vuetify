@@ -1,6 +1,6 @@
-import { computed, defineComponent, onMounted, ref, toRef, watch } from "vue";
+import { computed, defineComponent, onMounted, ref, watch } from "vue";
 import { VAutocomplete } from "vuetify/components";
-import { useVqField } from "../../composables/useVqField";
+import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 import { useListFetch } from "../../composables/useListFetch";
 import type { ComponentInstance } from "../../types";
 
@@ -9,11 +9,7 @@ const VqAutocompleteImpl = defineComponent({
     // Attrs are spread by hand onto the inner component, after the bindings.
     inheritAttrs: false,
     props: {
-        /** Path of the field in the enclosing form's values, e.g. `email` or `address.city`. */
-        name: {
-            type: String,
-            required: true
-        },
+        ...vqFieldProps,
         /**
          * URL the options are fetched from (on mount and when it changes). The response is
          * `{ data: Item[] }` or `{ data: { data: Item[] } }`, and those items are used as
@@ -29,15 +25,12 @@ const VqAutocompleteImpl = defineComponent({
         }
     },
     emits: {
+        ...vqFieldEmits,
         /** Fetching the options from `action` failed. */
         error: (_error: unknown) => true
     },
     setup(props, { attrs, slots, emit }) {
-        const { value, errorMessage } = useVqField(toRef(props, "name"));
-
-        const updateModelValue = (val: unknown) => {
-            value.value = val;
-        };
+        const field = useVqField(props, attrs);
         const fetchedItems = ref<unknown[]>();
         const items = computed(() => (props.action && fetchedItems.value) || props.items);
         const loading = ref(false);
@@ -65,12 +58,13 @@ const VqAutocompleteImpl = defineComponent({
         return () => (
             <VAutocomplete
                 loading={loading.value}
-                modelValue={value.value}
-                onUpdate:modelValue={updateModelValue}
-                errorMessages={errorMessage.value}
+                modelValue={field.value.value}
+                onUpdate:modelValue={field.update}
+                onUpdate:focused={field.onFocused}
+                errorMessages={field.errorMessages()}
                 items={items.value}
                 v-slots={slots}
-                {...attrs}
+                {...field.inputAttrs()}
             />
         );
     }

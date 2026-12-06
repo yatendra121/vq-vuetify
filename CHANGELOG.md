@@ -34,6 +34,9 @@ Changes in behaviour:
 - `VqMessageQueue` passes its attrs and slots to `VSnackbarQueue`, so it takes that component's props (`location`, `timeout`, `color`...). Its action button no longer forces a white text colour: it uses the snackbar's own action styling
 - `VqTextEditor` follows the current Vuetify theme: `is-dark` defaults to the theme's `dark` instead of `false`, and the editor reloads with TinyMCE's dark or light skin when the theme changes. Its label and error are rendered by Vuetify's `VLabel` and `VMessages`
 - The default confirmation text of `VqDataTableItemAction` reads "Are you sure you want to delete this record?"
+- A field's `rules` are run by the form: a failing rule blocks the submit and emits `invalid`, as a schema does. Before, the error showed but the form was still sent. With a `validation-schema` on the form, field rules are ignored, with a console warning, as in vee-validate
+- `VqCheckbox` submits `false`, or its `false-value`, when left unchecked. Before, an unchecked checkbox was left out of the request. A checkbox group (`value` or `multiple`) has no default
+- `error-messages` given to a field are shown after its validation error. Before, they replaced it
 - `VqSubmitBtn` and `VqAutocomplete` have component names matching their exports (`VqSubmitBtn`, `VqAutocomplete`), as Vue Devtools and warnings show them
 
 Features
@@ -50,6 +53,8 @@ Features
 - `VqForm` and `useVqForm`'s form component give their default slot `{ values, errors, meta, loading }`, and a template ref to them has `submit()`, `validate()`, `reset()`, `resetValidation()`, `setValues`, `setFieldValue`, `setErrors`, `values`, `errors`, `meta` and `loading`, as Vuetify's `VForm` exposes `validate()` and `reset()`. The types are exported as `VqFormSlotProps` and `VqFormExposed`
 - A template ref to `VqDataTable` has `reload()`, and one to `VqList` has `reload()` and `loadMore()`, so a table or list in the same template is reloaded without an `id`
 - `useMessageInstance()` also returns `info()`
+- Fields and `VqForm` take `validate-on`: `submit` (default), `input` or `blur`. A field's own value wins over the form's. Once a field shows an error, it still re-validates as its value changes
+- `v-model` on a field follows the form's value both ways, and `setFieldValue`, `setValues` and a reset update it
 - `VqList`'s `infinite` prop loads pages as the end of the list scrolls into view, with Vuetify's `VInfiniteScroll`, instead of with the button. `infinite-props` go to it, its `loading`, `empty` and `error` slots can be given to `VqList`, a failed page shows a retry button, and the scroll starts over when the list reloads from the first page
 - `VqDataTable`'s `loading-color` prop sets the colour of its loading bar, which was always `primary`. It can be set app-wide with `defaults: { VqDataTable: { loadingColor } }`
 - `VqSubmitBtn`, `VqListLoadMoreBtn`, `VqDataTableItemAction`, `VqOtpInput` and `VqMessageQueue` read their styling from `createVuetify({ defaults })` under their own name, like Vuetify's components: `defaults: { VqSubmitBtn: { color: 'secondary' } }`. A prop on the component still wins, and `defaults.VBtn` still applies inside them
@@ -63,6 +68,8 @@ Deprecated
 
 Fixes
 
+- Leaving a field marks it touched, so `meta.touched` is set. Before, it stayed `false`
+- `v-model` on a field and the form's value no longer drift apart: the form starts from the `v-model` value, and `setFieldValue` updates the input. Before, the input kept showing the `v-model` value
 - `VqAutocomplete` drops the options fetched from the previous `action` when `action` changes. Before, they stayed selectable if the new request failed or until it answered
 - `VqTimePicker`'s clear icon (`clearable`) clears the stored time. Before, clicking it left the time unchanged
 - `VqDataTableItemAction` shows the server's error message from an error body, such as a 401, 403 or 409, instead of always the generic one

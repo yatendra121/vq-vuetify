@@ -1,4 +1,4 @@
-import { onBeforeUnmount, type Ref } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, watch, type Ref } from "vue";
 import { useAsyncAxios } from "@qnx/composables/axios";
 import { buildListQuery } from "../utils/query";
 import { readListPage, type ListPage } from "../utils/listPage";
@@ -46,3 +46,42 @@ export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) =>
 
     return { fetchPage, abort };
 };
+
+/**
+ * Internal — runs `load` once per tick, however many triggers asked for it (a filter
+ * change, a sort and a page reset arriving together send one request), and not before
+ * mount: the first load waits for the mount, so a `VqTableFilter` placed after the list
+ * has registered its values by then.
+ */
+export const useQueuedLoad = (load: () => Promise<void>) => {
+    let mounted = false;
+    let queued: Promise<void> | undefined;
+    let loadedOnMount!: () => void;
+    // What a request made before mount waits for: the load the mount sends.
+    const firstLoad = new Promise<void>((resolve) => (loadedOnMount = resolve));
+    const request = (): Promise<void> => {
+        if (!mounted) return firstLoad;
+        return (queued ??= nextTick().then(() => {
+            queued = undefined;
+            return load();
+        }));
+    };
+    onMounted(() => {
+        mounted = true;
+        request().then(loadedOnMount);
+    });
+    return { request, isMounted: () => mounted };
+};
+
+/**
+ * Internal — calls `onChange` when the `params` prop changes its content. An inline
+ * `:params="{ ... }"` is a new object on every parent render, so identity says nothing.
+ */
+export const watchParams = (
+    params: () => Record<string, unknown> | undefined,
+    onChange: () => void
+) =>
+    watch(
+        () => JSON.stringify(params() ?? {}),
+        () => onChange()
+    );

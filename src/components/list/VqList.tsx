@@ -1,7 +1,6 @@
 import {
     defineComponent,
     reactive,
-    onMounted,
     onBeforeUnmount,
     PropType,
     computed,
@@ -9,15 +8,17 @@ import {
     toRaw,
     toRefs,
     ref,
-    VNode
+    type VNodeChild
 } from "vue";
 
-import { VBtn, VInfiniteScroll, VList } from "vuetify/components";
+import { useLocale } from "vuetify";
+import { VBtn, VInfiniteScroll, VList, VListItem } from "vuetify/components";
 import { useVqText } from "../../config/locale";
 import { VqListLoadMoreBtn } from "./VqListLoadMoreBtn";
 import { useListRepository } from "../../composables/useListItems";
 import { useListFilter } from "../../composables/useListFilter";
-import { useListFetch } from "../../composables/useListFetch";
+import { useListFetch, useQueuedLoad, watchParams } from "../../composables/useListFetch";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 import {
     useAutoId,
     provideTableListId,
@@ -60,10 +61,37 @@ const VqListImpl = defineComponent({
             type: Number as PropType<number>,
             default: 10
         },
-        /** Delay in ms before a filter change refetches. */
+        /**
+         * Text sent as `search` in the query; a change refetches from the first page, after
+         * `filter-debounce`. Handy for a search field above the list without a `VqTableFilter`.
+         */
+        search: {
+            type: String as PropType<string>,
+            default: undefined
+        },
+        /**
+         * Extra query values sent with every request, e.g. `{ status: "active" }`. A change
+         * refetches from the first page. For values the user edits, use a `VqTableFilter`.
+         */
+        params: {
+            type: Object as PropType<Record<string, unknown>>,
+            default: undefined
+        },
+        /**
+         * Delay in ms before a filter or `search` change refetches. Defaults to `0`, or to
+         * `createVuetify({ defaults: { VqList: { filterDebounce } } })`.
+         */
         filterDebounce: {
             type: Number as PropType<number>,
-            default: 0
+            default: undefined
+        },
+        /**
+         * Hides the "No data available" row shown when the list loaded no items. The
+         * `no-data` slot replaces that row.
+         */
+        hideNoData: {
+            type: Boolean,
+            default: false
         },
         /**
          * Shows a "Load more" button below the list until every item is loaded. Ignored
@@ -112,23 +140,55 @@ const VqListImpl = defineComponent({
         const infiniteScroll = ref<{ reset: () => void }>();
         onBeforeUnmount(removeList);
 
+        const defaults = useVqDefaults("VqList", { filterDebounce: 0 });
+        const debounce = () => props.filterDebounce ?? (defaults.value.filterDebounce as number);
+        const { t } = useLocale();
+
         const listOptions = reactive({
             page: 1,
             page_size: props.pageSize
         });
 
-        const reloadFromFirstPage = async () => {
+        // The latest page request, which a repeat loadMore waits for instead of sending another.
+        let pending: Promise<void> = Promise.resolve();
+        const fetchPage = () => (pending = requestPage());
+        const requestPage = async () => {
+            failed = false;
+            const search = props.search;
+            const res = await fetchItems(
+                props.action,
+                {
+                    ...toRaw(formFilterData.value ?? {}),
+                    ...props.params,
+                    ...(search ? { search } : {}),
+                    ...toRaw(listOptions)
+                },
+                props.method
+            );
+            if (!res) return;
+            items.value = listOptions.page === 1 ? res.items : [...items.value, ...res.items];
+            // Without a total, a short page is the last one.
+            finished.value =
+                res.total !== undefined
+                    ? listOptions.page_size * listOptions.page >= res.total
+                    : res.items.length < listOptions.page_size;
+            listOptions.page++;
+        };
+
+        // Every reason to start over in one tick (filter, search, params, action) sends one
+        // request, and the first one waits for the mount.
+        const { request: reloadFromFirstPage } = useQueuedLoad(async () => {
             listOptions.page = 1;
             await fetchPage();
             // An infinite scroll stops asking for pages once told "empty"; the list restarted.
             infiniteScroll.value?.reset();
-        };
+        });
 
         const { values: formFilterData } = useListFilter(filterId.value, {
             onChange: reloadFromFirstPage,
             onReload: reloadFromFirstPage,
             onReset: reloadFromFirstPage,
-            debounce: () => props.filterDebounce
+            debounce
         });
 
         watch(
@@ -138,34 +198,32 @@ const VqListImpl = defineComponent({
                 reloadFromFirstPage();
             }
         );
-        watch(() => props.action, reloadFromFirstPage);
+        watch([() => props.action, () => props.method], reloadFromFirstPage);
+        watchParams(() => props.params, reloadFromFirstPage);
 
-        // The latest page request, which a repeat loadMore waits for instead of sending another.
-        let pending: Promise<void> = Promise.resolve();
-        const fetchPage = () => (pending = requestPage());
-        const requestPage = async () => {
-            failed = false;
-            const res = await fetchItems(
-                props.action,
-                { ...toRaw(formFilterData.value ?? {}), ...toRaw(listOptions) },
-                props.method
-            );
-            if (!res) return;
-            items.value = listOptions.page === 1 ? res.items : [...items.value, ...res.items];
-            finished.value = listOptions.page_size * listOptions.page >= res.total;
-            listOptions.page++;
-        };
+        let searchTimer: ReturnType<typeof setTimeout> | undefined;
+        onBeforeUnmount(() => clearTimeout(searchTimer));
+        watch(
+            () => props.search,
+            () => {
+                clearTimeout(searchTimer);
+                const delay = debounce();
+                if (delay > 0) searchTimer = setTimeout(reloadFromFirstPage, delay);
+                else reloadFromFirstPage();
+            }
+        );
 
         // Public: a repeat call (scroll handlers fire often) must not abort the
         // in-flight page or request past the end. Resolves once the page is in.
         const loadMore = async (): Promise<VqListLoadStatus> => {
             if (finished.value) return "empty";
-            if (!loading.value) fetchPage();
-            await pending;
+            if (loading.value) await pending;
+            // Nothing loaded yet: join the first load instead of sending another.
+            else if (listOptions.page === 1) await reloadFromFirstPage();
+            else await fetchPage();
             return failed ? "error" : finished.value ? "empty" : "ok";
         };
 
-        onMounted(fetchPage);
         expose({ reload: reloadFromFirstPage, loadMore });
 
         provideVqList({
@@ -182,6 +240,7 @@ const VqListImpl = defineComponent({
                 loading: loadingSlot,
                 empty: emptySlot,
                 error: errorSlot,
+                "no-data": noDataSlot,
                 ...listSlots
             } = slots;
             const slotProps = {
@@ -191,15 +250,23 @@ const VqListImpl = defineComponent({
                 loading: loading.value
             };
 
+            // Loaded, and nothing came back.
+            const noData =
+                finished.value && !loading.value && items.value.length === 0 && !props.hideNoData
+                    ? (noDataSlot?.() ?? <VListItem title={t("$vuetify.noDataText")} />)
+                    : undefined;
+
             // Only take over VList's default slot when given content, so it can
             // still render `items` itself (item-title / item-value attrs).
             const list = (
                 <VList
                     items={items.value}
                     v-slots={
-                        defaultSlot
-                            ? { ...listSlots, default: () => defaultSlot(slotProps) }
-                            : listSlots
+                        noData
+                            ? { ...listSlots, default: () => noData }
+                            : defaultSlot
+                              ? { ...listSlots, default: () => defaultSlot(slotProps) }
+                              : listSlots
                     }
                     {...attrs}
                 />
@@ -264,15 +331,24 @@ export interface VqListSlotProps<TItem = any> {
     loading: boolean;
 }
 
+// Props come from the plain type: instantiating Vuetify's generic constructor keeps only
+// some of them (no `show-select`, `density`...). The instantiated type still types slots.
+type VqListSlots<TItem> = Omit<VListInstance<TItem>["$slots"], "default"> & {
+    default?: (props: VqListSlotProps<TItem>) => VNodeChild;
+    "load-more"?: (props: VqListSlotProps<TItem>) => VNodeChild;
+    /** Replaces the "No data available" row shown when the list loaded no items. */
+    "no-data"?: () => VNodeChild;
+} & Pick<VInfiniteScrollInstance["$slots"], "loading" | "empty" | "error">;
+
 /** VqList's template type, with items of type `TItem` in its slots. */
 export type VqListComponent<TItem = any> = typeof VqListImpl &
     TemplateComponent<
-        Omit<VListInstance<TItem>["$props"], "items"> &
-            ComponentInstance<typeof VqListImpl>["$props"],
-        Omit<VListInstance<TItem>["$slots"], "default"> & {
-            default?: (props: VqListSlotProps<TItem>) => VNode[];
-            "load-more"?: (props: VqListSlotProps<TItem>) => VNode[];
-        } & Pick<VInfiniteScrollInstance["$slots"], "loading" | "empty" | "error">
+        Omit<InstanceType<typeof VList>["$props"], "items" | "v-slots"> &
+            ComponentInstance<typeof VqListImpl>["$props"] & {
+                /** VqList's slots, for TSX. */
+                "v-slots"?: Partial<VqListSlots<TItem>>;
+            },
+        VqListSlots<TItem>
     >;
 
 /**

@@ -20,13 +20,13 @@ describe("readListPage", () => {
         expect(readListPage({ data: [], total: "7" }).total).toBe(7);
     });
 
-    it("falls back to the rows' count without a total", () => {
-        expect(readListPage({ data: [1, 2] })).toEqual({ items: [1, 2], total: 2 });
+    it("reads a missing total as undefined", () => {
+        expect(readListPage({ data: [1, 2] })).toEqual({ items: [1, 2], total: undefined });
     });
 
     it("reads an unexpected body as an empty page instead of throwing", () => {
-        expect(readListPage(undefined)).toEqual({ items: [], total: 0 });
-        expect(readListPage("<html>")).toEqual({ items: [], total: 0 });
-        expect(readListPage({ data: { rows: [] } })).toEqual({ items: [], total: 0 });
+        expect(readListPage(undefined)).toEqual({ items: [], total: undefined });
+        expect(readListPage("<html>")).toEqual({ items: [], total: undefined });
+        expect(readListPage({ data: { rows: [] } })).toEqual({ items: [], total: undefined });
     });
 });

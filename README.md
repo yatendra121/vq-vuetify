@@ -254,6 +254,13 @@ const headers = [
 </template>
 ```
 
+A search field or a fixed filter needs no `VqTableFilter`: `search` is sent as `search=`, and `params` adds query values. Both refetch from the first page when they change, `search` after `filter-debounce`:
+
+```vue
+<v-text-field v-model="search" label="Search" />
+<VqDataTable action="users" :headers="headers" :search="search" :params="{ status }" :filter-debounce="300" show-select v-model="selected" />
+```
+
 For typed rows in slots, use `useVqDataTable<User>()`. With an `item` slot (a whole custom row), add the column with `collectVqHeaders(headers)` and render `<VqSerialNo :index="..." />` in the row.
 
 ### Infinite-scroll list
@@ -472,11 +479,13 @@ form.value?.reset()
 | `page`         | `number`        | `1`                               | Initial page                      |
 | `itemsPerPage` | `number`        | `10`                              | Rows per page                     |
 | `sortBy`       | `SortByValue[]` | `[]`                              | Initial sort, e.g. `[{ key: "name", order: "asc" }]`. With none, no `sortBy` is sent |
-| `filterDebounce` | `number`      | `0`                               | Delay (ms) before a filter change refetches |
+| `search`       | `string`        | —                                 | Sent as `search`; a change refetches from page 1 |
+| `params`       | `object`        | —                                 | Extra query values; a change refetches from page 1 |
+| `filterDebounce` | `number`      | `0`                               | Delay (ms) before a filter or `search` change refetches. Also settable with `defaults: { VqDataTable: { filterDebounce } }` |
 | `serialNo`     | `boolean`       | `false`                           | Adds a first `#` column numbered across pages (needs `headers`) |
 | `loadingColor` | `string`        | `primary`                         | Colour of the progress bar while a page loads |
 
-Changing `page`, `itemsPerPage`, `sortBy`, or `action` after mount refetches. Emits `error` when a fetch fails. A template ref has `reload()`, which fetches the current page again.
+Changing `page`, `itemsPerPage`, `sortBy`, `action`, `method`, `search` or `params` after mount refetches; changes made together send one request. A new `itemsPerPage` goes back to page 1. Every other `VDataTableServer` prop, slot and event works as usual, such as `show-select` with `v-model` for selection and `no-data-text`. Emits `error` when a fetch fails. A template ref has `reload()`, which fetches the current page again.
 
 Requests send `page`, `itemsPerPage`, and `sortBy`. `VqList` sends `page` and `page_size` instead, so a shared endpoint has to accept both.
 
@@ -523,12 +532,17 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. Fo
 | `action`   | `string` | —       | Fetch endpoint *(required)*          |
 | `method`   | `string` | `"GET"` | HTTP method                          |
 | `pageSize` | `number` | `10`    | Items per page                       |
-| `filterDebounce` | `number` | `0` | Delay (ms) before a filter change refetches |
+| `search`   | `string` | —       | Sent as `search`; a change starts over from page 1 |
+| `params`   | `object` | —       | Extra query values; a change starts over from page 1 |
+| `filterDebounce` | `number` | `0` | Delay (ms) before a filter or `search` change refetches. Also settable with `defaults: { VqList: { filterDebounce } }` |
+| `hideNoData` | `boolean` | `false` | Hides the "No data available" row shown when nothing is loaded |
 | `loadMoreBtn` | `boolean` | `true` | Shows a "Load more" button below the list |
 | `infinite` | `boolean` | `false` | Loads pages on scroll with `VInfiniteScroll` instead of the button |
 | `infiniteProps` | `object` | — | Props for that `VInfiniteScroll`, e.g. `{ height: 400 }` or `{ mode: "manual" }` |
 
-**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`. `default` is the list's content; `load-more` replaces the button below the list. With `infinite`, `loading`, `empty` and `error` go to `VInfiniteScroll`. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails. A template ref has `reload()` (from the first page) and `loadMore()`.
+A response without a `total` still pages: a page shorter than `page-size` is the last one.
+
+**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`. `no-data` replaces the "No data available" row. `default` is the list's content; `load-more` replaces the button below the list. With `infinite`, `loading`, `empty` and `error` go to `VInfiniteScroll`. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails. A template ref has `reload()` (from the first page) and `loadMore()`.
 
 **`VqTableFilter`**
 

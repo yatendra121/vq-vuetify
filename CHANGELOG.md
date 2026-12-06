@@ -37,6 +37,9 @@ Changes in behaviour:
 - A field's `rules` are run by the form: a failing rule blocks the submit and emits `invalid`, as a schema does. Before, the error showed but the form was still sent. With a `validation-schema` on the form, field rules are ignored, with a console warning, as in vee-validate
 - `VqCheckbox` submits `false`, or its `false-value`, when left unchecked. Before, an unchecked checkbox was left out of the request. A checkbox group (`value` or `multiple`) has no default
 - `error-messages` given to a field are shown after its validation error. Before, they replaced it
+- `VqDataTable` and `VqList` send their first request once mounted, with the values of a `VqTableFilter` placed after them and on the table's `page`. Before, a table sent one request without the filter values and a second one from page 1
+- `VqDataTable` goes back to page 1 when `items-per-page` changes, with one request. Before, it requested the old page with the new size, then the last page that exists
+- `VqList` shows "No data available" (Vuetify's `noDataText`) when nothing is loaded. `hide-no-data` removes it, and the `no-data` slot replaces it
 - `VqSubmitBtn` and `VqAutocomplete` have component names matching their exports (`VqSubmitBtn`, `VqAutocomplete`), as Vue Devtools and warnings show them
 
 Features
@@ -53,6 +56,8 @@ Features
 - `VqForm` and `useVqForm`'s form component give their default slot `{ values, errors, meta, loading }`, and a template ref to them has `submit()`, `validate()`, `reset()`, `resetValidation()`, `setValues`, `setFieldValue`, `setErrors`, `values`, `errors`, `meta` and `loading`, as Vuetify's `VForm` exposes `validate()` and `reset()`. The types are exported as `VqFormSlotProps` and `VqFormExposed`
 - A template ref to `VqDataTable` has `reload()`, and one to `VqList` has `reload()` and `loadMore()`, so a table or list in the same template is reloaded without an `id`
 - `useMessageInstance()` also returns `info()`
+- `VqDataTable` and `VqList` take `search`, sent as `search=`, and `params`, extra query values. A change to either refetches from the first page, `search` after `filter-debounce`, so a search field or a fixed filter needs no `VqTableFilter`
+- `filter-debounce` can be set app-wide: `defaults: { VqDataTable: { filterDebounce: 300 }, VqList: { filterDebounce: 300 } }`
 - Fields and `VqForm` take `validate-on`: `submit` (default), `input` or `blur`. A field's own value wins over the form's. Once a field shows an error, it still re-validates as its value changes
 - `v-model` on a field follows the form's value both ways, and `setFieldValue`, `setValues` and a reset update it
 - `VqList`'s `infinite` prop loads pages as the end of the list scrolls into view, with Vuetify's `VInfiniteScroll`, instead of with the button. `infinite-props` go to it, its `loading`, `empty` and `error` slots can be given to `VqList`, a failed page shows a retry button, and the scroll starts over when the list reloads from the first page
@@ -68,6 +73,12 @@ Deprecated
 
 Fixes
 
+- `VqList` pages a response without a `total`: a page shorter than `page-size` is the last one. Before, it stopped after the first page
+- `VqDataTable` sends `search` to the server. Before, a `search` change only made the table request the same page again, without it
+- Changes to a table's page, sort and filters made in the same tick send one request
+- `VqList` sends one first request in `infinite` mode, and a `loadMore()` before the first page is in waits for it instead of sending another
+- `VqDataTable` and `VqList` accept every `VDataTableServer` / `VList` prop in TSX, such as `show-select` and `density`. Before, their types left some out
+- `VqDataTable` and `VqList` refetch when `method` changes
 - Leaving a field marks it touched, so `meta.touched` is set. Before, it stayed `false`
 - `v-model` on a field and the form's value no longer drift apart: the form starts from the `v-model` value, and `setFieldValue` updates the input. Before, the input kept showing the `v-model` value
 - `VqAutocomplete` drops the options fetched from the previous `action` when `action` changes. Before, they stayed selectable if the new request failed or until it answered

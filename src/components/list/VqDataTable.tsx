@@ -13,7 +13,7 @@ import { VDataTableServer } from "vuetify/components";
 import type { DataTableHeader } from "vuetify";
 import { useListRepository } from "../../composables/useListItems";
 import { useListFilter } from "../../composables/useListFilter";
-import { useListFetch } from "../../composables/useListFetch";
+import { useListFetch, useQueuedLoad, watchParams } from "../../composables/useListFetch";
 import { useAutoId, provideTableListId } from "../../composables/context";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
@@ -21,15 +21,14 @@ import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../typ
 type TValue = unknown;
 
 const SERIAL_KEY = "__vqSerialNo";
-const SERIAL_HEADER: DataTableHeader = { title: "#", key: SERIAL_KEY, sortable: false };
+const SERIAL_HEADER: DataTableHeader = {
+    title: "#",
+    key: SERIAL_KEY,
+    sortable: false
+};
 interface SortByValue {
     key: string;
     order: "asc" | "desc";
-}
-interface TableOptions {
-    page: number;
-    itemsPerPage: number;
-    sortBy: SortByValue[];
 }
 
 const VqDataTableImpl = defineComponent({
@@ -75,10 +74,29 @@ const VqDataTableImpl = defineComponent({
             type: Array as PropType<SortByValue[]>,
             default: () => []
         },
-        /** Delay in ms before a filter change refetches. */
+        /**
+         * Text sent as `search` in the query; a change refetches from the first page, after
+         * `filter-debounce`. Handy for a search field above the table without a `VqTableFilter`.
+         */
+        search: {
+            type: String as PropType<string>,
+            default: undefined
+        },
+        /**
+         * Extra query values sent with every request, e.g. `{ status: "active" }`. A change
+         * refetches from the first page. For values the user edits, use a `VqTableFilter`.
+         */
+        params: {
+            type: Object as PropType<Record<string, unknown>>,
+            default: undefined
+        },
+        /**
+         * Delay in ms before a filter or `search` change refetches. Defaults to `0`, or to
+         * `createVuetify({ defaults: { VqDataTable: { filterDebounce } } })`.
+         */
         filterDebounce: {
             type: Number as PropType<number>,
-            default: 0
+            default: undefined
         },
         /**
          * Adds a first `#` column numbering the rows across pages (11, 12, ... on page 2
@@ -105,7 +123,11 @@ const VqDataTableImpl = defineComponent({
         const autoId = useAutoId("vq-table");
         const listId = computed(() => props.id ?? autoId);
         const filterId = computed(() => `${listId.value}_filter`);
-        const defaults = useVqDefaults("VqDataTable", { loadingColor: "primary" });
+        const defaults = useVqDefaults("VqDataTable", {
+            loadingColor: "primary",
+            filterDebounce: 0
+        });
+        const debounce = () => props.filterDebounce ?? (defaults.value.filterDebounce as number);
 
         const defaultOptions = reactive({
             page: props.page,
@@ -121,14 +143,47 @@ const VqDataTableImpl = defineComponent({
         const { fetchPage } = useListFetch(loading, (e) => emit("error", e));
         onBeforeUnmount(removeList);
 
+        const loadItems = async () => {
+            const search = props.search;
+            const page = await fetchPage(
+                props.action,
+                {
+                    ...toRaw(formFilterData.value ?? {}),
+                    ...props.params,
+                    ...(search ? { search } : {}),
+                    page: defaultOptions.page,
+                    itemsPerPage: defaultOptions.itemsPerPage,
+                    sortBy: defaultOptions.sortBy.map((item) => ({
+                        [item.key]: item.order
+                    }))
+                },
+                props.method
+            );
+            if (!page) return;
+            items.value = page.items;
+            totalItems.value = page.total ?? page.items.length;
+        };
+        // Every trigger in a tick (an options change, a filter change, a page reset) sends
+        // one request with the state as it is then.
+        const { request: load, isMounted } = useQueuedLoad(loadItems);
+
+        const reloadFromFirstPage = () => {
+            // Before the first load, keep the page the table was asked to start on.
+            if (isMounted()) defaultOptions.page = 1;
+            return load();
+        };
+
         watch(
             () => props.page,
             (val) => (defaultOptions.page = val)
         );
-        watch(
-            () => props.itemsPerPage,
-            (val) => (defaultOptions.itemsPerPage = val)
-        );
+        // Another page size makes the current page mean other rows: start from the first.
+        const setItemsPerPage = (val: number) => {
+            if (val === defaultOptions.itemsPerPage) return;
+            defaultOptions.itemsPerPage = val;
+            defaultOptions.page = 1;
+        };
+        watch(() => props.itemsPerPage, setItemsPerPage);
         // An inline `:sort-by="[...]"` is a new array on every parent render; only a
         // real change may replace the sort the user picked in the table header.
         watch(
@@ -138,46 +193,48 @@ const VqDataTableImpl = defineComponent({
             }
         );
 
-        const reloadFromFirstPage = () => {
-            // Moving the table to page 1 makes it emit update:options, which loads
-            // that page; loading here as well would send the same request twice.
-            if (defaultOptions.page !== 1) defaultOptions.page = 1;
-            else loadItems(defaultOptions);
-        };
+        // Any change to the page, page size or sort loads, from the header, the footer or a prop.
+        watch(
+            [
+                () => defaultOptions.page,
+                () => defaultOptions.itemsPerPage,
+                () => JSON.stringify(defaultOptions.sortBy)
+            ],
+            () => load()
+        );
 
-        // A different endpoint has different rows, so the current page may not exist.
-        watch(() => props.action, reloadFromFirstPage);
+        // A different endpoint or other params mean other rows, so the page may not exist.
+        watch([() => props.action, () => props.method], reloadFromFirstPage);
+        watchParams(() => props.params, reloadFromFirstPage);
+
+        let searchTimer: ReturnType<typeof setTimeout> | undefined;
+        onBeforeUnmount(() => clearTimeout(searchTimer));
+        watch(
+            () => props.search,
+            () => {
+                clearTimeout(searchTimer);
+                const delay = debounce();
+                if (delay > 0) searchTimer = setTimeout(reloadFromFirstPage, delay);
+                else reloadFromFirstPage();
+            }
+        );
 
         const { values: formFilterData } = useListFilter(filterId.value, {
             onChange: reloadFromFirstPage,
-            onReload: () => reload(),
+            onReload: () => load(),
             onReset: reloadFromFirstPage,
-            debounce: () => props.filterDebounce
+            debounce
         });
 
-        const loadItems = async (options: TableOptions) => {
-            const page = await fetchPage(
-                props.action,
-                {
-                    ...toRaw(formFilterData.value ?? {}),
-                    page: options.page,
-                    itemsPerPage: options.itemsPerPage,
-                    sortBy: options.sortBy.map((item) => ({ [item.key]: item.order }))
-                },
-                props.method
-            );
-            if (!page) return;
-            items.value = page.items;
-            totalItems.value = page.total;
-        };
-
         /** Fetches the current page again. */
-        const reload = () => loadItems(defaultOptions);
+        const reload = () => load();
         expose({ reload });
 
         // Rows on earlier pages; itemsPerPage is -1 when one page shows every row.
         const serialOffset = computed(() =>
-            defaultOptions.itemsPerPage > 0 ? (defaultOptions.page - 1) * defaultOptions.itemsPerPage : 0
+            defaultOptions.itemsPerPage > 0
+                ? (defaultOptions.page - 1) * defaultOptions.itemsPerPage
+                : 0
         );
         const serialSlot = {
             [`item.${SERIAL_KEY}`]: ({ index }: { index: number }) => serialOffset.value + index + 1
@@ -188,15 +245,16 @@ const VqDataTableImpl = defineComponent({
             const serial = props.serialNo && headers;
             return (
                 <VDataTableServer
-                    loading={loading.value ? (props.loadingColor ?? defaults.value.loadingColor) : false}
+                    loading={
+                        loading.value ? (props.loadingColor ?? defaults.value.loadingColor) : false
+                    }
                     page={defaultOptions.page}
                     itemsPerPage={defaultOptions.itemsPerPage}
                     sortBy={defaultOptions.sortBy}
                     items={items.value}
                     itemsLength={totalItems.value}
-                    onUpdate:options={loadItems}
                     onUpdate:page={(val: number) => (defaultOptions.page = val)}
-                    onUpdate:itemsPerPage={(val: number) => (defaultOptions.itemsPerPage = val)}
+                    onUpdate:itemsPerPage={setItemsPerPage}
                     onUpdate:sortBy={(val: SortByValue[]) => (defaultOptions.sortBy = val)}
                     v-slots={serial ? { ...serialSlot, ...slots } : slots}
                     {...attrs}
@@ -212,9 +270,11 @@ type VDataTableServerInstance<TItem = any> = ComponentInstance<
 >;
 
 /** VqDataTable's template type, with rows of type `TItem` in VDataTableServer's slots. */
+// Props come from the plain type: instantiating Vuetify's generic constructor keeps only
+// some of them (no `show-select`, `density`...). The instantiated type still types slots.
 export type VqDataTableComponent<TItem = any> = typeof VqDataTableImpl &
     TemplateComponent<
-        Omit<VDataTableServerInstance<TItem>["$props"], "items" | "itemsLength"> &
+        Omit<InstanceType<typeof VDataTableServer>["$props"], "items" | "itemsLength"> &
             ComponentInstance<typeof VqDataTableImpl>["$props"],
         VDataTableServerInstance<TItem>["$slots"]
     >;
@@ -228,7 +288,9 @@ export type VqDataTableComponent<TItem = any> = typeof VqDataTableImpl &
  */
 export const VqDataTable = VqDataTableImpl as VqDataTableComponent;
 /** The instance a template ref to `VqDataTable` holds, with `reload()` to fetch the current page again. */
-export type VqDataTable = ComponentInstance<typeof VqDataTableImpl> & { reload: () => Promise<void> };
+export type VqDataTable = ComponentInstance<typeof VqDataTableImpl> & {
+    reload: () => Promise<void>;
+};
 
 /**
  * Returns `VqDataTable` typed for rows of `TItem`, so slot props such as `item` in

@@ -1,7 +1,7 @@
 import { computed, defineComponent, onBeforeUnmount, PropType, watch, type VNode } from "vue";
-import { Form as VForm, useFormValues, type SubmissionHandler } from "vee-validate";
+import { Form as VeeForm, useFormValues, type SubmissionHandler } from "vee-validate";
 import { useListFilterStore } from "../../stores/listFilter";
-import type { Form as VFormType } from "vee-validate";
+import type { Form as VeeFormType } from "vee-validate";
 import type { ComponentInstance, TemplateComponent } from "../../types";
 
 /**
@@ -48,13 +48,13 @@ const VqTableFilterImpl = defineComponent({
         const noopSubmit = () => {};
 
         return () => (
-            <VForm
+            <VeeForm
                 {...{ id: filterKey.value }}
                 {...attrs}
                 onSubmit={(attrs.onSubmit as SubmissionHandler | undefined) ?? noopSubmit}
             >
                 <FilterValuesSync filterKey={filterKey.value} v-slots={slots} />
-            </VForm>
+            </VeeForm>
         );
     }
 });
@@ -65,7 +65,7 @@ const VqTableFilterImpl = defineComponent({
  */
 export const VqTableFilter = VqTableFilterImpl as typeof VqTableFilterImpl &
     TemplateComponent<
-        ComponentInstance<typeof VFormType>["$props"] &
+        ComponentInstance<typeof VeeFormType>["$props"] &
             ComponentInstance<typeof VqTableFilterImpl>["$props"],
         { default?: () => VNode[] }
     >;

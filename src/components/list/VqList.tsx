@@ -8,15 +8,22 @@ import {
     watch,
     toRaw,
     toRefs,
+    ref,
     VNode
 } from "vue";
 
-import { VList } from "vuetify/components";
+import { VBtn, VInfiniteScroll, VList } from "vuetify/components";
+import { useVqText } from "../../config/locale";
 import { VqListLoadMoreBtn } from "./VqListLoadMoreBtn";
 import { useListRepository } from "../../composables/useListItems";
 import { useListFilter } from "../../composables/useListFilter";
 import { useListFetch } from "../../composables/useListFetch";
-import { useAutoId, provideTableListId, provideVqList } from "../../composables/context";
+import {
+    useAutoId,
+    provideTableListId,
+    provideVqList,
+    type VqListLoadStatus
+} from "../../composables/context";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
 
 type TValue = unknown;
@@ -60,12 +67,26 @@ const VqListImpl = defineComponent({
         },
         /**
          * Shows a "Load more" button below the list until every item is loaded. Ignored
-         * when a `load-more` slot is given; turn it off to load pages yourself, such as
-         * on scroll with the `loadMore` slot prop.
+         * when a `load-more` slot is given or with `infinite`; turn it off to load pages
+         * yourself with the `loadMore` slot prop.
          */
         loadMoreBtn: {
             type: Boolean,
             default: true
+        },
+        /**
+         * Loads the next page as the end of the list scrolls into view, with Vuetify's
+         * `VInfiniteScroll`, instead of showing a load-more button. Its `loading`, `empty`
+         * and `error` slots can be given to VqList.
+         */
+        infinite: {
+            type: Boolean,
+            default: false
+        },
+        /** Props for the VInfiniteScroll of `infinite`, such as `{ height: 400 }` or `{ mode: "manual" }`. */
+        infiniteProps: {
+            type: Object as PropType<VInfiniteScrollProps>,
+            default: undefined
         }
     },
     emits: {
@@ -82,7 +103,13 @@ const VqListImpl = defineComponent({
         const { removeList, collectListValues } = useListRepository(filterId.value);
         const { items, finished, loading } = toRefs(collectListValues<TValue>());
 
-        const { fetchPage: fetchItems } = useListFetch(loading, (e) => emit("error", e));
+        let failed = false;
+        const { fetchPage: fetchItems } = useListFetch(loading, (e) => {
+            failed = true;
+            emit("error", e);
+        });
+        const text = useVqText();
+        const infiniteScroll = ref<{ reset: () => void }>();
         onBeforeUnmount(removeList);
 
         const listOptions = reactive({
@@ -90,9 +117,11 @@ const VqListImpl = defineComponent({
             page_size: props.pageSize
         });
 
-        const reloadFromFirstPage = () => {
+        const reloadFromFirstPage = async () => {
             listOptions.page = 1;
-            fetchPage();
+            await fetchPage();
+            // An infinite scroll stops asking for pages once told "empty"; the list restarted.
+            infiniteScroll.value?.reset();
         };
 
         const { values: formFilterData } = useListFilter(filterId.value, {
@@ -111,7 +140,11 @@ const VqListImpl = defineComponent({
         );
         watch(() => props.action, reloadFromFirstPage);
 
-        const fetchPage = async () => {
+        // The latest page request, which a repeat loadMore waits for instead of sending another.
+        let pending: Promise<void> = Promise.resolve();
+        const fetchPage = () => (pending = requestPage());
+        const requestPage = async () => {
+            failed = false;
             const res = await fetchItems(
                 props.action,
                 { ...toRaw(formFilterData.value ?? {}), ...toRaw(listOptions) },
@@ -124,10 +157,12 @@ const VqListImpl = defineComponent({
         };
 
         // Public: a repeat call (scroll handlers fire often) must not abort the
-        // in-flight page or request past the end.
-        const loadMore = () => {
-            if (loading.value || finished.value) return;
-            fetchPage();
+        // in-flight page or request past the end. Resolves once the page is in.
+        const loadMore = async (): Promise<VqListLoadStatus> => {
+            if (finished.value) return "empty";
+            if (!loading.value) fetchPage();
+            await pending;
+            return failed ? "error" : finished.value ? "empty" : "ok";
         };
 
         onMounted(fetchPage);
@@ -141,39 +176,73 @@ const VqListImpl = defineComponent({
         });
 
         return () => {
-            const { default: defaultSlot, "load-more": loadMoreSlot, ...listSlots } = slots;
+            const {
+                default: defaultSlot,
+                "load-more": loadMoreSlot,
+                loading: loadingSlot,
+                empty: emptySlot,
+                error: errorSlot,
+                ...listSlots
+            } = slots;
             const slotProps = {
                 items: items.value,
                 loadMore,
                 finished: finished.value,
                 loading: loading.value
             };
+
             // Only take over VList's default slot when given content, so it can
             // still render `items` itself (item-title / item-value attrs).
-            const content =
-                defaultSlot || loadMoreSlot
-                    ? {
-                          default: () => [defaultSlot?.(slotProps), loadMoreSlot?.(slotProps)]
-                      }
-                    : {};
-
-            return (
-                <>
-                    <VList
-                        items={items.value}
-                        v-slots={{ ...listSlots, ...content }}
-                        {...attrs}
-                    ></VList>
-                    {!loadMoreSlot && props.loadMoreBtn && (
-                        <div class="d-flex justify-center pa-2">
-                            <VqListLoadMoreBtn />
-                        </div>
-                    )}
-                </>
+            const list = (
+                <VList
+                    items={items.value}
+                    v-slots={
+                        defaultSlot
+                            ? { ...listSlots, default: () => defaultSlot(slotProps) }
+                            : listSlots
+                    }
+                    {...attrs}
+                />
             );
+
+            const more = loadMoreSlot
+                ? loadMoreSlot(slotProps)
+                : !props.infinite &&
+                  props.loadMoreBtn && (
+                      <div class="d-flex justify-center pa-2">
+                          <VqListLoadMoreBtn />
+                      </div>
+                  );
+
+            if (!props.infinite) return [list, more];
+
+            return [
+                <VInfiniteScroll
+                    ref={infiniteScroll}
+                    {...props.infiniteProps}
+                    onLoad={({ done }: { done: (status: VqListLoadStatus) => void }) =>
+                        loadMore().then(done)
+                    }
+                    v-slots={{
+                        default: () => list,
+                        loading: loadingSlot,
+                        empty: emptySlot,
+                        // Without an error slot VInfiniteScroll shows nothing, leaving no way to retry.
+                        error:
+                            errorSlot ??
+                            (({ props: retry }: { props: Record<string, unknown> }) => (
+                                <VBtn variant="outlined" {...retry} text={text("loadMore")} />
+                            ))
+                    }}
+                />,
+                more
+            ];
         };
     }
 });
+
+type VInfiniteScrollInstance = ComponentInstance<typeof VInfiniteScroll>;
+type VInfiniteScrollProps = Omit<VInfiniteScrollInstance["$props"], "onLoad">;
 
 type VListInstance<TItem = any> = ComponentInstance<
     typeof VList<unknown, unknown, unknown, readonly TItem[]>
@@ -183,8 +252,12 @@ type VListInstance<TItem = any> = ComponentInstance<
 export interface VqListSlotProps<TItem = any> {
     /** Every item loaded so far. */
     items: TItem[];
-    /** Fetches the next page; ignored while loading or once finished. */
-    loadMore: () => void;
+    /**
+     * Fetches the next page; while one is loading it waits for that one instead, and once
+     * finished it does nothing. Resolves to `"ok"`, `"empty"` or `"error"`, as
+     * VInfiniteScroll's `done` takes them.
+     */
+    loadMore: () => Promise<VqListLoadStatus>;
     /** All items are loaded. */
     finished: boolean;
     /** A page is being fetched. */
@@ -199,7 +272,7 @@ export type VqListComponent<TItem = any> = typeof VqListImpl &
         Omit<VListInstance<TItem>["$slots"], "default"> & {
             default?: (props: VqListSlotProps<TItem>) => VNode[];
             "load-more"?: (props: VqListSlotProps<TItem>) => VNode[];
-        }
+        } & Pick<VInfiniteScrollInstance["$slots"], "loading" | "empty" | "error">
     >;
 
 /**
@@ -214,7 +287,10 @@ export const VqList = VqListImpl as VqListComponent;
  * The instance a template ref to `VqList` holds, with `reload()` to fetch from the first
  * page again and `loadMore()` to append the next page.
  */
-export type VqList = ComponentInstance<typeof VqListImpl> & { reload: () => void; loadMore: () => void };
+export type VqList = ComponentInstance<typeof VqListImpl> & {
+    reload: () => Promise<void>;
+    loadMore: () => Promise<VqListLoadStatus>;
+};
 
 /**
  * Returns `VqList` typed for items of `TItem`, so `items` in the `default` and

@@ -8,8 +8,15 @@ export interface VqListContext {
     loading: Readonly<Ref<boolean>>;
     finished: Readonly<Ref<boolean>>;
     tableListId: string;
-    loadMore: () => void;
+    loadMore: () => Promise<VqListLoadStatus>;
 }
+
+/**
+ * What `loadMore()` reports once the page is in: `"ok"` (more to load), `"empty"` (every
+ * item is loaded) or `"error"` (the request failed). The statuses `VInfiniteScroll`'s
+ * `done` takes.
+ */
+export type VqListLoadStatus = "ok" | "empty" | "error";
 
 export const provideFormId = (id: Readonly<Ref<string>>) => provide("formId", id);
 export const injectFormId = () =>

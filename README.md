@@ -268,7 +268,15 @@ A "Load more" button below the list fetches the next page and hides once everyth
 </template>
 ```
 
-To load on scroll instead, turn the button off and call `loadMore` yourself: `<VqList action="posts" :load-more-btn="false" v-slot="{ items, loadMore }">`. A `#load-more` slot replaces the button.
+To load on scroll instead, set `infinite`. The list is wrapped in Vuetify's `VInfiniteScroll`, which asks for the next page as the end of the list comes into view (in the window, or in the list's own box when it has a `height`). `infinite-props` go to it, and VqList's `#loading`, `#empty` and `#error` slots replace its own; after a failed page a "Load more" button retries:
+
+```vue
+<VqList action="posts" infinite :infinite-props="{ height: 400 }" v-slot="{ items }">
+  <v-list-item v-for="post in items" :key="post.id" :title="post.title" />
+</VqList>
+```
+
+A `#load-more` slot replaces the button below the list. To page some other way, turn the button off and call `loadMore` from the slot props; it resolves to `"ok"`, `"empty"` or `"error"` once the page is in, so it also fits a `VInfiniteScroll` of your own: `@load="({ done }) => loadMore().then(done)"`.
 
 ### Filter + table pattern
 
@@ -500,8 +508,10 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. Fo
 | `pageSize` | `number` | `10`    | Items per page                       |
 | `filterDebounce` | `number` | `0` | Delay (ms) before a filter change refetches |
 | `loadMoreBtn` | `boolean` | `true` | Shows a "Load more" button below the list |
+| `infinite` | `boolean` | `false` | Loads pages on scroll with `VInfiniteScroll` instead of the button |
+| `infiniteProps` | `object` | — | Props for that `VInfiniteScroll`, e.g. `{ height: 400 }` or `{ mode: "manual" }` |
 
-**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`; a `load-more` slot replaces the default button. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails. A template ref has `reload()` (from the first page) and `loadMore()`.
+**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`. `default` is the list's content; `load-more` replaces the button below the list. With `infinite`, `loading`, `empty` and `error` go to `VInfiniteScroll`. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails. A template ref has `reload()` (from the first page) and `loadMore()`.
 
 **`VqTableFilter`**
 

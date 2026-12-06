@@ -333,9 +333,9 @@ Use inside a `VqForm` / `useVqForm` wrapper — they bind to form state and disp
 | `VqTextarea`     | Textarea bound to form state                        |
 | `VqAutocomplete` | Autocomplete/select, supports remote items          |
 | `VqCheckbox`     | Checkbox bound to form state                        |
-| `VqDatePicker`   | Date picker bound to form state                     |
-| `VqTimePicker`   | Time picker bound to form state                     |
-| `VqColorPicker`  | Color picker bound to form state                    |
+| `VqDatePicker`   | `VDateInput` bound to form state                    |
+| `VqTimePicker`   | Text field with a `VTimePicker` menu                |
+| `VqColorPicker`  | `VColorInput` bound to form state                   |
 | `VqOtpInput`     | OTP input bound to form state                       |
 | `VqFileInput`    | File input bound to form state                      |
 | `VqFileUpload`   | File upload with upload handling                    |
@@ -343,7 +343,7 @@ Use inside a `VqForm` / `useVqForm` wrapper — they bind to form state and disp
 
 Fields validate on submit. Once a field shows an error, it re-validates as its value changes, so the message clears when corrected.
 
-`VqDatePicker`, `VqTimePicker`, and `VqColorPicker` render a read-only text field that opens the picker. `id` and `placeholder` go to the text field, and other attributes go to the picker; use `field-props` for anything else on the text field, e.g. `:field-props="{ variant: 'outlined' }"`. Set `type` to open the picker in a dialog instead of a menu. Space or ArrowDown opens the picker from the keyboard; Enter still submits the form.
+`VqDatePicker` and `VqColorPicker` are Vuetify's `VDateInput` and `VColorInput` bound to the form, so they take those components' props: text field props (`label`, `variant`, ...), picker props (`min`, `max`, `allowed-dates`, `mode`, ...), `menu-props` and `picker-props`. `VqDatePicker` shows the date in the format of Vuetify's locale (set `display-format` to change it) and lets the user type one. `VqTimePicker` follows the same shape: attrs go to its read-only text field, `picker-props` (e.g. `{ format: '24hr' }`) to the `VTimePicker`, `menu-props` to the menu; Space or ArrowDown opens it, Enter still submits the form.
 
 > **`VqDatePicker` values.** Picking a date stores a `YYYY-MM-DD` string, the same day in every time zone. Initial values can be `YYYY-MM-DD`, a date at UTC midnight such as Laravel's `2024-01-15T00:00:00.000000Z`, or a `Date`. Set `:date-only="false"` to store a `Date` at local midnight instead, which JSON serializes to the previous day anywhere east of Greenwich.
 

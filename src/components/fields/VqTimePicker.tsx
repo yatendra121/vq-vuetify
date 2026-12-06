@@ -1,39 +1,77 @@
-import { defineComponent, toRef } from "vue";
-import { VTimePicker } from "vuetify/components";
+import { defineComponent, ref, toRef, type PropType } from "vue";
+import { VMenu, VTextField, VTimePicker } from "vuetify/components";
 import type { ComponentInstance } from "../../types";
 import { useVqField } from "../../composables/useVqField";
-import { pickerFieldProps, usePickerField } from "./pickerField";
-import { useVqLocale } from "../../config/locale";
 
+type VTimePickerProps = ComponentInstance<typeof VTimePicker>["$props"];
+type VMenuProps = ComponentInstance<typeof VMenu>["$props"];
+
+// Vuetify core has no time input yet (VTimeInput is in labs), so this follows the
+// shape of VDateInput and VColorInput: a text field with the picker in a menu.
 const VqTimePickerImpl = defineComponent({
     name: "VqTimePicker",
-    // Attrs are placed by hand; the picker's aren't read until its menu first opens.
-    inheritAttrs: false,
-    props: pickerFieldProps,
+    props: {
+        /** Path of the field in the enclosing form's values, e.g. `startsAt`. */
+        name: {
+            type: String,
+            required: true
+        },
+        /** Props for the VTimePicker in the menu, e.g. `{ format: "24hr" }`. */
+        pickerProps: {
+            type: Object as PropType<VTimePickerProps>,
+            default: undefined
+        },
+        /** Props for the VMenu. */
+        menuProps: {
+            type: Object as PropType<VMenuProps>,
+            default: undefined
+        }
+    },
     setup(props, { attrs, slots }) {
         const { value, errorMessage } = useVqField<string | undefined>(toRef(props, "name"));
-        const locale = useVqLocale();
+        const menu = ref(false);
 
-        const { render } = usePickerField(props, attrs);
+        // The field is read-only, so the keyboard opens the menu; Enter still submits.
+        const onKeydown = (event: KeyboardEvent) => {
+            if (event.key === " " || event.key === "ArrowDown") {
+                event.preventDefault();
+                menu.value = true;
+            }
+        };
 
-        return () =>
-            render(value.value, errorMessage.value, (pickerAttrs) => (
-                <VTimePicker
-                    title={locale.selectTime}
-                    format="24hr"
-                    v-model={value.value}
-                    v-slots={slots}
-                    {...pickerAttrs}
-                ></VTimePicker>
-            ));
+        return () => (
+            <VTextField
+                modelValue={value.value}
+                errorMessages={errorMessage.value}
+                focused={menu.value || undefined}
+                readonly
+                {...{ onKeydown }}
+                v-slots={slots}
+                {...attrs}
+            >
+                <VMenu
+                    v-model={menu.value}
+                    activator="parent"
+                    closeOnContentClick={false}
+                    minWidth={0}
+                    {...props.menuProps}
+                >
+                    <VTimePicker
+                        modelValue={value.value}
+                        onUpdate:modelValue={(val: string | null) => (value.value = val ?? undefined)}
+                        {...props.pickerProps}
+                    />
+                </VMenu>
+            </VTextField>
+        );
     }
 });
 
 /**
- * A read-only text field that opens a `VTimePicker` in a menu (or a dialog with `type`) and
- * binds the picked time to the form field `name`, showing its validation error.
- * Other attrs, events and slots go to the VTimePicker; `fieldProps` goes to the text field.
+ * A read-only text field with a `VTimePicker` in a menu, bound to the form field `name`
+ * (an `HH:mm` string) and showing its validation error. Takes every VTextField prop, event
+ * and slot; `picker-props` and `menu-props` go to the picker and its menu, as in VDateInput.
  */
-export const VqTimePicker = VqTimePickerImpl as typeof VqTimePickerImpl & typeof VTimePicker;
+export const VqTimePicker = VqTimePickerImpl as typeof VqTimePickerImpl & typeof VTextField;
 /** The instance a template ref to `VqTimePicker` holds. */
 export type VqTimePicker = ComponentInstance<typeof VqTimePickerImpl>;

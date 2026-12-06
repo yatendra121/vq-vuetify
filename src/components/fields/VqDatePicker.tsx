@@ -1,18 +1,19 @@
 import { computed, defineComponent, PropType, toRef } from "vue";
-import { VDatePicker } from "vuetify/components";
+import { VDateInput } from "vuetify/components";
 import type { ComponentInstance } from "../../types";
 import { useVqField } from "../../composables/useVqField";
-import { pickerFieldProps, usePickerField } from "./pickerField";
 import { formatDate, parseDate, type DateValue } from "../../utils/date";
 
-type Value = DateValue | DateValue[] | undefined;
+type Value = DateValue | DateValue[] | null | undefined;
 
 const VqDatePickerImpl = defineComponent({
     name: "VqDatePicker",
-    // Attrs are placed by hand; the picker's aren't read until its menu first opens.
-    inheritAttrs: false,
     props: {
-        ...pickerFieldProps,
+        /** Path of the field in the enclosing form's values, e.g. `birthday`. */
+        name: {
+            type: String,
+            required: true
+        },
         /** Pick several dates (`true`), a range (`"range"`), or up to that many dates (a number). */
         multiple: {
             type: [Boolean, String, Number] as PropType<boolean | "range" | number | string>,
@@ -31,45 +32,41 @@ const VqDatePickerImpl = defineComponent({
     setup(props, { attrs, slots }) {
         const { value, errorMessage } = useVqField<Value>(toRef(props, "name"));
 
+        // VDateInput works with Date objects; a stored calendar day becomes local midnight.
         const dates = computed(() => {
             const current = value.value;
             if (!current) return [];
             const list = Array.isArray(current) ? current : [current];
             return list.map(parseDate).filter((date): date is Date => !!date);
         });
-
-        const pickerValue = computed(() => (props.multiple ? dates.value : dates.value[0]));
-        const displayValue = computed(() => dates.value.map(formatDate).join(", ") || undefined);
-
-        const { open: modal, render } = usePickerField(props, attrs);
+        const inputValue = computed(() => (props.multiple ? dates.value : (dates.value[0] ?? null)));
 
         const toStoredDate = (val: DateValue) =>
             props.dateOnly && val instanceof Date ? formatDate(val) : val;
 
         const updateValue = (val: Value) => {
-            if (val === undefined) value.value = val;
+            if (val == null) value.value = undefined;
             else value.value = Array.isArray(val) ? val.map(toStoredDate) : toStoredDate(val);
-            if (!props.multiple) modal.value = false;
         };
 
-        return () =>
-            render(displayValue.value, errorMessage.value, (pickerAttrs) => (
-                <VDatePicker
-                    multiple={props.multiple}
-                    modelValue={pickerValue.value}
-                    onUpdate:modelValue={updateValue}
-                    v-slots={slots}
-                    {...pickerAttrs}
-                ></VDatePicker>
-            ));
+        return () => (
+            <VDateInput
+                multiple={props.multiple}
+                modelValue={inputValue.value}
+                onUpdate:modelValue={updateValue}
+                errorMessages={errorMessage.value}
+                v-slots={slots}
+                {...attrs}
+            />
+        );
     }
 });
 
 /**
- * A read-only text field that opens a `VDatePicker` in a menu (or a dialog with `type`) and
- * binds the picked date to the form field `name`, showing its validation error.
- * Other attrs, events and slots go to the VDatePicker; `fieldProps` goes to the text field.
+ * A `v-date-input` (a text field with a date picker menu) bound to the form field `name`,
+ * showing its validation error. Takes every VDateInput prop, event and slot: text field
+ * props such as `label` and `variant`, and picker props such as `min` and `max`.
  */
-export const VqDatePicker = VqDatePickerImpl as typeof VqDatePickerImpl & typeof VDatePicker;
+export const VqDatePicker = VqDatePickerImpl as typeof VqDatePickerImpl & typeof VDateInput;
 /** The instance a template ref to `VqDatePicker` holds. */
 export type VqDatePicker = ComponentInstance<typeof VqDatePickerImpl>;

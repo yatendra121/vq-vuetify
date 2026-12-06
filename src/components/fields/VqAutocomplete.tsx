@@ -57,11 +57,9 @@ const VqAutocompleteImpl = defineComponent({
             <>
                 <VAutocomplete
                     loading={loading.value}
-                    error={!!errorMessage.value}
                     modelValue={value.value}
                     onUpdate:modelValue={updateModelValue}
                     error-messages={errorMessage.value}
-                    messages={errorMessage.value}
                     items={items.value}
                     v-slots={slots}
                     {...attrs}

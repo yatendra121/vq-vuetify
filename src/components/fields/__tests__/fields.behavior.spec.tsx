@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import {
     VAutocomplete,
-    VColorPicker,
-    VDatePicker,
+    VColorInput,
+    VDateInput,
     VFileInput,
     VMenu,
     VMessages,
@@ -30,12 +30,6 @@ import { VqColorPicker } from "../VqColorPicker";
 import { VqTimePicker } from "../VqTimePicker";
 import { VqSubmitBtn } from "../../form/VqSubmitBtn";
 import { useFormStore } from "../../../stores/form";
-
-const pickers: Record<string, any> = {
-    VqDatePicker: VDatePicker,
-    VqTimePicker: VTimePicker,
-    VqColorPicker: VColorPicker
-};
 
 // vee-validate debounces schema validation by 5ms, past what flushPromises waits.
 // A 422 rejection shaped like axios's, which the real readErrorResponse reads.
@@ -75,12 +69,21 @@ describe("field wrappers behaviour", () => {
             else process.env.TZ = originalTz;
         });
 
+        const shown = (wrapper: VueWrapper<any>) =>
+            wrapper.findComponent(VDateInput).props("modelValue") as Date | Date[] | null;
+        const day = (date: Date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()];
+
+        it("renders a VDateInput", () => {
+            const wrapper = inForm(() => <VqDatePicker name="d" />);
+            expect(wrapper.findComponent(VDateInput).exists()).toBe(true);
+        });
+
         it("shows a date-only value on its own calendar day west of Greenwich", () => {
             process.env.TZ = "America/New_York";
             const wrapper = inForm(() => <VqDatePicker name="d" />, {
                 initialValues: { d: "2024-01-15" }
             });
-            expect(wrapper.find("input").element.value).toBe("2024-01-15");
+            expect(day(shown(wrapper) as Date)).toEqual([2024, 1, 15]);
         });
 
         it.each([
@@ -90,7 +93,7 @@ describe("field wrappers behaviour", () => {
         ])("shows %s (a date at UTC midnight) on its own day west of Greenwich", (value) => {
             process.env.TZ = "America/New_York";
             const wrapper = inForm(() => <VqDatePicker name="d" />, { initialValues: { d: value } });
-            expect(wrapper.find("input").element.value).toBe("2024-01-15");
+            expect(day(shown(wrapper) as Date)).toEqual([2024, 1, 15]);
         });
 
         it("keeps the local time of a timestamp that isn't at UTC midnight", () => {
@@ -98,28 +101,26 @@ describe("field wrappers behaviour", () => {
             const wrapper = inForm(() => <VqDatePicker name="d" />, {
                 initialValues: { d: "2024-01-15T03:00:00Z" }
             });
-            expect(wrapper.find("input").element.value).toBe("2024-01-14");
+            expect(day(shown(wrapper) as Date)).toEqual([2024, 1, 14]);
         });
 
         it("shows nothing for an unparseable value", () => {
             const wrapper = inForm(() => <VqDatePicker name="d" />, {
                 initialValues: { d: "not a date" }
             });
+            expect(shown(wrapper)).toBeNull();
             expect(wrapper.find("input").element.value).toBe("");
         });
 
-        it("displays every selected date in multiple mode", () => {
+        it("passes every selected date in multiple mode", () => {
             const wrapper = inForm(() => <VqDatePicker name="d" multiple />, {
                 initialValues: { d: ["2024-01-15", "2024-01-16"] }
             });
-            expect(wrapper.find("input").element.value).toBe("2024-01-15, 2024-01-16");
-        });
-
-        it("forwards multiple to VDatePicker", async () => {
-            const wrapper = inForm(() => <VqDatePicker name="d" multiple />);
-            wrapper.findComponent(VMenu).vm.$emit("update:modelValue", true);
-            await flushPromises();
-            expect(wrapper.findComponent(VDatePicker).props("multiple")).toBe(true);
+            expect((shown(wrapper) as Date[]).map(day)).toEqual([
+                [2024, 1, 15],
+                [2024, 1, 16]
+            ]);
+            expect(wrapper.findComponent(VDateInput).props("multiple")).toBe(true);
         });
 
         describe("value stored after picking a date", () => {
@@ -130,9 +131,7 @@ describe("field wrappers behaviour", () => {
             const pick = async (props: Record<string, unknown>, picked: unknown) => {
                 vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
                 const wrapper = inForm(() => <VqDatePicker name="d" {...props} />);
-                wrapper.findComponent(VMenu).vm.$emit("update:modelValue", true);
-                await flushPromises();
-                wrapper.findComponent(VDatePicker).vm.$emit("update:modelValue", picked);
+                wrapper.findComponent(VDateInput).vm.$emit("update:modelValue", picked);
                 await flushPromises();
                 await wrapper.find("form").trigger("submit");
                 await settle();
@@ -159,82 +158,83 @@ describe("field wrappers behaviour", () => {
                 ]);
                 expect(d).toEqual(["2024-01-15", "2024-01-16"]);
             });
+
+            it("clears the value when the input is cleared", async () => {
+                const { d } = await pick({}, null);
+                expect(d).toBeUndefined();
+            });
         });
 
-        it("applies fieldProps to the text field", () => {
+        it("passes VDateInput's own props through", () => {
             const wrapper = inForm(() => (
-                <VqDatePicker name="d" fieldProps={{ variant: "outlined" }} />
+                <VqDatePicker name="d" label="Birthday" variant="outlined" min="2024-01-01" />
             ));
-            expect(wrapper.findComponent(VTextField).props("variant")).toBe("outlined");
+            const input = wrapper.findComponent(VDateInput);
+            expect(input.props("label")).toBe("Birthday");
+            expect(input.props("variant")).toBe("outlined");
+            expect(input.props("min")).toBe("2024-01-01");
+        });
+
+        it("shows a validation error", async () => {
+            const wrapper = inForm(() => <VqDatePicker name="d" />, {
+                validationSchema: object({ d: string().required("Pick a date") })
+            });
+            await wrapper.find("form").trigger("submit");
+            await settle();
+            expect(wrapper.findComponent(VDateInput).props("errorMessages")).toBe("Pick a date");
+            expect(wrapper.text()).toContain("Pick a date");
         });
     });
 
-    describe.each([
-        ["VqDatePicker", VqDatePicker],
-        ["VqTimePicker", VqTimePicker],
-        ["VqColorPicker", VqColorPicker]
-    ])("%s keyboard", (name, Picker: any) => {
+    describe("VqTimePicker", () => {
         it.each([" ", "ArrowDown"])("opens on %j", async (key) => {
-            const wrapper = inForm(() => <Picker name="p" />);
+            const wrapper = inForm(() => <VqTimePicker name="t" />);
             await wrapper.find("input").trigger("keydown", { key });
             await flushPromises();
             expect(wrapper.findComponent(VMenu).props("modelValue")).toBe(true);
         });
 
         it("leaves Enter and other keys alone", async () => {
-            const wrapper = inForm(() => <Picker name="p" />);
+            const wrapper = inForm(() => <VqTimePicker name="t" />);
             await wrapper.find("input").trigger("keydown", { key: "Enter" });
             await wrapper.find("input").trigger("keydown", { key: "a" });
             await flushPromises();
             expect(wrapper.findComponent(VMenu).props("modelValue")).toBe(false);
         });
 
-        it("puts id and placeholder on the text field, without a Vue warning", () => {
+        it("sends attrs to the text field and picker-props to the picker", async () => {
             const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-            const wrapper = inForm(() => <Picker id="dob" name="p" placeholder="Pick one" />);
-
-            expect(wrapper.find("input").attributes("id")).toBe("dob");
-            expect(wrapper.find("input").attributes("placeholder")).toBe("Pick one");
-            expect(warn.mock.calls.flat().join(" ")).not.toContain("Extraneous");
-            warn.mockRestore();
-        });
-
-        it("does not warn about attrs that go to the unopened picker", () => {
-            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-            inForm(() => <Picker name="p" {...{ elevation: 4 }} />);
-            expect(warn.mock.calls.flat().join(" ")).not.toContain("Extraneous");
-            warn.mockRestore();
-        });
-
-        it("still sends other attrs to the picker, and not to the text field", async () => {
             const wrapper = inForm(() => (
-                <Picker id="dob" name="p" {...{ "data-test": "x", elevation: 4 }} />
+                <VqTimePicker
+                    id="at"
+                    name="t"
+                    label="Starts at"
+                    variant="outlined"
+                    pickerProps={{ format: "24hr" }}
+                />
             ));
-            expect(wrapper.find("input").attributes("data-test")).toBeUndefined();
+            expect(wrapper.find("input").attributes("id")).toBe("at");
+            expect(wrapper.findComponent(VTextField).props("variant")).toBe("outlined");
 
             wrapper.findComponent(VMenu).vm.$emit("update:modelValue", true);
             await flushPromises();
-
-            const picker = wrapper.findComponent(pickers[name]) as unknown as VueWrapper<any>;
-            expect(picker.props("elevation")).toBe(4);
-            expect(picker.attributes("data-test")).toBe("x");
-            expect(picker.attributes("id")).toBeUndefined();
+            expect(wrapper.findComponent(VTimePicker).props("format")).toBe("24hr");
+            expect(warn.mock.calls.flat().join(" ")).not.toContain("Extraneous");
+            warn.mockRestore();
         });
 
-        it("lets fieldProps override id and placeholder", () => {
-            const wrapper = inForm(() => (
-                <Picker id="a" name="p" fieldProps={{ id: "b" }} />
-            ));
-            expect(wrapper.find("input").attributes("id")).toBe("b");
-        });
-
-        it("still runs a consumer's onKeydown from fieldProps", async () => {
-            const onKeydown = vi.fn();
-            const wrapper = inForm(() => <Picker name="p" fieldProps={{ onKeydown }} />);
-            await wrapper.find("input").trigger("keydown", { key: " " });
+        it("stores the picked time", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
+            const wrapper = inForm(() => <VqTimePicker name="t" />);
+            wrapper.findComponent(VMenu).vm.$emit("update:modelValue", true);
             await flushPromises();
-            expect(onKeydown).toHaveBeenCalledTimes(1);
-            expect(wrapper.findComponent(VMenu).props("modelValue")).toBe(true);
+            wrapper.findComponent(VTimePicker).vm.$emit("update:modelValue", "09:30");
+            await flushPromises();
+
+            expect(wrapper.find("input").element.value).toBe("09:30");
+            await wrapper.find("form").trigger("submit");
+            await settle();
+            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ t: "09:30" });
         });
     });
 
@@ -317,11 +317,13 @@ describe("field wrappers behaviour", () => {
     });
 
     describe("VqColorPicker", () => {
-        it("does not render an object value as [object Object]", () => {
-            const wrapper = inForm(() => <VqColorPicker name="c" />, {
-                initialValues: { c: { r: 1, g: 2, b: 3 } }
+        it("renders a VColorInput bound to the field", () => {
+            const wrapper = inForm(() => <VqColorPicker name="c" label="Colour" />, {
+                initialValues: { c: "#ff0000" }
             });
-            expect(wrapper.find("input").element.value).not.toContain("[object Object]");
+            const input = wrapper.findComponent(VColorInput);
+            expect(input.props("modelValue")).toBe("#ff0000");
+            expect(input.props("label")).toBe("Colour");
         });
     });
 

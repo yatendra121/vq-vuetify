@@ -24,11 +24,10 @@ export const defineVqField = (componentName: string, Field: Component) =>
                     Field,
                     mergeProps(
                         {
-                            error: !!errorMessage.value,
                             modelValue: value.value,
                             "onUpdate:modelValue": (val: unknown) => (value.value = val),
-                            errorMessages: errorMessage.value,
-                            messages: errorMessage.value
+                            // Vuetify shows these in the field's message area, in error state.
+                            errorMessages: errorMessage.value
                         },
                         attrs
                     ),

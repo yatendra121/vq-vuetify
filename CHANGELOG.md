@@ -28,7 +28,18 @@ Changes in behaviour:
 
 Features
 
+- `id` is optional on `VqForm`, `useVqForm` (`formId`), `VqDataTable` and `VqList`: one is generated when not set. It is only needed to link components: a `VqTableFilter`, `useVqListControls`, or a `VqSubmitBtn` outside its form
+- `VqDatatableItemAction` reloads the table or list it is in, so `id` is optional there too
+- `app.use(VqVuetify)` installs Pinia when the app has none, and takes options: `app.use(VqVuetify, { locale: { submit: 'Save' } })`
+- The integrations plugin takes the TinyMCE base URL: `app.use(VqIntegrations, { baseUrl: '/tinymce' })`
+- `VqDataTable`'s `serial-no` prop adds a first `#` column numbered across pages, without `collectVqHeaders`, an `item` slot or `VqSerialNo`
+- `useVqListControls<Row>(id)` also returns `updateItem(itemId, row)`, `updateItem(itemId, key, value)` and `removeItem(itemId)`, so one composable reloads a list and changes its rows
 - `VqDataTable`, `VqList` and `VqAutocomplete` read a page as `@qnx/response` 1.0 sends it, `{ data: Row[], total }`. The nested `{ data: { data: Row[], total } }` still works
+
+Deprecated
+
+- `useFormFilterRepository(id + "_filter")`: use `useVqListControls(id)`
+- `updateItemKeyValue`, `updateItemValue` and `deleteItemValue`: use `useVqListControls(id).updateItem` / `.removeItem`
 
 Fixes
 

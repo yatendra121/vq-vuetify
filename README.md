@@ -94,16 +94,16 @@ npm install vuetify@^4.1.0 pinia vee-validate axios @qnx/composables@next
 // main.ts
 import { createApp } from 'vue'
 import { createVuetify } from 'vuetify'
-import { createPinia } from 'pinia'
 import VqVuetify from '@qnx/vuetify'
 import App from './App.vue'
 
 createApp(App)
   .use(createVuetify())
-  .use(createPinia())
-  .use(VqVuetify)        // globally registers all Vq* components
+  .use(VqVuetify)        // registers all Vq* components, and Pinia if the app has none
   .mount('#app')
 ```
+
+Options: `app.use(VqVuetify, { locale: { submit: 'Save' } })` overrides built-in strings (see [Localization](#localization)).
 
 > Prefer explicit imports? Skip `.use(VqVuetify)` and import components directly:
 > `import { VqForm, VqTextField } from '@qnx/vuetify'`.
@@ -121,7 +121,7 @@ const schema = object({
 </script>
 
 <template>
-  <VqForm id="login" action="auth/login" :validation-schema="schema">
+  <VqForm action="auth/login" :validation-schema="schema">
     <VqTextField name="email" label="Email" />
     <VqTextField name="password" label="Password" type="password" />
     <VqSubmitBtn />
@@ -185,18 +185,19 @@ The components read the bodies [`@qnx/response`](https://www.npmjs.com/package/@
 
 ### Required plugins
 
-`@qnx/vuetify` relies on **Vuetify** and **Pinia** being installed on the app (see [Quick Start](#2-register)). Pinia backs internal form and message state.
+`@qnx/vuetify` needs **Vuetify** installed on the app (see [Quick Start](#2-register)). It keeps form, list and message state in **Pinia**: the plugin installs Pinia when the app has none, and uses the app's own otherwise.
 
 ### Rich text editor *(optional)*
 
 `VqTextEditor` ships from the optional `/integrations` entry and requires `@tinymce/tinymce-vue`. It loads TinyMCE from `{baseUrl}/{filesPath}`: by default `/static/tinymce/tinymce.min.js` on your app's own origin. Serve it from somewhere else by setting the base URL once:
 
 ```ts
-import { setConfig } from '@qnx/vuetify/integrations'
-import { VqTextEditor } from '@qnx/vuetify/integrations'
+import VqIntegrations from '@qnx/vuetify/integrations'
 
-setConfig({ baseUrl: '/tinymce' })
+app.use(VqIntegrations, { baseUrl: '/tinymce' }) // registers VqTextEditor
 ```
+
+Or without the plugin: `import { VqTextEditor, setConfig } from '@qnx/vuetify/integrations'` and `setConfig({ baseUrl: '/tinymce' })`.
 
 ## 📸 Demo
 
@@ -222,7 +223,6 @@ const onSuccess = (res) => console.log(res)
 
 <template>
   <VqForm
-    id="create-user"
     action="user/create"
     method="POST"
     :validation-schema="schema"
@@ -237,39 +237,28 @@ const onSuccess = (res) => console.log(res)
 
 ### Server-side data table
 
-Pagination, sorting, filtering, request cancellation, and loading state — all internal:
+Pagination, sorting, filtering, request cancellation, and loading state — all internal. `serial-no` adds a `#` column numbered across pages:
 
 ```vue
 <script setup lang="ts">
-import { useVqDataTable, collectVqHeaders } from '@qnx/vuetify'
-
-interface User { id: number; name: string; email: string }
-
-const UsersTable = useVqDataTable<User>()
-const headers = collectVqHeaders([
+const headers = [
   { title: 'Name', key: 'name' },
   { title: 'Email', key: 'email' }
-])
+]
 </script>
 
 <template>
-  <UsersTable id="users" action="users" :headers="headers">
-    <template #item="{ item, index }">
-      <tr>
-        <VqSerialNo :index="index + 1" />
-        <td>{{ item.name }}</td>
-        <td>{{ item.email }}</td>
-      </tr>
-    </template>
-  </UsersTable>
+  <VqDataTable action="users" :headers="headers" serial-no />
 </template>
 ```
+
+For typed rows in slots, use `useVqDataTable<User>()`. With an `item` slot (a whole custom row), add the column with `collectVqHeaders(headers)` and render `<VqSerialNo :index="..." />` in the row.
 
 ### Infinite-scroll list
 
 ```vue
 <template>
-  <VqList id="posts" action="posts" :page-size="10">
+  <VqList action="posts" :page-size="10">
     <template #default="{ items, loading, finished, loadMore }">
       <div v-for="post in items" :key="post.id">{{ post.title }}</div>
     </template>
@@ -282,7 +271,7 @@ const headers = collectVqHeaders([
 
 ### Filter + table pattern
 
-A `VqTableFilter` and `VqDataTable` (or `VqList`) share an `id`; changing a filter reloads the data automatically. Each change sends a request and cancels the previous one — set `filter-debounce` (ms) on the table or list to wait for typing to pause:
+An `id` is only needed to link components. A `VqTableFilter` and `VqDataTable` (or `VqList`) share an `id`; changing a filter reloads the data automatically. Each change sends a request and cancels the previous one — set `filter-debounce` (ms) on the table or list to wait for typing to pause:
 
 ```vue
 <template>
@@ -296,25 +285,24 @@ A `VqTableFilter` and `VqDataTable` (or `VqList`) share an `id`; changing a filt
 
 A filter's `initial-values` apply from the first request, wherever the filter sits on the page.
 
-### Reloading after a change
+### Reloading and changing rows
 
-`useVqListControls` refreshes a table or list from anywhere, with or without a `VqTableFilter`. It takes the table's or list's `id`. `reload()` keeps a table on its current page; `reset()` returns to the first page. Lists restart from the first page for both.
+`useVqListControls(id)` controls the table or list with that `id` from anywhere. `reload()` keeps a table on its current page; `reset()` returns to the first page (lists restart from the first page for both). `updateItem` and `removeItem` change loaded rows, matched by their `id` key, without refetching. Pass the row type to have keys suggested and values checked:
 
 ```ts
 import { useVqListControls } from '@qnx/vuetify'
 
-const { reload, reset } = useVqListControls('users')
+const users = useVqListControls<User>('users')
+
+users.reload()
+users.updateItem(user.id, 'status', 'active') // one key
+users.updateItem(user.id, updatedUser)        // the whole row
+users.removeItem(user.id)
 ```
 
-`useFormFilterRepository('users_filter')` does the same with the `id` plus `_filter`.
+A `VqDatatableItemAction` inside a table or list reloads that one after its request succeeds; no `id` needed.
 
-To change a loaded row without refetching, use `updateItemKeyValue`, `updateItemValue` or `deleteItemValue`. Pass the row type to have keys suggested and values checked:
-
-```ts
-import { updateItemKeyValue } from '@qnx/vuetify'
-
-updateItemKeyValue<User>('users', user.id, 'status', 'active')
-```
+`useFormFilterRepository('users_filter')`, `updateItemKeyValue`, `updateItemValue` and `deleteItemValue` still work but are deprecated in favour of `useVqListControls`.
 
 ### Snackbar messages
 
@@ -371,7 +359,7 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 
 | Prop                     | Type       | Default     | Description                                      |
 | ------------------------ | ---------- | ----------- | ------------------------------------------------ |
-| `id`                     | `string`   | —           | Unique form identifier *(required)*              |
+| `id`                     | `string`   | generated   | Form id, needed only for a `VqSubmitBtn` outside the form (`form="id"`) |
 | `action`                 | `string`   | —           | API endpoint for submission *(required)*         |
 | `method`                 | `string`   | `"POST"`    | HTTP method                                      |
 | `initialValues`          | `object`   | `undefined` | Initial values — form resets when this changes   |
@@ -409,13 +397,14 @@ Fields validate on submit. Once a field shows an error, it re-validates as its v
 
 | Prop           | Type            | Default                           | Description                       |
 | -------------- | --------------- | --------------------------------- | --------------------------------- |
-| `id`           | `string`        | —                                 | Identifier *(required)*           |
+| `id`           | `string`        | generated                         | Links a `VqTableFilter` or `useVqListControls` |
 | `action`       | `string`        | —                                 | Fetch endpoint *(required)*       |
 | `method`       | `string`        | `"GET"`                           | HTTP method                       |
 | `page`         | `number`        | `1`                               | Initial page                      |
 | `itemsPerPage` | `number`        | `10`                              | Rows per page                     |
 | `sortBy`       | `SortByValue[]` | `[]`                              | Initial sort, e.g. `[{ key: "name", order: "asc" }]`. With none, no `sortBy` is sent |
 | `filterDebounce` | `number`      | `0`                               | Delay (ms) before a filter change refetches |
+| `serialNo`     | `boolean`       | `false`                           | Adds a first `#` column numbered across pages (needs `headers`) |
 
 Changing `page`, `itemsPerPage`, `sortBy`, or `action` after mount refetches. Emits `error` when a fetch fails.
 
@@ -425,7 +414,7 @@ Requests send `page`, `itemsPerPage`, and `sortBy`. `VqList` sends `page` and `p
 
 | Prop          | Type     | Default                           | Description                               |
 | ------------- | -------- | --------------------------------- | ----------------------------------------- |
-| `id`          | `string` | —                                 | Table ID — reloads after action *(req.)*  |
+| `id`          | `string` | the enclosing table/list          | Table or list to reload after the action  |
 | `itemId`      | `string \| number` | —                      | Row ID, appended to `action` as a path *(required)* |
 | `action`      | `string` | —                                 | API endpoint *(required)*                 |
 | `method`      | `string` | `"PUT"`                           | HTTP method                               |
@@ -451,7 +440,7 @@ Requests send `page`, `itemsPerPage`, and `sortBy`. `VqList` sends `page` and `p
 
 | Prop       | Type     | Default | Description                          |
 | ---------- | -------- | ------- | ------------------------------------ |
-| `id`       | `string` | —       | Identifier *(required)*              |
+| `id`       | `string` | generated | Links a `VqTableFilter` or `useVqListControls` |
 | `action`   | `string` | —       | Fetch endpoint *(required)*          |
 | `method`   | `string` | `"GET"` | HTTP method                          |
 | `pageSize` | `number` | `10`    | Items per page                       |
@@ -475,8 +464,7 @@ Requests send `page`, `itemsPerPage`, and `sortBy`. `VqList` sends `page` and `p
 | `useVqDataTable<T>()`  | A typed `VqDataTable` with inference for item slots               |
 | `useVqList<T>()`       | A typed `VqList` with inference for the default slot's `items`    |
 | `collectVqHeaders(h)`  | Prepends a `#` serial-number column to a headers array            |
-| `useVqListControls(id)` | `reload()` / `reset()` for the table or list with that `id` |
-| `useFormFilterRepository(key)` | The same, keyed by `<id>_filter` |
+| `useVqListControls<T>(id)` | `reload()`, `reset()`, `updateItem()`, `removeItem()` for the table or list with that `id` |
 | `useMessageInstance()` | `success()` / `warning()` / `error()` snackbar helpers            |
 
 ```ts
@@ -484,7 +472,6 @@ import { useVqForm } from '@qnx/vuetify'
 import { object, string } from 'yup'
 
 const { wrapper: EditUser, resetForm } = useVqForm({
-  formId: 'edit-user',
   validationSchema: object({ name: string().required() }),
   initialValues: { name: '' }
 })
@@ -492,7 +479,7 @@ const { wrapper: EditUser, resetForm } = useVqForm({
 
 ### Localization
 
-Override any built-in string (`"Submit"`, `"Load More"`, dialog labels…) with `setVqLocale`. It accepts a partial — omitted keys keep the English default. `resetVqLocale()` restores defaults.
+Override any built-in string (`"Submit"`, `"Load More"`, dialog labels…) with the plugin's `locale` option or `setVqLocale`. It accepts a partial — omitted keys keep the English default. `resetVqLocale()` restores defaults.
 
 ```ts
 import { setVqLocale } from '@qnx/vuetify'

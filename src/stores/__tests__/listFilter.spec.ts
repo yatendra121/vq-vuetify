@@ -19,8 +19,20 @@ describe("useListFilterStore", () => {
         expect(store.filters["users"]).toEqual({
             values: { search: "ann" },
             resetRequired: false,
-            reloadRequired: false
+            reloadRequired: false,
+            removedIds: []
         });
+    });
+
+    it("markRemoved queues an id on an existing entry only", () => {
+        const store = useListFilterStore();
+        store.markRemoved("none", 1);
+        expect(store.filters["none"]).toBeUndefined();
+
+        store.ensureFilter("users");
+        store.markRemoved("users", 7);
+        store.addFilter("users", {});
+        expect(store.filters["users"].removedIds).toEqual([7]);
     });
 
     it("addFilter overwrites an existing key", () => {

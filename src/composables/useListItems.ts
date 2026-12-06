@@ -1,5 +1,6 @@
 import { reactive } from "vue";
 import { useListDataStore, type List } from "../stores/list";
+import { useListFilterStore } from "../stores/listFilter";
 
 /** Internal — reads and changes the loaded rows of the list stored under `key`. */
 export const useListRepository = (key: string) => {
@@ -29,7 +30,11 @@ export const useListRepository = (key: string) => {
     };
 
     const getItemIndex = (itemId: string | number) => {
-        return allList[key]?.items.findIndex((item: { id?: unknown } | null | undefined) => item?.id === itemId) ?? -1;
+        return (
+            allList[key]?.items.findIndex(
+                (item: { id?: unknown } | null | undefined) => item?.id === itemId
+            ) ?? -1
+        );
     };
 
     /** Replaces the row with `itemId`, or only its `itemKey` when given. */
@@ -107,6 +112,9 @@ export const updateItemValue = <TItem = any>(
  * refetching. Logs an error if no row has that `id`.
  */
 export const deleteItemValue = (filterListId: string, itemId: string | number) => {
-    const { deleteListItemValue } = useListRepository(filterListId + "_filter");
-    deleteListItemValue(itemId);
+    const key = filterListId + "_filter";
+    useListRepository(key).deleteListItemValue(itemId);
+    const store = useListFilterStore();
+    store.ensureFilter(key);
+    store.markRemoved(key, itemId);
 };

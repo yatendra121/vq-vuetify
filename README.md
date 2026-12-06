@@ -489,7 +489,7 @@ form.value?.reset()
 
 Changing `page`, `itemsPerPage`, `sortBy`, `action`, `method`, `search` or `params` after mount refetches; changes made together send one request. A new `itemsPerPage` goes back to page 1.
 
-**Selection** (`show-select` with `v-model`) is kept across pages and sorting, so rows can be picked on several pages. When a filter, `search`, `params` or `action` changes the rows, it is cleared, as the selected rows may no longer be in them; set `keep-selection` to keep it.
+**Selection** (`show-select` with `v-model`) is kept across pages and sorting, so rows can be picked on several pages. When a filter, `search`, `params` or `action` changes the rows, it is cleared, as the selected rows may no longer be in them; set `keep-selection` to keep it. A row deleted with `VqDataTableItemAction` (method `DELETE`) or removed with `useVqListControls(id).removeItem()` leaves the selection either way.
 
 **Load errors.** When a page fails to load, the table shows `requestErrorMessage` with a Retry button instead of "No data available", and emits `error`. The `error` slot replaces that, with `{ error, retry, props }`:
 

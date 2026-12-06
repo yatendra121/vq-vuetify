@@ -122,7 +122,13 @@ const VqDataTableItemActionImpl = defineComponent({
                     dialog.value = false;
                     // Read now, so a changed `id` reloads the table it names today.
                     const listId = props.id ?? enclosingListId?.value;
-                    if (listId) filterStore.setReloadValue(`${listId}_filter`, true);
+                    if (listId) {
+                        // A deleted row can't stay selected.
+                        if (props.method.toUpperCase() === "DELETE") {
+                            filterStore.markRemoved(`${listId}_filter`, props.itemId);
+                        }
+                        filterStore.setReloadValue(`${listId}_filter`, true);
+                    }
                 })
                 .catch((err) => {
                     if (isAbortError(err)) return;
@@ -144,7 +150,11 @@ const VqDataTableItemActionImpl = defineComponent({
             <>
                 <VTooltip text={tooltipText.value}>
                     {{
-                        activator: ({ props: tooltipProps }: { props: Record<string, unknown> }) => (
+                        activator: ({
+                            props: tooltipProps
+                        }: {
+                            props: Record<string, unknown>;
+                        }) => (
                             <VBtn
                                 {...tooltipProps}
                                 {...defaults.value}
@@ -188,7 +198,6 @@ const VqDataTableItemActionImpl = defineComponent({
         );
     }
 });
-
 
 /**
  * An icon button for a table row that asks for confirmation, then sends a request for

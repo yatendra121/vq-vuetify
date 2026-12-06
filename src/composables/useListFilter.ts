@@ -11,6 +11,8 @@ interface UseListFilterOptions {
     onReset: () => void;
     /** Delay in ms before `onChange` runs; `0` runs it straight away. */
     debounce: () => number;
+    /** Rows with these ids were deleted or removed. */
+    onRemoved: (itemIds: (string | number)[]) => void;
 }
 
 /**
@@ -54,6 +56,16 @@ export const useListFilter = (filterId: string, options: UseListFilterOptions) =
             store.setResetValue(filterId, false);
             clearTimer();
             options.onReset();
+        }
+    );
+
+    watch(
+        () => store.filters[filterId]?.removedIds.length,
+        (count) => {
+            const filter = store.filters[filterId];
+            if (!count || !filter) return;
+            const ids = filter.removedIds.splice(0);
+            options.onRemoved(ids);
         }
     );
 

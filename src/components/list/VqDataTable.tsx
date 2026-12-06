@@ -21,6 +21,7 @@ import { useAutoId, provideTableListId } from "../../composables/context";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { useVqText } from "../../config/locale";
 import { renderLoadError, type VqLoadErrorSlotProps } from "./loadError";
+import { withoutIds } from "../../utils/selection";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
 
 type TValue = unknown;
@@ -269,6 +270,14 @@ const VqDataTableImpl = defineComponent({
             onChange: startOver,
             onReload: () => load(),
             onReset: startOver,
+            onRemoved: (ids) => {
+                const kept = withoutIds(
+                    selected.value,
+                    ids,
+                    attrs.itemValue ?? attrs["item-value"]
+                );
+                if (kept.length !== selected.value.length) select(kept);
+            },
             debounce
         });
 

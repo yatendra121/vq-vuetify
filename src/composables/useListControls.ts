@@ -33,7 +33,11 @@ export const useVqListControls = <TItem = any>(id: string) => {
         reload: () => store.setReloadValue(filterKey, true),
         reset: () => store.setResetValue(filterKey, true),
         updateItem,
-        removeItem: (itemId: string | number) => rows.deleteListItemValue(itemId)
+        removeItem: (itemId: string | number) => {
+            rows.deleteListItemValue(itemId);
+            store.ensureFilter(filterKey);
+            store.markRemoved(filterKey, itemId);
+        }
     };
 };
 

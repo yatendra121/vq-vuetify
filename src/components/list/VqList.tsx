@@ -15,6 +15,7 @@ import {
 import { useLocale } from "vuetify";
 import { VInfiniteScroll, VList, VListItem } from "vuetify/components";
 import { renderLoadError, type VqLoadErrorSlotProps } from "./loadError";
+import { withoutIds } from "../../utils/selection";
 import { useVqText } from "../../config/locale";
 import { VqListLoadMoreBtn } from "./VqListLoadMoreBtn";
 import { useListRepository } from "../../composables/useListItems";
@@ -228,6 +229,15 @@ const VqListImpl = defineComponent({
             onChange: startOver,
             onReload: reloadFromFirstPage,
             onReset: startOver,
+            onRemoved: (ids) => {
+                if (!Array.isArray(selected.value)) return;
+                const kept = withoutIds(
+                    selected.value,
+                    ids,
+                    attrs.itemValue ?? attrs["item-value"]
+                );
+                if (kept.length !== selected.value.length) select(kept);
+            },
             debounce
         });
 

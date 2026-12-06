@@ -11,7 +11,15 @@ vi.mock("@qnx/composables/axios", async (importOriginal) => ({
 }));
 
 import { useAsyncAxios } from "@qnx/composables/axios";
-import { VqDataTable, VqList, VqTableFilter, VqTextField } from "../../..";
+import {
+    VqDataTable,
+    VqDataTableItemAction,
+    VqList,
+    VqTableFilter,
+    VqTextField,
+    useVqListControls
+} from "../../..";
+import { withoutIds } from "../../../utils/selection";
 import type { VqList as VqListInstance } from "../VqList";
 
 const settle = async () => {
@@ -301,5 +309,101 @@ describe("load errors and selection", () => {
         search.value = "x";
         await settle();
         expect(selected.value).toEqual([]);
+    });
+
+    describe("removed rows leave the selection", () => {
+        const mountWithActions = (method?: string, extra: Record<string, unknown> = {}) => {
+            const selected = ref<unknown[]>([1, 2, 3]);
+            mount(
+                () => (
+                    <VqDataTable
+                        id="t"
+                        action="users"
+                        headers={[{ title: "Actions", key: "actions" }]}
+                        showSelect
+                        modelValue={selected.value}
+                        {...{
+                            "onUpdate:modelValue": (v: unknown) => (selected.value = v as unknown[])
+                        }}
+                        {...extra}
+                        v-slots={{
+                            "item.actions": ({ item }: { item: { id: number } }) => (
+                                <VqDataTableItemAction
+                                    class={`act-${item.id}`}
+                                    action="users"
+                                    itemId={item.id}
+                                    method={method}
+                                />
+                            )
+                        }}
+                    />
+                ),
+                plugins()
+            );
+            return selected;
+        };
+        const confirmAction = async (rowId: number) => {
+            document.body.querySelector<HTMLElement>(`.act-${rowId}`)!.click();
+            await settle();
+            vi.mocked(useAsyncAxios).mockResolvedValueOnce({ message: "Done" } as never);
+            Array.from(document.body.querySelectorAll<HTMLElement>(".v-btn"))
+                .find((b) => b.textContent?.trim() === "Confirm")!
+                .click();
+            await settle();
+        };
+
+        beforeEach(() => vi.mocked(useAsyncAxios).mockResolvedValue(rows(3) as never));
+
+        it("drops a row VqDataTableItemAction deleted", async () => {
+            const selected = mountWithActions();
+            await settle();
+            await confirmAction(2);
+            expect(selected.value).toEqual([1, 3]);
+        });
+
+        it("keeps the row for another method, such as a status change", async () => {
+            const selected = mountWithActions("PUT");
+            await settle();
+            await confirmAction(2);
+            expect(selected.value).toEqual([1, 2, 3]);
+        });
+
+        it("drops a row useVqListControls removed, by its id loosely", async () => {
+            const selected = mountWithActions();
+            await settle();
+            useVqListControls("t").removeItem("3");
+            await settle();
+            expect(selected.value).toEqual([1, 2]);
+        });
+
+        it("drops it from a VqList's selection too", async () => {
+            const selected = ref<unknown[]>([1, 2]);
+            mount(
+                () => (
+                    <VqList
+                        id="l"
+                        action="posts"
+                        selected={selected.value}
+                        {...{
+                            "onUpdate:selected": (v: unknown) => (selected.value = v as unknown[])
+                        }}
+                    />
+                ),
+                plugins()
+            );
+            await settle();
+            useVqListControls("l").removeItem(1);
+            await settle();
+            expect(selected.value).toEqual([2]);
+        });
+
+        it("matches item-value and return-object rows", () => {
+            expect(withoutIds([{ id: 1 }, { id: 2 }], [2], undefined)).toEqual([{ id: 1 }]);
+            expect(withoutIds(["a", "b"], ["a"], "uuid")).toEqual(["b"]);
+            expect(withoutIds([{ uuid: "a" }, { uuid: "b" }], ["b"], "uuid")).toEqual([
+                { uuid: "a" }
+            ]);
+            expect(withoutIds([1, 2], [3], (row: unknown) => row)).toEqual([1, 2]);
+        });
     });
 });

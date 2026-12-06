@@ -8,63 +8,57 @@ type RuleResult = string | boolean;
  * Promise of one), or a fixed result.
  */
 export type VqFieldRule =
-  | RuleResult
-  | PromiseLike<RuleResult>
-  | ((value: any) => RuleResult | PromiseLike<RuleResult>);
+    RuleResult | PromiseLike<RuleResult> | ((value: any) => RuleResult | PromiseLike<RuleResult>);
 /** When a field validates: on every change (`input`), when it loses focus (`blur`), or on submit. */
 export type VqValidateOn = "input" | "blur" | "submit";
 
 /** Internal — the props every Vq* field takes. */
 export const vqFieldProps = {
-  /** Path of the field in the enclosing form's values, e.g. `email` or `address.city`. */
-  name: {
-    type: String,
-    required: true as const,
-  },
-  /** The field's value, for `v-model`; kept in step with the form's value at `name`. */
-  modelValue: {
-    type: null as unknown as PropType<any>,
-    default: undefined,
-  },
-  /**
-   * Vuetify rules, `(value) => true | "message"`, checked by the form like its schema:
-   * they block submitting. Ignored when the form has a `validation-schema`, as
-   * vee-validate ignores field rules then; put the rule in the schema instead.
-   */
-  rules: {
-    type: Array as PropType<VqFieldRule[]>,
-    default: undefined,
-  },
-  /**
-   * When the field validates: `"input"` (every change), `"blur"`, or `"submit"`. Defaults
-   * to the form's `validate-on`, else `"submit"`. Whatever the mode, a field showing an
-   * error validates again on every change, so the error clears once it is fixed.
-   */
-  validateOn: {
-    type: String as PropType<VqValidateOn>,
-    default: undefined,
-  },
+    /** Path of the field in the enclosing form's values, e.g. `email` or `address.city`. */
+    name: {
+        type: String,
+        required: true as const
+    },
+    /** The field's value, for `v-model`; kept in step with the form's value at `name`. */
+    modelValue: {
+        type: null as unknown as PropType<any>,
+        default: undefined
+    },
+    /**
+     * Vuetify rules, `(value) => true | "message"`, checked by the form like its schema:
+     * they block submitting. Ignored when the form has a `validation-schema`, as
+     * vee-validate ignores field rules then; put the rule in the schema instead.
+     */
+    rules: {
+        type: Array as PropType<VqFieldRule[]>,
+        default: undefined
+    },
+    /**
+     * When the field validates: `"input"` (every change), `"blur"`, or `"submit"`. Defaults
+     * to the form's `validate-on`, else `"submit"`. Whatever the mode, a field showing an
+     * error validates again on every change, so the error clears once it is fixed.
+     */
+    validateOn: {
+        type: String as PropType<VqValidateOn>,
+        default: undefined
+    }
 };
 
 /** Internal — the events every Vq* field emits. */
 export const vqFieldEmits = {
-  /** The field's value changed, from the input or from the form. */
-  "update:modelValue": (_value: any) => true,
+    /** The field's value changed, from the input or from the form. */
+    "update:modelValue": (_value: any) => true
 };
 
 interface VqFieldProps {
-  name: string;
-  modelValue?: unknown;
-  rules?: VqFieldRule[];
-  validateOn?: VqValidateOn;
+    name: string;
+    modelValue?: unknown;
+    rules?: VqFieldRule[];
+    validateOn?: VqValidateOn;
 }
 
 const asList = (value: unknown): string[] =>
-  value == null || value === ""
-    ? []
-    : Array.isArray(value)
-      ? value
-      : [String(value)];
+    value == null || value === "" ? [] : Array.isArray(value) ? value : [String(value)];
 
 /**
  * Internal — binds a Vq* field to the form field `props.name` with vee-validate.
@@ -78,62 +72,57 @@ const asList = (value: unknown): string[] =>
  * - `v-model` on the field follows the form's value both ways.
  */
 export const useVqField = <T = unknown>(
-  props: VqFieldProps,
-  attrs: Record<string, unknown>,
-  options: { label?: () => string | undefined } = {},
+    props: VqFieldProps,
+    attrs: Record<string, unknown>,
+    options: { label?: () => string | undefined } = {}
 ) => {
-  const formValidateOn = injectFormValidateOn();
-  const form = inject(FormContextKey, undefined);
-  const label = options.label ?? (() => attrs.label as string | undefined);
+    const formValidateOn = injectFormValidateOn();
+    const form = inject(FormContextKey, undefined);
+    const label = options.label ?? (() => attrs.label as string | undefined);
 
-  // One stable validator that reads `props.rules` when it runs. Passing the array itself
-  // would make vee-validate re-validate whenever it changes, and an inline
-  // `:rules="[v => ...]"` is a new array on every render, so that would never settle.
-  // A rule is a function or a fixed result, as in Vuetify; the first failure wins.
-  const validate = async (value: unknown) => {
-    for (const rule of props.rules ?? []) {
-      const result = await (typeof rule === "function" ? rule(value) : rule);
-      if (result !== true) return result;
+    // One stable validator that reads `props.rules` when it runs. Passing the array itself
+    // would make vee-validate re-validate whenever it changes, and an inline
+    // `:rules="[v => ...]"` is a new array on every render, so that would never settle.
+    // A rule is a function or a fixed result, as in Vuetify; the first failure wins.
+    const validate = async (value: unknown) => {
+        for (const rule of props.rules ?? []) {
+            const result = await (typeof rule === "function" ? rule(value) : rule);
+            if (result !== true) return result;
+        }
+        return true;
+    };
+    if (props.rules?.length && form?.schema) {
+        console.warn(
+            `[@qnx/vuetify] Field "${props.name}" has rules, but its form has a validation-schema, so they are ignored. Put the rule in the schema.`
+        );
     }
-    return true;
-  };
-  if (props.rules?.length && form?.schema) {
-    console.warn(
-      `[@qnx/vuetify] Field "${props.name}" has rules, but its form has a validation-schema, so they are ignored. Put the rule in the schema.`,
-    );
-  }
 
-  const field = useField<T>(() => props.name, validate as never, {
-    validateOnValueUpdate: false,
-    syncVModel: true,
-    label,
-  });
+    const field = useField<T>(() => props.name, validate as never, {
+        validateOnValueUpdate: false,
+        syncVModel: true,
+        label
+    });
 
-  const mode = computed(
-    () => props.validateOn ?? formValidateOn?.value ?? "submit",
-  );
+    const mode = computed(() => props.validateOn ?? formValidateOn?.value ?? "submit");
 
-  const update = (value: unknown) =>
-    field.handleChange(
-      value,
-      mode.value.includes("input") || !!field.errorMessage.value,
-    );
+    const update = (value: unknown) =>
+        field.handleChange(value, mode.value.includes("input") || !!field.errorMessage.value);
 
-  const onFocused = (focused: boolean) => {
-    if (!focused) field.handleBlur(undefined, mode.value.includes("blur"));
-  };
+    const onFocused = (focused: boolean) => {
+        if (!focused) field.handleBlur(undefined, mode.value.includes("blur"));
+    };
 
-  // Functions, called in render: attrs are not reactive, so a computed would go stale.
-  const errorMessages = () => [
-    ...asList(field.errorMessage.value),
-    ...asList(attrs.errorMessages ?? attrs["error-messages"]),
-  ];
-  const inputAttrs = () => {
-    const rest = { ...attrs };
-    delete rest.errorMessages;
-    delete rest["error-messages"];
-    return rest;
-  };
+    // Functions, called in render: attrs are not reactive, so a computed would go stale.
+    const errorMessages = () => [
+        ...asList(field.errorMessage.value),
+        ...asList(attrs.errorMessages ?? attrs["error-messages"])
+    ];
+    const inputAttrs = () => {
+        const rest = { ...attrs };
+        delete rest.errorMessages;
+        delete rest["error-messages"];
+        return rest;
+    };
 
-  return { ...field, update, onFocused, errorMessages, inputAttrs };
+    return { ...field, update, onFocused, errorMessages, inputAttrs };
 };

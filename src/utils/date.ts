@@ -9,9 +9,16 @@ const CALENDAR_DAY = /^(\d{4})-(\d{2})-(\d{2})(?:T00:00(?::00(?:\.0+)?)?(?:Z|[+-
 // west of Greenwich. A calendar day has to stay on that day.
 export const parseDate = (value: DateValue): Date | undefined => {
     const dateOnly = typeof value === "string" ? CALENDAR_DAY.exec(value) : null;
-    const date = dateOnly
-        ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
-        : new Date(value);
+    if (dateOnly) {
+        const [year, month, day] = [1, 2, 3].map((group) => Number(dateOnly[group]));
+        const date = new Date(year, month - 1, day);
+        // Years 0-99 are read as 1900-1999 by the constructor.
+        date.setFullYear(year);
+        // `2024-02-30` would roll over to March 1st: a day that doesn't exist is invalid.
+        const exists = date.getMonth() === month - 1 && date.getDate() === day;
+        return exists ? date : undefined;
+    }
+    const date = new Date(value);
     return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
@@ -20,5 +27,6 @@ export const parseDate = (value: DateValue): Date | undefined => {
 export const formatDate = (date: Date) => {
     const month = String(date.getMonth() + 1).padStart(2, "0");
     const day = String(date.getDate()).padStart(2, "0");
-    return `${date.getFullYear()}-${month}-${day}`;
+    const year = String(date.getFullYear()).padStart(4, "0");
+    return `${year}-${month}-${day}`;
 };

@@ -278,6 +278,25 @@ describe("load errors and selection", () => {
             expect(onClick).toHaveBeenCalled();
         });
 
+        it("drops the rows of the old params when the first page for new ones fails", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValueOnce(rows(2) as never);
+            const params = ref({ status: "open" });
+            const wrapper = mount(
+                () => <VqList action="posts" params={params.value} itemTitle="name" />,
+                plugins()
+            );
+            await settle();
+            expect(wrapper.text()).toContain("n1");
+
+            vi.mocked(useAsyncAxios).mockRejectedValueOnce(new Error("boom") as never);
+            params.value = { status: "closed" };
+            await settle();
+            expect(wrapper.text()).not.toContain("n1");
+            expect(wrapper.text()).toContain("Something went wrong. Please try again.");
+            // Not finished: the retry asks for the first page again.
+            expect(wrapper.text()).not.toContain("No data available");
+        });
+
         it("in infinite mode doesn't reset the scroll after a failed reload", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValueOnce(rows(2, 9) as never);
             const list = ref<VqListInstance>();

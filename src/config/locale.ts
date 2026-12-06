@@ -57,10 +57,14 @@ const locale = reactive<VqLocale>({ ...defaults });
 
 /**
  * Override one or more locale strings. Reactively flows through every
- * mounted Vq* component (text recomputes when called).
+ * mounted Vq* component (text recomputes when called). A key set to `undefined` goes back
+ * to its default.
  */
 export const setVqLocale = (overrides: Partial<VqLocale>) => {
-    Object.assign(locale, overrides);
+    for (const [key, value] of Object.entries(overrides) as [keyof VqLocale, unknown][]) {
+        // `undefined` would leave a required string, such as the submit button's, empty.
+        (locale as Record<string, unknown>)[key] = value ?? defaults[key];
+    }
 };
 
 /** Restore the bundled English defaults. */

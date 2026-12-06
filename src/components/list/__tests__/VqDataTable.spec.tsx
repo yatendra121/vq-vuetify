@@ -86,6 +86,21 @@ describe("VqDataTable", () => {
         });
     });
 
+    it("reads null paging and sort props as their defaults instead of throwing", async () => {
+        vi.mocked(useAsyncAxios).mockResolvedValue(page([{ id: 1 }], 1) as never);
+        const wrapper = mountTable({ page: null, itemsPerPage: null, sortBy: null });
+        await flushPromises();
+        expect(vi.mocked(useAsyncAxios).mock.calls[0][0]).toBe("users?page=1&itemsPerPage=10");
+
+        await wrapper.setProps({ sortBy: [{ key: "name", order: "desc" }] });
+        await wrapper.setProps({ sortBy: null as never });
+        await flushPromises();
+        expect(String(vi.mocked(useAsyncAxios).mock.calls.at(-1)![0])).toBe(
+            "users?page=1&itemsPerPage=10"
+        );
+        wrapper.unmount();
+    });
+
     it("honours the itemsPerPage prop in the fetch query (binding fix)", async () => {
         vi.mocked(useAsyncAxios).mockResolvedValue(page([], 0) as never);
 

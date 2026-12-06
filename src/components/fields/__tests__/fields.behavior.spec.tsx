@@ -380,6 +380,14 @@ describe("field wrappers behaviour", () => {
             expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ otp: "123456" });
         });
 
+        it("shows a number from initialValues, such as 1234 from the server, in its boxes", async () => {
+            const wrapper = inForm(() => <VqOtpInput name="otp" length={4} />, {
+                initialValues: { otp: 1234 }
+            });
+            await flushPromises();
+            expect(wrapper.findComponent(VOtpInput).props("modelValue")).toBe("1234");
+        });
+
         it("keeps a message row like the other fields, so an error doesn't shift the layout", () => {
             const wrapper = inForm(() => <VqOtpInput name="otp" />);
             expect(wrapper.find(".v-input__details").exists()).toBe(true);
@@ -427,6 +435,13 @@ describe("field wrappers behaviour", () => {
             const wrapper = mountField({ items: ["a"] });
             await wrapper.setProps({ items: ["a", "b"] });
             expect(wrapper.findComponent(VAutocomplete).props("items")).toEqual(["a", "b"]);
+        });
+
+        it("reads a null items prop as no items instead of throwing", async () => {
+            const wrapper = mountField({ items: null });
+            await wrapper.find("input").trigger("focus");
+            await flushPromises();
+            expect(wrapper.findComponent(VAutocomplete).props("items")).toEqual([]);
         });
 
         it("refetches when action changes", async () => {

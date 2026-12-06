@@ -38,6 +38,15 @@ describe("useListRepository", () => {
         expect(list.items[0]).toEqual({ id: "1", name: "bob" });
     });
 
+    it('matches ids loosely, as the selection does: a route\'s "7" finds id 7', () => {
+        const { repo, list } = seed("d", [null, { name: "no id" }, { id: 7, name: "ann" }]);
+        repo.updateListItemValue("7", "bob", "name");
+        expect(list.items[2]).toEqual({ id: 7, name: "bob" });
+        repo.deleteListItemValue("7");
+        expect(list.items).toHaveLength(2);
+        expect(errorSpy).not.toHaveBeenCalled();
+    });
+
     it("updateListItemValue updates a single field when a key is given", () => {
         const { repo, list } = seed("d", [{ id: "1", name: "ann", active: false }]);
         repo.updateListItemValue("1", true, "active");

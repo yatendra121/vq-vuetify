@@ -111,7 +111,9 @@ const VqDataTableItemActionImpl = defineComponent({
             if (loading.value) return;
             loading.value = true;
             abortController = new AbortController();
-            useAsyncAxios<ApiResponseValue>(`${props.action}/${props.itemId}`, {
+            // Encoded: an id such as `a/b` or `x?y` is one path segment.
+            const url = `${props.action}/${encodeURIComponent(String(props.itemId))}`;
+            useAsyncAxios<ApiResponseValue>(url, {
                 method: props.method,
                 signal: abortController.signal
             })

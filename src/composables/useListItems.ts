@@ -41,10 +41,13 @@ export const useListRepository = (key: string) => {
     // Resolve per-app state lazily so it is not shared across SSR requests.
     const allList = useListDataStore().lists;
 
+    // Ids match loosely, as a selection's do: a route's `"7"` finds the row with id `7`.
     const getItemIndex = (itemId: string | number) => {
+        const wanted = String(itemId);
         return (
             allList[key]?.items.findIndex(
-                (item: { id?: unknown } | null | undefined) => item?.id === itemId
+                (item: { id?: unknown } | null | undefined) =>
+                    item?.id != null && String(item.id) === wanted
             ) ?? -1
         );
     };

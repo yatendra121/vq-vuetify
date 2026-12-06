@@ -122,6 +122,19 @@ describe("VqDataTableItemAction", () => {
         wrapper.unmount();
     });
 
+    it("encodes the item id as one path segment", async () => {
+        vi.mocked(useAsyncAxios).mockResolvedValue({} as never);
+        const wrapper = mountAction({ itemId: "a/b?c" });
+        await wrapper.find(".v-btn").trigger("click");
+        await flushPromises();
+        Array.from(document.body.querySelectorAll<HTMLElement>(".v-btn"))
+            .find((b) => b.textContent?.trim() === "Confirm")!
+            .click();
+        await flushPromises();
+        expect(vi.mocked(useAsyncAxios).mock.calls[0][0]).toBe("users/delete/a%2Fb%3Fc");
+        wrapper.unmount();
+    });
+
     const confirm = async (wrapper: ReturnType<typeof mountAction>) => {
         await wrapper.find(".v-btn").trigger("click");
         await flushPromises();

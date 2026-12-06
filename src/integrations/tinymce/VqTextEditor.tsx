@@ -124,7 +124,9 @@ export const VqTextEditor = defineComponent({
                                 )}
                                 <TinyEditor
                                     key={dark.value ? "dark" : "light"}
-                                    model-value={field.value.value}
+                                    // tinymce-vue ignores a value that isn't a string, so a
+                                    // reset to no value would keep the old content.
+                                    model-value={field.value.value ?? ""}
                                     disabled={isDisabled.value}
                                     readonly={isReadonly.value}
                                     // tinymce-vue emits these but leaves them out of its prop types.

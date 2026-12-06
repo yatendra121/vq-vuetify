@@ -28,6 +28,16 @@ describe("VqLocale", () => {
         expect(locale.confirmTitle).toBe("Confirmation");
     });
 
+    it("setVqLocale puts a key set to undefined back to its default", () => {
+        setVqLocale({ submit: "Enviar", loadMore: "Cargar más" });
+        setVqLocale({ submit: undefined, loadMore: undefined });
+        const locale = useVqLocale();
+        // Not an empty submit button.
+        expect(locale.submit).toBe("Submit");
+        // Back to Vuetify's translation.
+        expect(locale.loadMore).toBeUndefined();
+    });
+
     it("setVqLocale mutates the singleton observed by every caller", () => {
         const a = useVqLocale();
         const b = useVqLocale();
@@ -53,7 +63,9 @@ describe("VqLocale", () => {
         expect(locale.submit).toBe("Submit");
         expect(locale.loadMore).toBeUndefined();
         expect(locale.confirmTitle).toBe("Confirmation");
-        expect(locale.confirmDeleteDescription).toBe("Are you sure you want to delete this record?");
+        expect(locale.confirmDeleteDescription).toBe(
+            "Are you sure you want to delete this record?"
+        );
         expect(locale.confirm).toBe("Confirm");
         expect(locale.cancel).toBeUndefined();
         expect(locale.close).toBeUndefined();

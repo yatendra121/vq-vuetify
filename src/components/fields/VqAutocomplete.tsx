@@ -41,7 +41,8 @@ const VqAutocompleteImpl = defineComponent({
         const defaults = useVqDefaults("VqAutocomplete");
         const field = useVqField(props, attrs);
         const fetchedItems = ref<unknown[]>();
-        const items = computed(() => (props.action && fetchedItems.value) || props.items);
+        // `?? []`: a `null` prop (`:items="null"`) gets no default from Vue.
+        const items = computed(() => (props.action && fetchedItems.value) || (props.items ?? []));
         const loading = ref(false);
 
         const { fetchPage, abort } = useListFetch(loading, (e) => emit("error", e));

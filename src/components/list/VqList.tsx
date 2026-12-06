@@ -155,6 +155,12 @@ const VqListImpl = defineComponent({
         const error = shallowRef<unknown>();
         const { fetchPage: fetchItems } = useListFetch(loading, (e) => {
             error.value = e;
+            // A failed first page leaves the rows of another filter, search or endpoint,
+            // which would pass for the requested ones. A later page keeps what is loaded.
+            if (listOptions.page === 1) {
+                items.value = [];
+                finished.value = false;
+            }
             emit("error", e);
         });
 
@@ -177,7 +183,8 @@ const VqListImpl = defineComponent({
 
         const listOptions = reactive({
             page: 1,
-            page_size: props.pageSize
+            // A `null` prop gets no default from Vue; it means the default here.
+            page_size: props.pageSize ?? 10
         });
 
         // The latest page request, which a repeat loadMore waits for instead of sending another.
@@ -245,7 +252,7 @@ const VqListImpl = defineComponent({
         });
 
         watch(
-            () => props.pageSize,
+            () => props.pageSize ?? 10,
             (val) => {
                 listOptions.page_size = val;
                 reloadFromFirstPage();

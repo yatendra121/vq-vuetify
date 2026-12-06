@@ -1,4 +1,4 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 import { createVuetify } from "vuetify";
@@ -54,6 +54,26 @@ describe("VqTextEditor", () => {
         expect(wrapper.find(".v-input").classes()).toContain("v-input--error");
         expect(wrapper.find(".v-label").classes()).toContain("text-error");
         expect(wrapper.find(".v-input__details").text()).toContain("Too short");
+    });
+
+    it("passes an empty string once the form resets, so the editor clears its content", async () => {
+        const wrapper = mount(VqForm, {
+            props: { id: "f", action: "x" },
+            slots: { default: () => h(VqTextEditor, { name: "body" }) },
+            global: { plugins: [vuetify, createPinia()] }
+        });
+        // The value as given: the stub's own default would hide an undefined one, and
+        // tinymce-vue leaves its content as it is for anything but a string.
+        const given = () =>
+            wrapper.findComponent({ name: "TinyEditorStub" }).vm.$.vnode.props?.["model-value"];
+        expect(given()).toBe("");
+
+        await wrapper.find("textarea.tiny-stub").setValue("<p>Hello</p>");
+        expect(given()).toBe("<p>Hello</p>");
+
+        (wrapper.vm as unknown as VqForm).reset();
+        await flushPromises();
+        expect(given()).toBe("");
     });
 
     it("mounts and renders the (stubbed) editor", () => {

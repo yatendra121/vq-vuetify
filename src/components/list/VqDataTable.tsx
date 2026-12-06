@@ -151,10 +151,15 @@ const VqDataTableImpl = defineComponent({
         const debounce = () =>
             props.filterDebounce ?? (defaults.option("filterDebounce") as number | undefined) ?? 0;
 
+        // A `null` prop (`:sort-by="null"`) gets no default from Vue; it means the default here.
+        const pageProp = () => props.page ?? 1;
+        const itemsPerPageProp = () => props.itemsPerPage ?? 10;
+        const sortByProp = () => props.sortBy ?? [];
+
         const defaultOptions = reactive({
-            page: props.page,
-            itemsPerPage: props.itemsPerPage,
-            sortBy: props.sortBy
+            page: pageProp(),
+            itemsPerPage: itemsPerPageProp(),
+            sortBy: sortByProp()
         });
 
         provideTableListId(listId);
@@ -215,17 +220,14 @@ const VqDataTableImpl = defineComponent({
             return load();
         };
 
-        watch(
-            () => props.page,
-            (val) => (defaultOptions.page = val)
-        );
+        watch(pageProp, (val) => (defaultOptions.page = val));
         // Another page size makes the current page mean other rows: start from the first.
         const setItemsPerPage = (val: number) => {
             if (val === defaultOptions.itemsPerPage) return;
             defaultOptions.itemsPerPage = val;
             defaultOptions.page = 1;
         };
-        watch(() => props.itemsPerPage, setItemsPerPage);
+        watch(itemsPerPageProp, setItemsPerPage);
 
         // Other rows than paging or sorting gives: start from page 1, without the selection.
         const startOver = () => {
@@ -234,12 +236,9 @@ const VqDataTableImpl = defineComponent({
         };
         // An inline `:sort-by="[...]"` is a new array on every parent render; only a
         // real change may replace the sort the user picked in the table header.
-        watch(
-            () => props.sortBy,
-            (val, oldVal) => {
-                if (JSON.stringify(val) !== JSON.stringify(oldVal)) defaultOptions.sortBy = val;
-            }
-        );
+        watch(sortByProp, (val, oldVal) => {
+            if (JSON.stringify(val) !== JSON.stringify(oldVal)) defaultOptions.sortBy = val;
+        });
 
         // Any change to the page, page size or sort loads, from the header, the footer or a prop.
         watch(

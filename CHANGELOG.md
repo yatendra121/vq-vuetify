@@ -119,6 +119,14 @@ Fixes
 - `VqTimePicker`'s menu no longer opens in a disabled or read-only form, or with the field's own `disabled` / `readonly`, where it could still change the value
 - `VqOtpInput` and `VqTextEditor` show their errors like the other fields: in Vuetify's message row at full strength, with `VqTextEditor`'s label in the error colour. Before, the message was faint, and placed differently for each
 - `VqCheckbox` and `VqOtpInput` start empty (`false`, `""`) at a new `name` too, as they do on mount
+- `VqList` no longer shows the previous rows when the first page for a new filter, `search`, `params` or `action` fails: it shows the error alone, as `VqDataTable` does. A failed later page still keeps the rows already loaded
+- `useVqListControls(id)` matches row ids loosely, as the selection does: `updateItem("7", ...)` and `removeItem("7")` find the row with id `7`. Before, they logged "Item id not exist"
+- `VqDataTableItemAction` encodes `item-id` in the URL, so an id such as `a/b` is one path segment
+- `VqDataTable` reads a `null` `page`, `items-per-page` or `sort-by` as the default instead of throwing, `VqList` a `null` `page-size`, and `VqAutocomplete` a `null` `items`
+- `VqDatePicker` shows nothing for a day that doesn't exist, such as `2024-02-30`, instead of rolling it over to March 1st. Years before 100 stay as given, and years before 1000 are stored with four digits (`0999-01-05`)
+- `VqTextEditor` clears its content when the form resets. Before, TinyMCE kept the old text
+- `VqOtpInput` shows a number, such as `1234` from the server, in its boxes. Before, they were empty
+- `setVqLocale({ key: undefined })` puts that string back to its default, instead of leaving `VqSubmitBtn` without text
 
 Performance
 

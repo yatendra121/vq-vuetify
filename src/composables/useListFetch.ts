@@ -1,5 +1,5 @@
 import { nextTick, onBeforeUnmount, onMounted, watch, type Ref } from "vue";
-import { useAsyncAxios } from "@qnx/composables/axios";
+import { useRequest } from "./useRequest";
 import { buildListQuery } from "../utils/query";
 import { readListPage, type ListPage } from "../utils/listPage";
 import { isAbortError } from "../utils/abort";
@@ -10,9 +10,11 @@ import { isAbortError } from "../utils/abort";
  * request can't hide the spinner early. Requests are aborted on unmount.
  *
  * `fetchPage` resolves to the page, or to `undefined` when the request was aborted or
- * failed. A failure is logged and passed to `onError`; an abort is silent.
+ * failed. A failure is logged and passed to `onError`; an abort is silent. Call it in
+ * `setup`, where it finds the axios instance the app provided.
  */
 export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) => void) => {
+    const request = useRequest();
     let current: AbortController | undefined;
     const abort = () => current?.abort();
     onBeforeUnmount(abort);
@@ -29,7 +31,7 @@ export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) =>
         const query = buildListQuery(params);
         loading.value = true;
         try {
-            const body = await useAsyncAxios(query ? `${action}?${query}` : action, {
+            const body = await request(query ? `${action}?${query}` : action, {
                 method,
                 signal: controller.signal
             });

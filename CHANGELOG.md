@@ -26,7 +26,7 @@ Changes in behaviour:
 - `VqDataTableItemAction` shows the new locale string `requestErrorMessage` ("Something went wrong. Please try again.") when a request fails without an error body, such as a network error. `submitErrorMessage` is now only for an error body without a message
 - `VqTextEditor` loads TinyMCE from `/static/tinymce/tinymce.min.js` on the app's own origin by default, instead of from `http://localhost:3000/`. Its default plugins and toolbar no longer list ones TinyMCE 7 removed (`template`, `print`) or that need a paid plan (`permanentpen`, `formatpainter`, `pageembed`, `a11ycheck`, comments, `checklist`)
 - The published `exports` no longer have a `require` entry: the package is ES modules only, and that entry pointed CommonJS tools at ES module code
-- Peer dependency ranges are set: `vue` `^3.5`, `vee-validate` `^4.12`, `axios` `^1`, `yup` `^1`
+- Peer dependency ranges are set: `vue` `^3.5`, `vee-validate` `^4.12`, `axios` `^1.2.3` (the version `@qnx/composables` 1.0 needs), `yup` `^1`
 - `VqForm` / `useVqForm` events are renamed to short names: `submitted-success` → `success`, `submitted-error` → `error`, `submitted-client-error` → `invalid`, `submitted-request-error` → `request-error`. The payloads are the same. The misspelled `submited-*` events, deprecated since 0.9, are removed too
 - `VqMessageQueue` uses Vuetify's `VSnackbarQueue`. A message leaves the message store when it is shown, and the snackbar is fixed to the window instead of positioned in its parent. The `Close` / `Next(n)` action stays
 - `VqFileUpload` shows its error state like the other fields, with the input in error colours
@@ -76,6 +76,7 @@ Deprecated
 
 Fixes
 
+- Requests go through the axios instance an app provides with `provideAxiosInstance(app, config)`, or a parent component with `provide(axiosInstanceKey, instance)`. Before, `VqDataTable`, `VqList`, `VqAutocomplete`, `VqForm`, `useVqForm` and `VqDataTableItemAction` sent their requests from watchers and click handlers, where no provided instance is found, so they always used the global one from `setAxiosInstance`
 - `VqList` pages a response without a `total`: a page shorter than `page-size` is the last one. Before, it stopped after the first page
 - `VqDataTable` sends `search` to the server. Before, a `search` change only made the table request the same page again, without it
 - Changes to a table's page, sort and filters made in the same tick send one request

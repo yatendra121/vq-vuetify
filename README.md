@@ -173,7 +173,7 @@ api.interceptors.response.use(undefined, (error) => {
 })
 ```
 
-Now a component `action="users"` resolves to `GET {baseURL}/users`. `setAxiosInstance` also takes your own axios instance, and returns the one in use, for adding interceptors. The components read a 401 like any other failed request, so the interceptor is where it redirects. With server-side rendering, `provideAxiosInstance(app, config)` gives each request's app its own instance.
+Now a component `action="users"` resolves to `GET {baseURL}/users`. `setAxiosInstance` also takes your own axios instance, and returns the one in use, for adding interceptors. The components read a 401 like any other failed request, so the interceptor is where it redirects. With server-side rendering, `provideAxiosInstance(app, config)` gives each request's app its own instance, and the components use it. `provide(axiosInstanceKey, instance)` in a component gives the components inside it their own.
 
 ### Server responses
 

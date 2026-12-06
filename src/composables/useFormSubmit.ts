@@ -9,9 +9,10 @@ import {
     type SetupContext
 } from "vue";
 import { VForm } from "vuetify/components";
-import { readErrorResponse, useAsyncAxios } from "@qnx/composables/axios";
+import { readErrorResponse } from "@qnx/composables/axios";
 import { ApiResponse, objectToFormData } from "@qnx/composables";
 import { useFormStore } from "../stores/form";
+import { useRequest } from "./useRequest";
 import { provideFormId, provideFormValidateOn } from "./context";
 import type { VqValidateOn } from "./useVqField";
 
@@ -61,9 +62,7 @@ export const submitProps = {
     },
     /** Handles a successful response instead of emitting `success`. */
     successResponseHandler: {
-        type: Function as PropType<
-            (response: ApiResponseValue, actions: SubmissionContext) => void
-        >
+        type: Function as PropType<(response: ApiResponseValue, actions: SubmissionContext) => void>
     },
     /**
      * Handles a failed request instead of the default: showing 422 field errors and
@@ -163,6 +162,7 @@ export const useFormSubmit = (
     form: FormContext<any>
 ) => {
     const formStore = useFormStore();
+    const request = useRequest();
     const loading = computed(() => !!formStore.forms[getFormId()]?.busy);
 
     provideFormId(computed(getFormId));
@@ -218,7 +218,7 @@ export const useFormSubmit = (
 
         formStore.changeBusy(formId, true);
 
-        return useAsyncAxios<ApiResponseValue>(props.action, {
+        return request<ApiResponseValue>(props.action, {
             method: props.method,
             data: postData
         })
@@ -256,7 +256,9 @@ export const useFormSubmit = (
         reset: form.resetForm,
         // setErrors only touches the fields it is given, so name every one with an error.
         resetValidation: () =>
-            form.setErrors(Object.fromEntries(Object.keys(form.errors.value).map((key) => [key, undefined]))),
+            form.setErrors(
+                Object.fromEntries(Object.keys(form.errors.value).map((key) => [key, undefined]))
+            ),
         setValues: form.setValues,
         setFieldValue: form.setFieldValue,
         setErrors: form.setErrors,

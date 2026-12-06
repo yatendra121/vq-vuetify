@@ -5,7 +5,8 @@ import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { defineComponent, inject, type Ref } from "vue";
 
 // Mock the async HTTP layer so submission is deterministic and offline.
-vi.mock("@qnx/composables/axios", () => ({
+vi.mock("@qnx/composables/axios", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
     useAsyncAxios: vi.fn()
 }));
 

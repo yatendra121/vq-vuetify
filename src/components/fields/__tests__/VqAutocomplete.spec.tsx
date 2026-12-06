@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import { VAutocomplete } from "vuetify/components";
 
-vi.mock("@qnx/composables/axios", () => ({
+vi.mock("@qnx/composables/axios", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
     useAsyncAxios: vi.fn()
 }));
 

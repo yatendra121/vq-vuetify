@@ -4,7 +4,8 @@ import { createVuetify } from "vuetify";
 import { createPinia } from "pinia";
 import { defineComponent, ref } from "vue";
 
-vi.mock("@qnx/composables/axios", () => ({
+vi.mock("@qnx/composables/axios", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables/axios")>()),
     useAsyncAxios: vi.fn().mockResolvedValue({ data: { data: [], total: 0 } })
 }));
 

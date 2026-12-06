@@ -13,6 +13,7 @@ import { readErrorResponse, useAsyncAxios } from "@qnx/composables/axios";
 import { ApiResponse } from "@qnx/composables";
 import type { ApiResponseValue } from "@qnx/composables";
 import { useMessageInstance } from "../../composables/useMessageInstance";
+import { injectTableListId } from "../../composables/context";
 import { useListFilterStore } from "../../stores/listFilter";
 import { isAbortError } from "../../utils/abort";
 import { useVqLocale } from "../../config/locale";
@@ -62,10 +63,13 @@ const VqDatatableItemActionImpl = defineComponent({
             type: String as PropType<string | undefined>,
             default: () => undefined
         },
-        /** `id` of the `VqDataTable` or `VqList` to reload once the request succeeds. */
+        /**
+         * `id` of the `VqDataTable` or `VqList` to reload once the request succeeds.
+         * Defaults to the table or list the button is in.
+         */
         id: {
             type: String as PropType<string>,
-            required: true
+            default: undefined
         }
     },
     setup(props, { attrs }) {
@@ -73,6 +77,7 @@ const VqDatatableItemActionImpl = defineComponent({
         // Resolved in setup: once the request returns, the active Pinia may belong to another app.
         const filterStore = useListFilterStore();
         const locale = useVqLocale();
+        const enclosingListId = injectTableListId();
 
         const dialog = ref(false);
         const loading = ref(false);
@@ -100,7 +105,8 @@ const VqDatatableItemActionImpl = defineComponent({
                     if (message) useMessage.success(message);
                     dialog.value = false;
                     // Read now, so a changed `id` reloads the table it names today.
-                    filterStore.setReloadValue(`${props.id}_filter`, true);
+                    const listId = props.id ?? enclosingListId?.value;
+                    if (listId) filterStore.setReloadValue(`${listId}_filter`, true);
                 })
                 .catch((err) => {
                     if (isAbortError(err)) return;
@@ -167,7 +173,8 @@ type VBtnProps = ComponentInstance<typeof VBtn>["$props"];
 
 /**
  * An icon button for a table row that asks for confirmation, then sends a request for
- * the row (`{action}/{itemId}`), shows the response message and reloads the table `id`.
+ * the row (`{action}/{itemId}`), shows the response message and reloads the table it is
+ * in (or the one `id` names).
  * Other attrs go to the button, so VBtn's props (`color`, `size`, `variant`, ...) are
  * suggested; it has no slots.
  */

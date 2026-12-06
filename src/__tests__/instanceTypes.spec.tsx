@@ -24,7 +24,7 @@ import {
 describe("component instance types", () => {
     it("are the instance types, with the component's own props", () => {
         expectTypeOf<VqTextFieldInstance["$props"]["name"]>().toEqualTypeOf<string>();
-        expectTypeOf<VqDataTableInstance["$props"]["id"]>().toEqualTypeOf<string>();
+        expectTypeOf<VqDataTableInstance["$props"]["action"]>().toEqualTypeOf<string>();
         expectTypeOf<VqFormInstance["$props"]["action"]>().toEqualTypeOf<string>();
         type IsConstructor<T> = T extends abstract new (...args: any) => any ? true : false;
         expectTypeOf<IsConstructor<VqSubmitBtnInstance>>().toEqualTypeOf<false>();

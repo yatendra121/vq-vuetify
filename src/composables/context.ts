@@ -1,4 +1,4 @@
-import { inject, provide, type Ref } from "vue";
+import { inject, provide, useId, type Ref } from "vue";
 
 // Internal — what components share through provide/inject. The keys stay plain
 // strings, as before, so code that already injects "formId" or "tableListId" keeps working.
@@ -16,6 +16,15 @@ export const injectFormId = () =>
     inject<Readonly<Ref<string | undefined>> | undefined>("formId", undefined);
 
 export const provideTableListId = (id: Readonly<Ref<string>>) => provide("tableListId", id);
+export const injectTableListId = () =>
+    inject<Readonly<Ref<string>> | undefined>("tableListId", undefined);
 
 export const provideVqList = (context: VqListContext) => provide("vqList", context);
 export const injectVqList = () => inject<VqListContext | undefined>("vqList", undefined);
+
+let fallbackId = 0;
+/**
+ * Internal — an id for a component given none. `useId` keeps it the same between server
+ * and client render; outside a component (no instance) it falls back to a counter.
+ */
+export const useAutoId = (prefix: string) => `${prefix}-${useId() ?? ++fallbackId}`;

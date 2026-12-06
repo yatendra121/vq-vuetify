@@ -1,8 +1,6 @@
 import {
     computed,
     defineComponent,
-    readonly,
-    toRef,
     toRaw,
     reactive,
     toRefs,
@@ -12,13 +10,17 @@ import {
 } from "vue";
 
 import { VDataTableServer } from "vuetify/components";
+import type { DataTableHeader } from "vuetify";
 import { useListRepository } from "../../composables/useListItems";
 import { useListFilter } from "../../composables/useListFilter";
 import { useListFetch } from "../../composables/useListFetch";
-import { provideTableListId } from "../../composables/context";
+import { useAutoId, provideTableListId } from "../../composables/context";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
 
 type TValue = unknown;
+
+const SERIAL_KEY = "__vqSerialNo";
+const SERIAL_HEADER: DataTableHeader = { title: "#", key: SERIAL_KEY, sortable: false };
 interface SortByValue {
     key: string;
     order: "asc" | "desc";
@@ -31,14 +33,17 @@ interface TableOptions {
 
 const VqDataTableImpl = defineComponent({
     name: "VqDataTable",
+    // Attrs are spread by hand, so `headers` can be extended with the serial column.
+    inheritAttrs: false,
     props: {
         /**
-         * Identifies the table. A `VqTableFilter` with the same `id` filters it, and
-         * the row helpers (`updateItemValue`, `deleteItemValue`) take it as their first argument.
+         * Identifies the table, needed only to link it: a `VqTableFilter` with the same `id`
+         * filters it, and `useVqListControls(id)` reloads it or changes its rows. Generated
+         * when not set.
          */
         id: {
             type: String as PropType<string>,
-            required: true
+            default: undefined
         },
         /**
          * URL the rows are fetched from. The query string carries the filter values,
@@ -73,6 +78,14 @@ const VqDataTableImpl = defineComponent({
         filterDebounce: {
             type: Number as PropType<number>,
             default: () => 0
+        },
+        /**
+         * Adds a first `#` column numbering the rows across pages (11, 12, ... on page 2
+         * of 10). Needs `headers`; with an `item` slot, render `VqSerialNo` in it instead.
+         */
+        serialNo: {
+            type: Boolean,
+            default: false
         }
     },
     emits: {
@@ -80,9 +93,9 @@ const VqDataTableImpl = defineComponent({
         error: (_error: unknown) => true
     },
     setup(props, { attrs, slots, emit }) {
-        const filterId = computed(() => {
-            return `${props.id}_filter`;
-        });
+        const autoId = useAutoId("vq-table");
+        const listId = computed(() => props.id ?? autoId);
+        const filterId = computed(() => `${listId.value}_filter`);
 
         const defaultOptions = reactive({
             page: props.page,
@@ -90,7 +103,7 @@ const VqDataTableImpl = defineComponent({
             sortBy: props.sortBy
         });
 
-        provideTableListId(readonly(toRef(props, "id")));
+        provideTableListId(listId);
 
         //Collect global values of list based on filter id
         const { removeList, collectListValues } = useListRepository(filterId.value);
@@ -148,8 +161,18 @@ const VqDataTableImpl = defineComponent({
             totalItems.value = page.total;
         };
 
-        return () => (
-            <>
+        // Rows on earlier pages; itemsPerPage is -1 when one page shows every row.
+        const serialOffset = computed(() =>
+            defaultOptions.itemsPerPage > 0 ? (defaultOptions.page - 1) * defaultOptions.itemsPerPage : 0
+        );
+        const serialSlot = {
+            [`item.${SERIAL_KEY}`]: ({ index }: { index: number }) => serialOffset.value + index + 1
+        };
+
+        return () => {
+            const headers = attrs.headers as any[] | undefined;
+            const serial = props.serialNo && headers;
+            return (
                 <VDataTableServer
                     loading={loading.value ? "primary" : false}
                     page={defaultOptions.page}
@@ -161,11 +184,12 @@ const VqDataTableImpl = defineComponent({
                     onUpdate:page={(val: number) => (defaultOptions.page = val)}
                     onUpdate:itemsPerPage={(val: number) => (defaultOptions.itemsPerPage = val)}
                     onUpdate:sortBy={(val: SortByValue[]) => (defaultOptions.sortBy = val)}
-                    v-slots={slots}
+                    v-slots={serial ? { ...serialSlot, ...slots } : slots}
                     {...attrs}
+                    headers={serial ? [SERIAL_HEADER, ...headers] : headers}
                 ></VDataTableServer>
-            </>
-        );
+            );
+        };
     }
 });
 

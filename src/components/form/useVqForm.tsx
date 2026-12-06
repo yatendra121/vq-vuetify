@@ -2,6 +2,7 @@ import { defineComponent, isReactive, isRef, toValue, watch } from "vue";
 import { useForm, type GenericObject } from "vee-validate";
 import { submitEmits, submitProps, useFormSubmit } from "../../composables/useFormSubmit";
 import { applyValuesSchema } from "../../utils/values";
+import { useAutoId } from "../../composables/context";
 import type { FormContext, FormOptions } from "vee-validate";
 
 /** The form component `useVqForm` returns, bound to the form it created. */
@@ -32,8 +33,11 @@ export type VqFormWrapper = ReturnType<typeof defineFormWrapper>;
  * from `initialValues`, since that would reject reads of fields not listed there.
  */
 export interface VqFormOption<TValues extends GenericObject = any> extends FormOptions<TValues> {
-    /** Unique id of the form; a `VqSubmitBtn` outside the form targets it with `form`. */
-    formId: string;
+    /**
+     * Id of the form, needed only for a `VqSubmitBtn` outside the form, which targets it
+     * with `form`. Generated when not set.
+     */
+    formId?: string;
     /** Maps form fields to paths in `initialValues`, as VqForm's `values-schema` does. */
     valuesSchema?: any;
     /** vee-validate schema: a yup/zod typed schema or an object of rules per field. */
@@ -58,13 +62,14 @@ export interface UseVqFormReturn<TValues extends GenericObject = any> {
  * `resetForm`, ...). Render the returned `wrapper` around the Vq* fields.
  *
  * @example
- * const { wrapper: Form, values } = useVqForm<{ email: string }>({ formId: "login" });
+ * const { wrapper: Form, values } = useVqForm<{ email: string }>();
  * // <Form action="login" @submitted-success="onLogin"><VqTextField name="email" /></Form>
  */
 export const useVqForm = <TValues extends GenericObject = any>(
-    opts: VqFormOption<NoInfer<TValues>>
+    opts: VqFormOption<NoInfer<TValues>> = {}
 ): UseVqFormReturn<TValues> => {
-    const { formId, valuesSchema, ...formOptions } = opts;
+    const { formId: givenId, valuesSchema, ...formOptions } = opts;
+    const formId = givenId ?? useAutoId("vq-form");
 
     const form = useForm<TValues>({
         ...formOptions,

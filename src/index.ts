@@ -1,5 +1,7 @@
+import { createPinia } from "pinia";
 import * as components from "./components";
 import { createVqPlugin } from "./plugin";
+import { setVqLocale, type VqLocale } from "./config/locale";
 
 // Components, all registered by the plugin
 export * from "./components";
@@ -22,8 +24,25 @@ export { setVqLocale, resetVqLocale } from "./config/locale";
 // Types
 export type { HttpMethod } from "./types";
 export type { VqLocale } from "./config/locale";
+export type { VqPluginOptions };
 export type { VqDataTableComponent } from "./components/list/VqDataTable";
 export type { VqListComponent, VqListSlotProps } from "./components/list/VqList";
 export type { VqFormOption, VqFormWrapper, UseVqFormReturn } from "./components/form/useVqForm";
 
-export default createVqPlugin(components);
+/** Options of `app.use(VqVuetify, options)`. */
+interface VqPluginOptions {
+    /** Locale strings to override, as `setVqLocale` takes them. */
+    locale?: Partial<VqLocale>;
+}
+
+/**
+ * Registers every Vq* component globally. Installs Pinia too when the app has none yet,
+ * so `app.use(createPinia())` is only needed for the app's own stores.
+ *
+ * @example
+ * app.use(createVuetify()).use(VqVuetify, { locale: { submit: "Save" } });
+ */
+export default createVqPlugin<VqPluginOptions>(components, (app, options) => {
+    if (!app.config.globalProperties.$pinia) app.use(createPinia());
+    if (options?.locale) setVqLocale(options.locale);
+});

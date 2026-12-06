@@ -1,41 +1,51 @@
-import { useListFilterStore } from '../stores/listFilter'
+import { useListFilterStore } from "../stores/listFilter";
+import { useListRepository, type KeyValueArgs } from "./useListItems";
 
 /**
- * Returns `reload` (refetch; a table stays on its page) and `reset` (back to the first page)
- * for the `VqDataTable` or `VqList` with `id`, from anywhere in the app.
+ * Controls the `VqDataTable` or `VqList` with this `id`, from anywhere in the app:
  *
- * @param formKey `${id}_filter`, where `id` is the table's or list's `id`.
- * @see useVqListControls, which takes the `id` itself.
+ * - `reload()` refetches; a table stays on its page
+ * - `reset()` refetches from the first page
+ * - `updateItem(itemId, row)` replaces a loaded row, `updateItem(itemId, key, value)` sets
+ *   one of its keys, and `removeItem(itemId)` removes it, all without refetching
+ *
+ * Rows are matched by their `id` key. Pass the row type to have keys suggested and values
+ * checked: `useVqListControls<User>("users")`.
+ *
  * @example
- * const { reload } = useFormFilterRepository("users_filter");
+ * const users = useVqListControls<User>("users");
+ * users.updateItem(user.id, "status", "active");
+ * users.reload();
  */
-const useFormFilterRepository = (formKey: string) => {
-    const formFilterStore = useListFilterStore()
-    const { setReloadValue, setResetValue } = formFilterStore
+export const useVqListControls = <TItem = any>(id: string) => {
+    const filterKey = `${id}_filter`;
+    const store = useListFilterStore();
+    const rows = useListRepository(filterKey);
 
-    const reload = () => {
-        setReloadValue(formKey, true)
-    }
-
-    const reset = () => {
-        setResetValue(formKey, true)
+    function updateItem(itemId: string | number, row: TItem): void;
+    function updateItem(itemId: string | number, ...keyValue: KeyValueArgs<TItem>): void;
+    function updateItem(itemId: string | number, ...args: unknown[]) {
+        if (args.length >= 2) rows.updateListItemValue(itemId, args[1], args[0] as string);
+        else rows.updateListItemValue(itemId, args[0]);
     }
 
     return {
-        reload,
-        reset
-    }
-}
+        reload: () => store.setReloadValue(filterKey, true),
+        reset: () => store.setResetValue(filterKey, true),
+        updateItem,
+        removeItem: (itemId: string | number) => rows.deleteListItemValue(itemId)
+    };
+};
 
 /**
- * Returns `reload` (refetch; a table stays on its page) and `reset` (back to the first
- * page) for the `VqDataTable` or `VqList` with this `id`, from anywhere in the app.
- * Same as `useFormFilterRepository(id + "_filter")`, without the suffix to remember.
+ * `reload` and `reset` for the list whose filter key is `formKey` (`${id}_filter`).
  *
- * @param id The `id` of the table or list.
- * @example
- * const { reload } = useVqListControls("users");
+ * @deprecated Use `useVqListControls(id)`, which takes the `id` itself.
  */
-const useVqListControls = (id: string) => useFormFilterRepository(`${id}_filter`)
-
-export { useFormFilterRepository, useVqListControls }
+export const useFormFilterRepository = (formKey: string) => {
+    const store = useListFilterStore();
+    return {
+        reload: () => store.setReloadValue(formKey, true),
+        reset: () => store.setResetValue(formKey, true)
+    };
+};

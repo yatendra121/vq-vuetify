@@ -8,8 +8,6 @@ import {
     watch,
     toRaw,
     toRefs,
-    readonly,
-    toRef,
     VNode
 } from "vue";
 
@@ -17,7 +15,7 @@ import { VList } from "vuetify/components";
 import { useListRepository } from "../../composables/useListItems";
 import { useListFilter } from "../../composables/useListFilter";
 import { useListFetch } from "../../composables/useListFetch";
-import { provideTableListId, provideVqList } from "../../composables/context";
+import { useAutoId, provideTableListId, provideVqList } from "../../composables/context";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
 
 type TValue = unknown;
@@ -25,12 +23,13 @@ const VqListImpl = defineComponent({
     name: "VqList",
     props: {
         /**
-         * Identifies the list. A `VqTableFilter` with the same `id` filters it, and
-         * the row helpers (`updateItemValue`, `deleteItemValue`) take it as their first argument.
+         * Identifies the list, needed only to link it: a `VqTableFilter` with the same `id`
+         * filters it, and `useVqListControls(id)` reloads it or changes its rows. Generated
+         * when not set.
          */
         id: {
             type: String as PropType<string>,
-            required: true
+            default: undefined
         },
         /**
          * URL the items are fetched from. The query string carries the filter values,
@@ -62,10 +61,10 @@ const VqListImpl = defineComponent({
         error: (_error: unknown) => true
     },
     setup(props, { attrs, slots, emit }) {
-        const filterId = computed(() => {
-            return `${props.id}_filter`;
-        });
-        provideTableListId(readonly(toRef(props, "id")));
+        const autoId = useAutoId("vq-list");
+        const listId = computed(() => props.id ?? autoId);
+        const filterId = computed(() => `${listId.value}_filter`);
+        provideTableListId(listId);
 
         //Collect global values of list based on filter id
         const { removeList, collectListValues } = useListRepository(filterId.value);
@@ -124,7 +123,7 @@ const VqListImpl = defineComponent({
         provideVqList({
             loading,
             finished,
-            tableListId: props.id,
+            tableListId: listId.value,
             loadMore
         });
 

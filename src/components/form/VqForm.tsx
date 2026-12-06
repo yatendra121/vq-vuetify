@@ -1,7 +1,8 @@
-import { defineComponent, toRef, watch, type PropType } from "vue";
+import { computed, defineComponent, toRef, watch, type PropType } from "vue";
 import { useForm } from "vee-validate";
 import { submitEmits, submitProps, useFormSubmit } from "../../composables/useFormSubmit";
 import { applyValuesSchema } from "../../utils/values";
+import { useAutoId } from "../../composables/context";
 import type { ComponentInstance } from "../../types";
 
 /**
@@ -12,10 +13,13 @@ import type { ComponentInstance } from "../../types";
 export const VqForm = defineComponent({
     name: "VqForm",
     props: {
-        /** Unique id of the form; a `VqSubmitBtn` outside the form targets it with `form`. */
+        /**
+         * Id of the form, needed only for a `VqSubmitBtn` outside the form, which targets
+         * it with `form`. Generated when not set.
+         */
         id: {
             type: String as PropType<string>,
-            required: true
+            default: undefined
         },
         ...submitProps,
         /** Starting values; a new object resets the form to it. */
@@ -39,6 +43,9 @@ export const VqForm = defineComponent({
     },
     emits: submitEmits,
     setup(props, { attrs, emit, slots }) {
+        const autoId = useAutoId("vq-form");
+        const formId = computed(() => props.id ?? autoId);
+
         // Same guard as vee-validate's own <Form>: useForm only enables schema
         // validation for a schema present at creation, but then follows the ref.
         const validationSchema = toRef(props, "validationSchema");
@@ -52,10 +59,10 @@ export const VqForm = defineComponent({
             () => resetForm({ values: applyValuesSchema(props.initialValues, props.valuesSchema) })
         );
 
-        const onSubmit = useFormSubmit(() => props.id, props, emit, handleSubmit);
+        const onSubmit = useFormSubmit(() => formId.value, props, emit, handleSubmit);
 
         return () => (
-            <form novalidate id={props.id} onSubmit={onSubmit} {...attrs}>
+            <form novalidate id={formId.value} onSubmit={onSubmit} {...attrs}>
                 {slots.default?.()}
             </form>
         );

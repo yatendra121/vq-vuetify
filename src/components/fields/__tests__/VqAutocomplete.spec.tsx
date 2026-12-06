@@ -53,6 +53,20 @@ describe("VqAutocomplete (remote items)", () => {
         ]);
     });
 
+    it("drops the old endpoint's options when `action` changes", async () => {
+        const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.mocked(useAsyncAxios).mockResolvedValueOnce({ data: [{ title: "Old", value: 1 }] } as never);
+        const wrapper = mountAutocomplete({ action: "countries" });
+        await flushPromises();
+
+        vi.mocked(useAsyncAxios).mockRejectedValueOnce(new Error("down") as never);
+        await wrapper.setProps({ action: "cities" });
+        await flushPromises();
+
+        expect(wrapper.findComponent(VAutocomplete).props("items")).toEqual([]);
+        errorSpy.mockRestore();
+    });
+
     it("logs and recovers when the fetch rejects", async () => {
         const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
         const error = new Error("network down");

@@ -53,7 +53,14 @@ const VqAutocompleteImpl = defineComponent({
         };
 
         onMounted(fetchItems);
-        watch(() => props.action, fetchItems);
+        // Another endpoint's options are not valid choices here, even if its fetch fails.
+        watch(
+            () => props.action,
+            () => {
+                fetchedItems.value = undefined;
+                fetchItems();
+            }
+        );
 
         return () => (
             <VAutocomplete

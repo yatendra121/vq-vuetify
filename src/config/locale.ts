@@ -25,8 +25,13 @@ export interface VqLocale {
     deleteTooltip: string;
     /** Snackbar message when the row action's request is rejected with an error body that has no message. */
     submitErrorMessage: string;
-    /** Snackbar message when the row action's request fails without an error body, such as a network error. */
+    /**
+     * Snackbar message when the row action's request fails without an error body, such as a
+     * network error. Also shown by `<VqDataTable>` and `<VqList>` when a page fails to load.
+     */
     requestErrorMessage: string;
+    /** Button that loads again after `<VqDataTable>` or `<VqList>` failed to load a page. */
+    retry: string;
     /** Action on the last snackbar in `<VqMessageQueue>`. Defaults to Vuetify's `$vuetify.close`. */
     close?: string;
     /** Action on a snackbar with more queued behind it; rendered as `Next(2)`. */
@@ -43,6 +48,7 @@ const defaults: VqLocale = {
     deleteTooltip: "Delete",
     submitErrorMessage: "Please check input values.",
     requestErrorMessage: "Something went wrong. Please try again.",
+    retry: "Retry",
     close: undefined,
     next: "Next"
 };

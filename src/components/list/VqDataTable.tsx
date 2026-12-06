@@ -1,5 +1,8 @@
 import {
     computed,
+    ref,
+    shallowRef,
+    type VNodeChild,
     defineComponent,
     toRaw,
     reactive,
@@ -16,6 +19,8 @@ import { useListFilter } from "../../composables/useListFilter";
 import { useListFetch, useQueuedLoad, watchParams } from "../../composables/useListFetch";
 import { useAutoId, provideTableListId } from "../../composables/context";
 import { useVqDefaults } from "../../composables/useVqDefaults";
+import { useVqText } from "../../config/locale";
+import { renderLoadError, type VqLoadErrorSlotProps } from "./loadError";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
 
 type TValue = unknown;
@@ -113,11 +118,27 @@ const VqDataTableImpl = defineComponent({
         loadingColor: {
             type: String as PropType<string>,
             default: undefined
+        },
+        /** The selected rows' `item-value`s, for `v-model` with `show-select`. */
+        modelValue: {
+            type: Array as PropType<readonly unknown[]>,
+            default: undefined
+        },
+        /**
+         * Keeps the selection when the rows change for another reason than paging or sorting
+         * (a filter, `search`, `params` or `action`). By default it is cleared then, as the
+         * selected rows may no longer be in the data.
+         */
+        keepSelection: {
+            type: Boolean,
+            default: false
         }
     },
     emits: {
         /** A request failed. Superseded (aborted) requests don't emit. */
-        error: (_error: unknown) => true
+        error: (_error: unknown) => true,
+        /** The selection changed. */
+        "update:modelValue": (_value: readonly unknown[]) => true
     },
     setup(props, { attrs, slots, emit, expose }) {
         const autoId = useAutoId("vq-table");
@@ -140,7 +161,25 @@ const VqDataTableImpl = defineComponent({
         //Collect global values of list based on filter id
         const { removeList, collectListValues } = useListRepository(filterId.value);
         const { items, loading, totalItems } = toRefs(collectListValues<TValue>());
-        const { fetchPage } = useListFetch(loading, (e) => emit("error", e));
+        // The failure of the last request; the table shows it with a retry button.
+        const error = shallowRef<unknown>();
+        const { fetchPage } = useListFetch(loading, (e) => {
+            error.value = e;
+            // Rows of another page or filter would pass for the requested ones.
+            items.value = [];
+            emit("error", e);
+        });
+        const text = useVqText();
+
+        const selected = ref<readonly unknown[]>(props.modelValue ?? []);
+        watch(
+            () => props.modelValue,
+            (value) => (selected.value = value ?? [])
+        );
+        const select = (value: readonly unknown[]) => {
+            selected.value = value;
+            emit("update:modelValue", value);
+        };
         onBeforeUnmount(removeList);
 
         const loadItems = async () => {
@@ -160,6 +199,7 @@ const VqDataTableImpl = defineComponent({
                 props.method
             );
             if (!page) return;
+            error.value = undefined;
             items.value = page.items;
             totalItems.value = page.total ?? page.items.length;
         };
@@ -184,6 +224,12 @@ const VqDataTableImpl = defineComponent({
             defaultOptions.page = 1;
         };
         watch(() => props.itemsPerPage, setItemsPerPage);
+
+        // Other rows than paging or sorting gives: start from page 1, without the selection.
+        const startOver = () => {
+            if (isMounted() && !props.keepSelection && selected.value.length) select([]);
+            return reloadFromFirstPage();
+        };
         // An inline `:sort-by="[...]"` is a new array on every parent render; only a
         // real change may replace the sort the user picked in the table header.
         watch(
@@ -204,8 +250,8 @@ const VqDataTableImpl = defineComponent({
         );
 
         // A different endpoint or other params mean other rows, so the page may not exist.
-        watch([() => props.action, () => props.method], reloadFromFirstPage);
-        watchParams(() => props.params, reloadFromFirstPage);
+        watch([() => props.action, () => props.method], startOver);
+        watchParams(() => props.params, startOver);
 
         let searchTimer: ReturnType<typeof setTimeout> | undefined;
         onBeforeUnmount(() => clearTimeout(searchTimer));
@@ -214,15 +260,15 @@ const VqDataTableImpl = defineComponent({
             () => {
                 clearTimeout(searchTimer);
                 const delay = debounce();
-                if (delay > 0) searchTimer = setTimeout(reloadFromFirstPage, delay);
-                else reloadFromFirstPage();
+                if (delay > 0) searchTimer = setTimeout(startOver, delay);
+                else startOver();
             }
         );
 
         const { values: formFilterData } = useListFilter(filterId.value, {
-            onChange: reloadFromFirstPage,
+            onChange: startOver,
             onReload: () => load(),
-            onReset: reloadFromFirstPage,
+            onReset: startOver,
             debounce
         });
 
@@ -243,6 +289,19 @@ const VqDataTableImpl = defineComponent({
         return () => {
             const headers = attrs.headers as any[] | undefined;
             const serial = props.serialNo && headers;
+            const { error: errorSlot, ...tableSlots } = slots;
+            // VDataTableServer shows `no-data` when there are no rows and nothing loading.
+            const errorSlots = error.value
+                ? {
+                      "no-data": () =>
+                          renderLoadError(
+                              text,
+                              errorSlot as ((p: VqLoadErrorSlotProps) => VNodeChild) | undefined,
+                              error.value,
+                              reload
+                          )
+                  }
+                : {};
             return (
                 <VDataTableServer
                     loading={
@@ -256,7 +315,9 @@ const VqDataTableImpl = defineComponent({
                     onUpdate:page={(val: number) => (defaultOptions.page = val)}
                     onUpdate:itemsPerPage={setItemsPerPage}
                     onUpdate:sortBy={(val: SortByValue[]) => (defaultOptions.sortBy = val)}
-                    v-slots={serial ? { ...serialSlot, ...slots } : slots}
+                    modelValue={selected.value}
+                    onUpdate:modelValue={select}
+                    v-slots={{ ...(serial ? serialSlot : {}), ...tableSlots, ...errorSlots }}
                     {...attrs}
                     headers={serial ? [SERIAL_HEADER, ...headers] : headers}
                 ></VDataTableServer>
@@ -269,14 +330,25 @@ type VDataTableServerInstance<TItem = any> = ComponentInstance<
     typeof VDataTableServer<readonly TItem[], unknown>
 >;
 
+type VqDataTableSlots<TItem> = VDataTableServerInstance<TItem>["$slots"] & {
+    /** Replaces the message and retry button shown when a page fails to load. */
+    error?: (props: VqLoadErrorSlotProps) => VNodeChild;
+};
+
 /** VqDataTable's template type, with rows of type `TItem` in VDataTableServer's slots. */
 // Props come from the plain type: instantiating Vuetify's generic constructor keeps only
 // some of them (no `show-select`, `density`...). The instantiated type still types slots.
 export type VqDataTableComponent<TItem = any> = typeof VqDataTableImpl &
     TemplateComponent<
-        Omit<InstanceType<typeof VDataTableServer>["$props"], "items" | "itemsLength"> &
-            ComponentInstance<typeof VqDataTableImpl>["$props"],
-        VDataTableServerInstance<TItem>["$slots"]
+        Omit<
+            InstanceType<typeof VDataTableServer>["$props"],
+            "items" | "itemsLength" | "modelValue"
+        > &
+            ComponentInstance<typeof VqDataTableImpl>["$props"] & {
+                /** For TSX: VDataTableServer's slots, and `error`. */
+                "v-slots"?: { error?: VqDataTableSlots<TItem>["error"] };
+            },
+        VqDataTableSlots<TItem>
     >;
 
 /**

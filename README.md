@@ -483,9 +483,25 @@ form.value?.reset()
 | `params`       | `object`        | —                                 | Extra query values; a change refetches from page 1 |
 | `filterDebounce` | `number`      | `0`                               | Delay (ms) before a filter or `search` change refetches. Also settable with `defaults: { VqDataTable: { filterDebounce } }` |
 | `serialNo`     | `boolean`       | `false`                           | Adds a first `#` column numbered across pages (needs `headers`) |
+| `modelValue`   | `array`         | —                                 | Selected rows' `item-value`s, for `v-model` with `show-select` |
+| `keepSelection` | `boolean`      | `false`                           | Keeps the selection when a filter, `search`, `params` or `action` changes the rows |
 | `loadingColor` | `string`        | `primary`                         | Colour of the progress bar while a page loads |
 
-Changing `page`, `itemsPerPage`, `sortBy`, `action`, `method`, `search` or `params` after mount refetches; changes made together send one request. A new `itemsPerPage` goes back to page 1. Every other `VDataTableServer` prop, slot and event works as usual, such as `show-select` with `v-model` for selection and `no-data-text`. Emits `error` when a fetch fails. A template ref has `reload()`, which fetches the current page again.
+Changing `page`, `itemsPerPage`, `sortBy`, `action`, `method`, `search` or `params` after mount refetches; changes made together send one request. A new `itemsPerPage` goes back to page 1.
+
+**Selection** (`show-select` with `v-model`) is kept across pages and sorting, so rows can be picked on several pages. When a filter, `search`, `params` or `action` changes the rows, it is cleared, as the selected rows may no longer be in them; set `keep-selection` to keep it.
+
+**Load errors.** When a page fails to load, the table shows `requestErrorMessage` with a Retry button instead of "No data available", and emits `error`. The `error` slot replaces that, with `{ error, retry, props }`:
+
+```vue
+<VqDataTable action="users" :headers="headers">
+  <template #error="{ retry }">
+    <v-alert type="error" text="Couldn't load users">
+      <template #append><v-btn text="Retry" @click="retry" /></template>
+    </v-alert>
+  </template>
+</VqDataTable>
+``` Every other `VDataTableServer` prop, slot and event works as usual, such as `show-select` with `v-model` for selection and `no-data-text`. Emits `error` when a fetch fails. A template ref has `reload()`, which fetches the current page again.
 
 Requests send `page`, `itemsPerPage`, and `sortBy`. `VqList` sends `page` and `page_size` instead, so a shared endpoint has to accept both.
 
@@ -536,13 +552,15 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. Fo
 | `params`   | `object` | —       | Extra query values; a change starts over from page 1 |
 | `filterDebounce` | `number` | `0` | Delay (ms) before a filter or `search` change refetches. Also settable with `defaults: { VqList: { filterDebounce } }` |
 | `hideNoData` | `boolean` | `false` | Hides the "No data available" row shown when nothing is loaded |
+| `selected` | `any` | — | VList's selected values, for `v-model:selected` with `selectable` |
+| `keepSelection` | `boolean` | `false` | Keeps the selection when a filter, `search`, `params` or `action` changes the items |
 | `loadMoreBtn` | `boolean` | `true` | Shows a "Load more" button below the list |
 | `infinite` | `boolean` | `false` | Loads pages on scroll with `VInfiniteScroll` instead of the button |
 | `infiniteProps` | `object` | — | Props for that `VInfiniteScroll`, e.g. `{ height: 400 }` or `{ mode: "manual" }` |
 
 A response without a `total` still pages: a page shorter than `page-size` is the last one.
 
-**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`. `no-data` replaces the "No data available" row. `default` is the list's content; `load-more` replaces the button below the list. With `infinite`, `loading`, `empty` and `error` go to `VInfiniteScroll`. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails. A template ref has `reload()` (from the first page) and `loadMore()`.
+**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`. `no-data` replaces the "No data available" row. When a page fails to load, the list shows `requestErrorMessage` and a Retry button where the load-more button goes (with `infinite`, at the end of the scroll); `error` replaces them, with `{ error, retry, props }` as on `VqDataTable`. The `default` and `load-more` slots also get `error`. The selection (`v-model:selected`) is cleared when a filter, `search`, `params` or `action` changes, unless `keep-selection` is set. `default` is the list's content; `load-more` replaces the button below the list. With `infinite`, `loading`, `empty` and `error` go to `VInfiniteScroll`. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails. A template ref has `reload()` (from the first page) and `loadMore()`.
 
 **`VqTableFilter`**
 
@@ -592,6 +610,7 @@ setVqLocale({
   cancel: 'Cancelar',
   submitErrorMessage: 'Revisa los valores introducidos.',
   requestErrorMessage: 'Algo salió mal. Inténtalo de nuevo.',
+  retry: 'Reintentar',
   close: 'Cerrar',
   next: 'Siguiente'
 })

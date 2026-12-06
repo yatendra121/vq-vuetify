@@ -39,6 +39,8 @@ Changes in behaviour:
 - `error-messages` given to a field are shown after its validation error. Before, they replaced it
 - `VqDataTable` and `VqList` send their first request once mounted, with the values of a `VqTableFilter` placed after them and on the table's `page`. Before, a table sent one request without the filter values and a second one from page 1
 - `VqDataTable` goes back to page 1 when `items-per-page` changes, with one request. Before, it requested the old page with the new size, then the last page that exists
+- `VqDataTable` and `VqList` show the error when a page fails to load: `requestErrorMessage` with a Retry button (the new locale string `retry`), in place of the table's "No data available" and the list's load-more button. The `error` slot replaces it, with `{ error, retry, props }`. A table drops the rows it showed before, as they belong to another page or filter. Before, the table read "No data available" or kept the old rows, and the list kept its load-more button. `VqList`'s `infinite` mode shows the same instead of a bare "Load more" button
+- `VqDataTable`'s selection (`v-model` with `show-select`) and `VqList`'s (`v-model:selected`) are cleared when a filter, `search`, `params` or `action` changes the rows. Paging and sorting keep it. Set `keep-selection` to keep it always, as before
 - `VqList` shows "No data available" (Vuetify's `noDataText`) when nothing is loaded. `hide-no-data` removes it, and the `no-data` slot replaces it
 - `VqSubmitBtn` and `VqAutocomplete` have component names matching their exports (`VqSubmitBtn`, `VqAutocomplete`), as Vue Devtools and warnings show them
 

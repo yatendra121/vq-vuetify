@@ -138,7 +138,7 @@ describe("VqList paging", () => {
             const retry = mount(() => errorSlot({ side: "end", props: { onClick } }), {
                 global: global()
             });
-            expect(retry.text()).toBe("Load more");
+            expect(retry.text()).toContain("Retry");
             await retry.find(".v-btn").trigger("click");
             expect(onClick).toHaveBeenCalled();
 

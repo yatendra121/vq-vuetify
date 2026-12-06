@@ -28,6 +28,7 @@ export type { VqPluginOptions };
 export type { VqDataTableComponent } from "./components/list/VqDataTable";
 export type { VqListComponent, VqListSlotProps } from "./components/list/VqList";
 export type { VqListLoadStatus } from "./composables/context";
+export type { VqLoadErrorSlotProps } from "./components/list/loadError";
 export type { VqFormOption, VqFormWrapper, UseVqFormReturn } from "./components/form/useVqForm";
 export type { VqFormExposed, VqFormSlotProps } from "./composables/useFormSubmit";
 export type { VqFieldRule, VqValidateOn } from "./composables/useVqField";

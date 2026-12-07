@@ -43,7 +43,7 @@ describe("VqMessageQueue", () => {
         expect(actionButton()?.textContent).toContain("Close");
     });
 
-    it("labels the action 'Next(n)' with the number of messages waiting", async () => {
+    it("labels the action 'Next (n)' with the number of messages waiting", async () => {
         mountQueue();
         const store = useMessageStore();
         store.addMessage({ message: "first", color: "success" });
@@ -54,7 +54,7 @@ describe("VqMessageQueue", () => {
 
         expect(document.body.textContent).toContain("first");
         expect(document.body.textContent).not.toContain("second");
-        expect(actionButton()?.textContent).toContain("Next(2)");
+        expect(actionButton()?.textContent).toContain("Next (2)");
     });
 
     it("takes a shown message out of the store", async () => {

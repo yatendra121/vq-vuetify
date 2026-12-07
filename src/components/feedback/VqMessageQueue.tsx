@@ -39,7 +39,7 @@ const VqMessageQueueImpl = defineComponent({
                     actions: ({ props }: { props: Record<string, unknown> }) => (
                         <VBtn {...props}>
                             {messageStore.items.length
-                                ? `${locale.next}(${messageStore.items.length})`
+                                ? `${locale.next} (${messageStore.items.length})`
                                 : text("close")}
                         </VBtn>
                     ),

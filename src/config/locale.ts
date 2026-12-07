@@ -34,7 +34,7 @@ export interface VqLocale {
     retry: string;
     /** Action on the last snackbar in `<VqMessageQueue>`. Defaults to Vuetify's `$vuetify.close`. */
     close?: string;
-    /** Action on a snackbar with more queued behind it; rendered as `Next(2)`. */
+    /** Action on a snackbar with more queued behind it; rendered as `Next (2)`. */
     next: string;
 }
 

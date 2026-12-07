@@ -83,10 +83,10 @@ bun add @qnx/vuetify
 Install the peer dependencies:
 
 ```bash
-npm install vuetify@^4.1.0 pinia vee-validate axios @qnx/composables@next
+npm install vuetify@^4.1.0 pinia vee-validate axios @qnx/composables@next @qnx/client@next
 ```
 
-`@qnx/composables` 1.0 is published under the `next` tag until its stable release.
+`@qnx/composables` and `@qnx/client` 1.0 are published under the `next` tag until their stable release. `@qnx/client` holds the typed response classes the form events give (`ApiResponse`, `isApiErrorResponse`…). `@qnx/composables` depends on it and re-exports them, but with pnpm you can only import from `@qnx/client` when it's in your own `package.json`. See [API responses](#api-responses).
 
 ### 2. Register
 
@@ -340,6 +340,92 @@ message.success('Saved')
 
 It renders Vuetify's `VSnackbarQueue`, so it takes the same props and slots: `<VqMessageQueue location="bottom end" :timeout="5000" />`.
 
+### API responses
+
+`VqForm`'s `success` and `error` events give the response body wrapped in `ApiResponse` from [`@qnx/client`](https://www.npmjs.com/package/@qnx/client): `getData()`, `getMessage()`, `getError()`, `getErrorCode()` (an `ApiErrorCode` such as `"validation_failed"`, `"conflict"` or `"forbidden"`), `getErrors()` (`Record<string, string[]>`, `{}` when none) and `getField(name)` for extra fields.
+
+```vue
+<script setup lang="ts">
+import type { ApiResponse } from '@qnx/client'
+import { useMessageInstance } from '@qnx/vuetify'
+
+interface User { id: number; name: string }
+const message = useMessageInstance()
+
+const onSaved = (response: ApiResponse) => {
+  const user = response.getData() as User
+  message.success(response.getMessage() ?? `Saved ${user.name}`)
+}
+
+// Field errors from a 400/422 are already shown on the fields.
+const onRejected = (response: ApiResponse) => {
+  if (response.getErrorCode() === 'conflict') message.warning('Someone else changed this user.')
+  else message.error(response.getMessage() ?? 'Please fix the errors below.')
+}
+
+// No error body: a network error or a 5xx page.
+const onRequestError = (error: Error) => message.error(error.message)
+</script>
+
+<template>
+  <VqForm action="users" @success="onSaved" @error="onRejected" @request-error="onRequestError">
+    <VqTextField name="name" label="Name" />
+    <VqSubmitBtn />
+  </VqForm>
+</template>
+```
+
+`success-response-handler` gets the raw body instead; wrap it in `ApiSuccessResponse<T>` for typed data: `new ApiSuccessResponse<User>(body as { data: User }).getData()`. In an `error-response-handler`, `isApiErrorResponse(error.response?.data)` checks for an error body and `new ApiErrorResponse(body)` reads it.
+
+**Loading a record to edit** with `useAxios` from `@qnx/composables`. The form resets to `initial-values` when they arrive:
+
+```vue
+<script setup lang="ts">
+import { useAxios } from '@qnx/composables'
+import type { ApiSuccessResponseValue } from '@qnx/client'
+
+interface User { id: number; name: string; email: string }
+const props = defineProps<{ id: number }>()
+
+// Loads now, and again when props.id changes. Never throws.
+const { data, isLoading, error } = useAxios<ApiSuccessResponseValue<User>>(() => `users/${props.id}`)
+</script>
+
+<template>
+  <v-progress-linear v-if="isLoading" indeterminate />
+  <v-alert v-else-if="error" type="error" text="Couldn't load the user." />
+  <VqForm v-else :action="`users/${props.id}`" method="PUT" :initial-values="data?.data">
+    <VqTextField name="name" label="Name" />
+    <VqTextField name="email" label="Email" />
+    <VqSubmitBtn />
+  </VqForm>
+</template>
+```
+
+**A request of your own next to a table**, with `useAsyncAxios` and `readErrorResponse`, then `useVqListControls` to update the row without refetching:
+
+```ts
+import { readErrorResponse, useAsyncAxios } from '@qnx/composables'
+import { useMessageInstance, useVqListControls } from '@qnx/vuetify'
+
+const users = useVqListControls<User>('users')
+const message = useMessageInstance()
+
+const archive = async (user: User) => {
+  try {
+    await useAsyncAxios(`users/${user.id}/archive`, { method: 'POST' })
+    users.updateItem(user.id, 'status', 'archived')
+  } catch (e) {
+    // Returns { status, statusText, data } for a 400/422 or an errorCode body;
+    // throws anything else (a network error, a 5xx page) again.
+    const { status, data } = readErrorResponse(e)
+    message.error(status === 409 ? 'Already archived.' : (data.message ?? "Couldn't archive."))
+  }
+}
+```
+
+`@qnx/composables` re-exports everything from `@qnx/client`, and also has `objectToQueryString` and `objectToFormData` for building a query or a multipart body yourself.
+
 ### Theming with Vuetify defaults
 
 Vq components read their look from `createVuetify({ defaults })` under their own name, just like Vuetify's components, so you can restyle them once for the whole app. Any prop of the Vuetify component they render can be set there, `class` and `style` too, and a prop set on the component still wins:
@@ -359,7 +445,7 @@ createVuetify({
 })
 ```
 
-Fields (`VqTextField`, `VqSelect`, …) render the Vuetify field directly, so `defaults.VTextField`, `defaults.VSelect` and so on apply to them too, while `defaults.VqTextField` applies to `VqTextField` only.
+Fields (`VqTextField`, `VqAutocomplete`, …) render the Vuetify field directly, so `defaults.VTextField`, `defaults.VAutocomplete` and so on apply to them too, while `defaults.VqTextField` applies to `VqTextField` only.
 
 ## 📘 API Reference
 
@@ -379,8 +465,9 @@ Use inside a `VqForm` / `useVqForm` wrapper — they bind to form state and disp
 | `VqColorPicker`  | `VColorInput` bound to form state                   |
 | `VqOtpInput`     | OTP input bound to form state                       |
 | `VqFileInput`    | File input bound to form state                      |
-| `VqFileUpload`   | File upload with upload handling                    |
+| `VqFileUpload`   | Drag-and-drop `VFileUpload` bound to form state     |
 | `VqSubmitBtn`    | Submit button reflecting form busy state            |
+| `VqTextEditor`   | TinyMCE editor, from `@qnx/vuetify/integrations`    |
 
 Every field takes `name` (its path in the form's values) and the props of the Vuetify input it wraps. On top of that:
 
@@ -435,7 +522,7 @@ Every field takes `name` (its path in the form's values) and the props of the Vu
 | `success`       | `ApiResponse` | Server responds successfully       |
 | `error`         | `ApiResponse` | Server returns an error body: a 400 or 422, or a body with an `errorCode` at another status (401, 403, 404, 409…) |
 | `invalid`       | vee-validate invalid-submit context | Client-side validation fails; nothing is sent |
-| `request-error` | `AxiosError`  | Request fails without an error body (network failures, a 5xx without an `errorCode`) |
+| `request-error` | `Error`       | Request fails without an error body (network failures, a 5xx without an `errorCode`). An `AxiosError` when the request was sent: check with `axios.isAxiosError` |
 
 It renders Vuetify's `VForm`, so `disabled` and `readonly` reach every Vuetify input inside it, Vuetify's `submit` event is emitted, and a `type="reset"` button restores the initial values.
 
@@ -454,6 +541,91 @@ It renders Vuetify's `VForm`, so `disabled` and `readonly` reach every Vuetify i
 const form = ref<VqForm>()
 await form.value?.validate()
 form.value?.reset()
+```
+
+</details>
+
+<details>
+<summary><b>Other form components: <code>VqAutocomplete</code>, <code>VqOtpInput</code>, <code>VqFileUpload</code>, <code>VqSubmitBtn</code>, <code>VqTextEditor</code></b></summary>
+
+Every field below takes `name` *(required)*, `rules`, `validate-on` and `v-model`, as described above, and emits `update:modelValue` when its value changes, from the input or from the form.
+
+**`VqAutocomplete`** — Vuetify's `VAutocomplete` with options from your API.
+
+| Prop     | Type     | Default | Description |
+| -------- | -------- | ------- | ----------- |
+| `action` | `string` | —       | URL the options are fetched from, on mount and when it changes. Reads `{ data: Item[] }` (or `{ data: { data: Item[] } }`) |
+| `items`  | `array`  | `[]`    | Options when there is no `action` |
+
+Every other `VAutocomplete` prop and slot works (`item-title`, `item-value`, `multiple`, `chips`…). Emits `error` when fetching the options fails. Its `v-model` is untyped, as `VAutocomplete`'s own is: the value depends on `item-value`, `return-object` and `multiple`.
+
+```vue
+<VqForm action="users">
+  <VqAutocomplete name="roleId" label="Role" action="roles" item-title="name" item-value="id" />
+  <VqAutocomplete name="tags" label="Tags" :items="['vue', 'vuetify']" multiple chips />
+</VqForm>
+```
+
+**`VqOtpInput`** — Vuetify's `VOtpInput`, with a message area for its validation error. The value is a `string` (a number from the server is shown as one) and starts as `""`.
+
+```vue
+<VqForm action="auth/verify">
+  <VqOtpInput name="code" length="6" :rules="[(v) => v.length === 6 || 'Enter all 6 digits']" />
+  <VqSubmitBtn text="Verify" />
+</VqForm>
+```
+
+**`VqFileUpload`** — Vuetify's drag-and-drop `VFileUpload` (no Labs import needed in Vuetify 4.1). The value is a `File`, or `File[]` with `multiple`, stored at `name` like `VqFileInput`'s. Set `form-data` on the form to send it.
+
+```vue
+<VqForm action="documents" form-data>
+  <VqFileUpload name="files" multiple accept="application/pdf" />
+  <VqSubmitBtn text="Upload" />
+</VqForm>
+```
+
+**`VqSubmitBtn`** — a `type="submit"` `VBtn` that shows a spinner while its form's request runs, and is disabled with the form. It is `primary` unless `defaults.VqSubmitBtn` says otherwise.
+
+| Prop   | Type     | Default          | Description |
+| ------ | -------- | ---------------- | ----------- |
+| `form` | `string` | the enclosing form | `id` of the form to submit, for a button placed outside it |
+| `text` | `string` | `locale.submit` ("Submit") | Button text, when there is no default slot |
+
+```vue
+<VqForm id="edit-user" action="users">
+  <VqTextField name="name" label="Name" />
+</VqForm>
+<v-card-actions>
+  <VqSubmitBtn form="edit-user" text="Save" />
+</v-card-actions>
+```
+
+**`VqTextEditor`** — a TinyMCE editor, from `@qnx/vuetify/integrations` (see [Rich text editor](#rich-text-editor-optional)). Its value is the editor's HTML `string`.
+
+| Prop          | Type      | Default                           | Description |
+| ------------- | --------- | --------------------------------- | ----------- |
+| `label`       | `string`  | `""`                              | Label above the editor |
+| `placeholder` | `string`  | `""`                              | Shown while the editor is empty |
+| `height`      | `number`  | `250`                             | Height in pixels |
+| `isDark`      | `boolean` | the Vuetify theme's               | Use TinyMCE's dark skin |
+| `baseUrl`     | `string`  | the one given to `setConfig`      | Base URL `filesPath` is resolved against |
+| `filesPath`   | `string`  | `"static/tinymce/tinymce.min.js"` | Path of the TinyMCE script |
+| `init`        | `VqTextEditorInit` | —                        | TinyMCE options merged over the defaults, e.g. `{ toolbar: 'undo redo \| bold italic', menubar: false }` |
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { VqTextEditor } from '@qnx/vuetify/integrations'
+
+const body = ref('<p>Hello</p>')
+</script>
+
+<template>
+  <VqForm action="posts">
+    <VqTextEditor v-model="body" name="body" label="Body" :init="{ menubar: false }" />
+    <VqSubmitBtn />
+  </VqForm>
+</template>
 ```
 
 </details>
@@ -503,9 +675,41 @@ Changing `page`, `itemsPerPage`, `sortBy`, `action`, `method`, `search` or `para
     </v-alert>
   </template>
 </VqDataTable>
-``` Every other `VDataTableServer` prop, slot and event works as usual, such as `show-select` with `v-model` for selection and `no-data-text`. Emits `error` when a fetch fails. A template ref has `reload()`, which fetches the current page again.
+```
+
+Every other `VDataTableServer` prop, slot and event works as usual, such as `show-select` with `v-model` for selection and `no-data-text`. Emits `error` when a fetch fails. A template ref has `reload()`, which fetches the current page again.
 
 Requests send `page`, `itemsPerPage`, and `sortBy`. `VqList` sends `page` and `page_size` instead, so a shared endpoint has to accept both.
+
+**`VqSerialNo`**
+
+A `<td>` showing exactly the number it is given, for the `#` column `collectVqHeaders` adds. Use it in an `item` slot (a whole custom row); without one, `serial-no` on the table does all of this.
+
+| Prop    | Type     | Default | Description |
+| ------- | -------- | ------- | ----------- |
+| `index` | `number` | —       | The number to show *(required)* |
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { collectVqHeaders } from '@qnx/vuetify'
+
+const headers = collectVqHeaders([{ title: 'Name', key: 'name' }])
+const page = ref(1)
+const itemsPerPage = ref(10)
+</script>
+
+<template>
+  <VqDataTable action="users" :headers="headers" v-model:page="page" v-model:items-per-page="itemsPerPage">
+    <template #item="{ item, index }">
+      <tr>
+        <VqSerialNo :index="(page - 1) * itemsPerPage + index + 1" />
+        <td>{{ item.name }}</td>
+      </tr>
+    </template>
+  </VqDataTable>
+</template>
+```
 
 **`VqDataTableItemAction`**
 
@@ -570,6 +774,20 @@ A response without a `total` still pages: a page shorter than `page-size` is the
 | ---- | -------- | ------- | ---------------------------------------------- |
 | `id` | `string` | —       | Must match the paired table/list *(required)*  |
 
+It is a vee-validate form, so it also takes `initial-values` and `validation-schema`, and holds any `Vq*` field. Its default slot is the fields; there are no events of its own. Values are sent as query parameters (`status=active`), merged with the table's `search` and `params`.
+
+```vue
+<VqTableFilter id="users" :initial-values="{ status: 'active' }">
+  <VqTextField name="search" label="Search" />
+  <VqAutocomplete name="status" label="Status" :items="['active', 'archived']" clearable />
+</VqTableFilter>
+<VqList id="users" action="users" :filter-debounce="300" v-slot="{ items }">
+  <v-list-item v-for="user in items" :key="user.id" :title="user.name" />
+</VqList>
+```
+
+**`VqListLoadMoreBtn`** — the button that loads the next page of the enclosing `VqList` and hides once everything is loaded. Place one yourself to put it elsewhere in the list (the list then leaves its own out). It takes every `VBtn` prop: `<VqListLoadMoreBtn variant="outlined" block />`.
+
 </details>
 
 ### Composables
@@ -583,15 +801,113 @@ A response without a `total` still pages: a page shorter than `page-size` is the
 | `useVqListControls<T>(id)` | `reload()`, `reset()`, `updateItem()`, `removeItem()` for the table or list with that `id` |
 | `useMessageInstance()` | `success()` / `info()` / `warning()` / `error()` snackbar helpers |
 
-```ts
+**`useVqForm<TValues>(options)`** takes vee-validate's `useForm` options plus two of its own (`VqFormOption`):
+
+| Option             | Type                     | Description |
+| ------------------ | ------------------------ | ----------- |
+| `validationSchema` | schema                   | A yup/zod typed schema, or rules per field |
+| `initialValues`    | object, ref or getter    | Starting values. A ref or getter resets the form when its content changes |
+| `valuesSchema`     | `Record<string, string>` | Maps fields to paths in `initialValues`, e.g. `{ city: 'address.city' }` |
+| `formId`           | `string`                 | Id for a `VqSubmitBtn` outside the form. Generated when not set |
+
+The `wrapper` takes `VqForm`'s props (`action`, `method`, `form-data`…) and emits its events.
+
+```vue
+<script setup lang="ts">
 import { useVqForm } from '@qnx/vuetify'
 import { object, string } from 'yup'
 
-const { wrapper: EditUser, resetForm } = useVqForm({
-  validationSchema: object({ name: string().required() }),
-  initialValues: { name: '' }
+const { wrapper: EditUser, values, setFieldValue } = useVqForm<{ name: string; email: string }>({
+  validationSchema: object({ name: string().required(), email: string().email() }),
+  initialValues: { name: '', email: '' }
 })
+</script>
+
+<template>
+  <EditUser action="users" method="PUT" @success="(r) => console.log(r.getMessage())">
+    <VqTextField name="name" label="Name" />
+    <VqTextField name="email" label="Email" />
+    <v-btn @click="setFieldValue('email', `${values.name.toLowerCase()}@example.com`)">Suggest email</v-btn>
+    <VqSubmitBtn />
+  </EditUser>
+</template>
 ```
+
+**`useVqDataTable<T>()`** and **`useVqList<T>()`** return the same components with `T` as the row type, so slots are typed:
+
+```vue
+<script setup lang="ts">
+import { useVqDataTable } from '@qnx/vuetify'
+
+interface User { id: number; name: string; email: string }
+const UserTable = useVqDataTable<User>()
+const headers = [{ title: 'Name', key: 'name' }, { title: 'Email', key: 'email' }]
+</script>
+
+<template>
+  <UserTable action="users" :headers="headers">
+    <template #item.email="{ item }"><a :href="`mailto:${item.email}`">{{ item.email }}</a></template>
+  </UserTable>
+</template>
+```
+
+**`useMessageInstance()`** queues a message for `VqMessageQueue`: `message.success(text)`, `info`, `warning`, `error`. Call it in `setup` or a store action.
+
+### Models
+
+| Component | `v-model` | Value |
+| --------- | --------- | ----- |
+| Every field (`VqTextField`, `VqTextarea`, `VqCheckbox`, `VqAutocomplete`, pickers, `VqOtpInput`, `VqFileInput`, `VqFileUpload`, `VqTextEditor`) | `v-model` | The form's value at `name`, both ways. Optional: the form already holds the value. Typed like the Vuetify input's own `v-model` |
+| `VqDataTable` | `v-model` | The selected rows' `item-value`s, with `show-select` |
+| `VqDataTable` | `v-model:page`, `v-model:items-per-page`, `v-model:sort-by` | The table's paging and sorting, as on `VDataTableServer` |
+| `VqList` | `v-model:selected` | `VList`'s selected values, with `selectable` |
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const name = ref('')
+const selectedIds = ref<number[]>([])
+</script>
+
+<template>
+  <VqForm action="users">
+    <VqTextField v-model="name" name="name" label="Name" />
+  </VqForm>
+  <VqDataTable action="users" :headers="headers" show-select v-model="selectedIds" />
+</template>
+```
+
+### Types
+
+Every type is exported from `@qnx/vuetify` (`import type { … }`), and `VqTextEditorInit` and `VqIntegrationsOptions` from `@qnx/vuetify/integrations`.
+
+| Type | What it is |
+| ---- | ---------- |
+| `HttpMethod` | `"GET" \| "POST" \| "PUT" \| "PATCH" \| "DELETE"`, or any other string |
+| `VqFieldRule` | A field rule: `(value) => true \| "message"`, or a promise of one |
+| `VqValidateOn` | `"input" \| "blur" \| "submit"` |
+| `VqFormSlotProps<T>` | `VqForm`'s default slot: `{ values, errors, meta, loading }` |
+| `VqFormExposed<T>` | A `VqForm` template ref: `submit`, `validate`, `reset`, `resetValidation`, `setValues`, `setFieldValue`, `setErrors`, `values`, `errors`, `meta`, `loading` |
+| `VqFormOption<T>`, `UseVqFormReturn<T>`, `VqFormWrapper<T>` | `useVqForm`'s options, its return value, and its form component |
+| `VqDataTableComponent<T>`, `VqListComponent<T>` | What `useVqDataTable<T>()` and `useVqList<T>()` return |
+| `VqListSlotProps<T>` | `VqList`'s `default` and `load-more` slots: `{ items, loading, finished, error, loadMore }` |
+| `VqListLoadStatus` | What `loadMore()` resolves to: `"ok" \| "empty" \| "error"` |
+| `VqLoadErrorSlotProps` | The `error` slot of `VqDataTable` and `VqList`: `{ error, retry, props }` |
+| `VqLocale` | The built-in strings `setVqLocale` overrides |
+| `VqPluginOptions` | The plugin's options: `{ locale?: Partial<VqLocale> }` |
+| `VqTextEditorInit` | `VqTextEditor`'s `init`: TinyMCE options, the common ones typed |
+| `VqIntegrationsOptions` | The integrations plugin's options: `{ baseUrl?: string }` |
+
+```ts
+import { ref } from 'vue'
+import type { VqFieldRule, VqFormExposed } from '@qnx/vuetify'
+
+const required: VqFieldRule = (value) => !!value || 'Required'
+const form = ref<VqFormExposed>()
+```
+
+The response types (`ApiResponse`, `ApiErrorCode`…) come from `@qnx/client`; see below.
 
 ### Localization
 

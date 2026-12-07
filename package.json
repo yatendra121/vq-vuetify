@@ -45,7 +45,7 @@
             "import": "./src/index.ts",
             "types": "./src/index.ts"
         },
-        "./*": "./*",
+        "./package.json": "./package.json",
         "./integrations": {
             "import": "./src/integrations.ts",
             "types": "./src/integrations.ts"
@@ -69,7 +69,7 @@
                 "types": "./dist/index.d.ts",
                 "import": "./dist/index.js"
             },
-            "./*": "./*",
+            "./package.json": "./package.json",
             "./integrations": {
                 "types": "./dist/integrations.d.ts",
                 "import": "./dist/integrations.js"

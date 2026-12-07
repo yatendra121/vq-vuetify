@@ -33,6 +33,12 @@ jobs:
             - name: Install
               run: pnpm install --no-frozen-lockfile --ignore-scripts
 
+            - name: Typecheck
+              run: pnpm type-check
+
+            - name: Test
+              run: pnpm test:coverage
+
             - name: Build
               run: pnpm build-force
 

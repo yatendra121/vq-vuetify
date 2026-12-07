@@ -10,7 +10,7 @@ vi.mock("@qnx/composables", async (importOriginal) => ({
 }));
 
 import { useAsyncAxios } from "@qnx/composables";
-import { VqDataTable, VqList, VqTableFilter, VqTextField } from "../../..";
+import { VqDataTable, VqList, VqListLoadMoreBtn, VqTableFilter, VqTextField } from "../../..";
 
 const settle = async (ms = 30) => {
     await flushPromises();
@@ -252,6 +252,35 @@ describe("data loading", () => {
             await settle();
             expect(loadMore()).toBeUndefined();
             expect(urls()).toEqual(["posts?page=1&page_size=2", "posts?page=2&page_size=2"]);
+        });
+
+        it("leaves out its own button while the app places a VqListLoadMoreBtn in it", async () => {
+            const own = ref(true);
+            const wrapper = mount(
+                () => (
+                    <VqList action="posts">
+                        {{
+                            default: ({ items }: { items: { name: string }[] }) => [
+                                ...items.map((item) => <p>{item.name}</p>),
+                                own.value && <VqListLoadMoreBtn text="More posts" />
+                            ]
+                        }}
+                    </VqList>
+                ),
+                plugins()
+            );
+            await settle();
+            const labels = () => wrapper.findAll(".v-btn").map((b) => b.text());
+            // As 0.9 lists were written: one button, the app's.
+            expect(labels()).toEqual(["More posts"]);
+
+            await wrapper.find(".v-btn").trigger("click");
+            await settle();
+            expect(urls()).toEqual(["posts?page=1&page_size=10", "posts?page=2&page_size=10"]);
+
+            own.value = false;
+            await settle();
+            expect(labels()).toEqual(["Load more"]);
         });
 
         it("shows No data available when nothing comes back, or the no-data slot", async () => {

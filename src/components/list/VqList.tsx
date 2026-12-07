@@ -17,7 +17,7 @@ import { VInfiniteScroll, VList, VListItem } from "vuetify/components";
 import { renderLoadError, type VqLoadErrorSlotProps } from "./loadError";
 import { withoutIds } from "../../utils/selection";
 import { useVqText } from "../../config/locale";
-import { VqListLoadMoreBtn } from "./VqListLoadMoreBtn";
+import { BuiltInLoadMoreBtn } from "./VqListLoadMoreBtn";
 import { useStoredList } from "../../composables/useListItems";
 import { useListFilter } from "../../composables/useListFilter";
 import { useListFetch, useQueuedLoad, watchParams } from "../../composables/useListFetch";
@@ -112,8 +112,8 @@ const VqListImpl = defineComponent({
         },
         /**
          * Shows a "Load more" button below the list until every item is loaded. Ignored
-         * when a `load-more` slot is given or with `infinite`; turn it off to load pages
-         * yourself with the `loadMore` slot prop.
+         * when a `load-more` slot is given, with `infinite`, or while a `VqListLoadMoreBtn`
+         * is in the list; turn it off to load pages yourself with the `loadMore` slot prop.
          */
         loadMoreBtn: {
             type: Boolean,
@@ -285,6 +285,9 @@ const VqListImpl = defineComponent({
 
         expose({ reload: reloadFromFirstPage, loadMore });
 
+        // VqListLoadMoreBtns the app placed in the list, such as in the default slot as
+        // 0.9 needed: while there is one, the list doesn't add its own.
+        const appLoadMoreBtns = ref(0);
         provideVqList({
             loading,
             finished,
@@ -292,7 +295,11 @@ const VqListImpl = defineComponent({
             get tableListId() {
                 return listId.value;
             },
-            loadMore
+            loadMore,
+            addLoadMoreBtn: () => {
+                appLoadMoreBtns.value++;
+                return () => appLoadMoreBtns.value--;
+            }
         });
 
         return () => {
@@ -360,9 +367,10 @@ const VqListImpl = defineComponent({
                 : error.value !== undefined && !loading.value && !props.infinite
                   ? showError(() => loadMore())
                   : !props.infinite &&
-                    props.loadMoreBtn && (
+                    props.loadMoreBtn &&
+                    !appLoadMoreBtns.value && (
                         <div class="d-flex justify-center pa-2">
-                            <VqListLoadMoreBtn />
+                            <BuiltInLoadMoreBtn />
                         </div>
                     );
 

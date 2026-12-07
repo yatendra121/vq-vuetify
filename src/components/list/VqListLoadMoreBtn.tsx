@@ -1,39 +1,49 @@
-import { defineComponent } from "vue";
+import { defineComponent, onBeforeUnmount } from "vue";
 import { VBtn } from "vuetify/components";
 import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { injectVqList } from "../../composables/context";
 import type { ComponentInstance } from "../../types";
 
-const VqListLoadMoreBtnImpl = defineComponent({
-    name: "VqListLoadMoreBtn",
-    // Attrs go to the button, which isn't rendered once the list is finished.
-    inheritAttrs: false,
-    setup(_props, { attrs, slots }) {
-        const vqList = injectVqList();
+// `builtIn` is the button VqList renders itself. One the app places in the list
+// counts with the list, which then leaves its own out instead of showing two.
+const defineLoadMoreBtn = (builtIn: boolean) =>
+    defineComponent({
+        name: "VqListLoadMoreBtn",
+        // Attrs go to the button, which isn't rendered once the list is finished.
+        inheritAttrs: false,
+        setup(_props, { attrs, slots }) {
+            const vqList = injectVqList();
+            if (vqList && !builtIn) onBeforeUnmount(vqList.addLoadMoreBtn());
 
-        const text = useVqText();
-        const defaults = useVqDefaults("VqListLoadMoreBtn", { color: "primary" });
+            const text = useVqText();
+            const defaults = useVqDefaults("VqListLoadMoreBtn", { color: "primary" });
 
-        return () =>
-            vqList?.finished.value ? null : (
-                // Loading, not disabled: a disabled button drops keyboard focus to the page.
-                // A click while loading waits for that page instead of asking for another.
-                <VBtn
-                    loading={vqList?.loading.value}
-                    {...defaults.value}
-                    text={text("loadMore")}
-                    {...{ onClick: () => vqList?.loadMore() }}
-                    v-slots={slots}
-                    {...attrs}
-                />
-            );
-    }
-});
+            return () =>
+                vqList?.finished.value ? null : (
+                    // Loading, not disabled: a disabled button drops keyboard focus to the page.
+                    // A click while loading waits for that page instead of asking for another.
+                    <VBtn
+                        loading={vqList?.loading.value}
+                        {...defaults.value}
+                        text={text("loadMore")}
+                        {...{ onClick: () => vqList?.loadMore() }}
+                        v-slots={slots}
+                        {...attrs}
+                    />
+                );
+        }
+    });
+
+const VqListLoadMoreBtnImpl = defineLoadMoreBtn(false);
+
+/** Internal — the button VqList shows below the list when the app places none. */
+export const BuiltInLoadMoreBtn = defineLoadMoreBtn(true);
 
 /**
  * A `v-btn` that loads the next page of the enclosing `VqList`, and hides once every
- * item is loaded. Takes every VBtn prop, event and slot.
+ * item is loaded. While one is in the list, the list doesn't show its own button.
+ * Takes every VBtn prop, event and slot.
  */
 export const VqListLoadMoreBtn = VqListLoadMoreBtnImpl as typeof VqListLoadMoreBtnImpl &
     typeof VBtn;

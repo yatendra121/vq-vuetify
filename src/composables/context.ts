@@ -9,6 +9,11 @@ export interface VqListContext {
     finished: Readonly<Ref<boolean>>;
     tableListId: string;
     loadMore: () => Promise<VqListLoadStatus>;
+    /**
+     * Counts a VqListLoadMoreBtn the app placed in the list, so the list leaves out its
+     * own button while there is one. Returns the call that uncounts it.
+     */
+    addLoadMoreBtn: () => () => void;
 }
 
 /**

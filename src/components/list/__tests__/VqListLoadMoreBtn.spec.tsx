@@ -18,6 +18,7 @@ describe("VqListLoadMoreBtn", () => {
             loading: ref(false),
             finished: ref(false),
             tableListId: "users",
+            addLoadMoreBtn: () => () => {},
             loadMore: vi.fn()
         });
         expect(wrapper.find(".v-btn").exists()).toBe(true);
@@ -30,6 +31,7 @@ describe("VqListLoadMoreBtn", () => {
             loading: ref(false),
             finished: ref(false),
             tableListId: "users",
+            addLoadMoreBtn: () => () => {},
             loadMore
         });
 
@@ -42,6 +44,7 @@ describe("VqListLoadMoreBtn", () => {
             loading: ref(false),
             finished: ref(true),
             tableListId: "users",
+            addLoadMoreBtn: () => () => {},
             loadMore: vi.fn()
         });
         expect(wrapper.find(".v-btn").exists()).toBe(false);
@@ -58,6 +61,7 @@ describe("VqListLoadMoreBtn", () => {
                         loading: ref(false),
                         finished: ref(true),
                         tableListId: "users",
+                        addLoadMoreBtn: () => () => {},
                         loadMore: vi.fn()
                     }
                 }
@@ -73,7 +77,13 @@ describe("VqListLoadMoreBtn", () => {
             global: {
                 plugins: [vuetify],
                 provide: {
-                    vqList: { loading, finished: ref(false), tableListId: "u", loadMore: vi.fn() }
+                    vqList: {
+                        loading,
+                        finished: ref(false),
+                        tableListId: "u",
+                        loadMore: vi.fn(),
+                        addLoadMoreBtn: () => () => {}
+                    }
                 }
             },
             attachTo: document.body

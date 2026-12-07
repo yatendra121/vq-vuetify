@@ -34,7 +34,7 @@ const VqAutocompleteImpl = defineComponent({
     emits: {
         ...vqFieldEmits,
         "update:modelValue": (_value: any) => true,
-        /** Fetching the options from `action` failed. */
+        /** Fetching the options from `action` failed. Logged to the console when nothing listens. */
         error: (_error: unknown) => true
     },
     setup(props, { attrs, slots, emit }) {

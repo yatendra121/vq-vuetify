@@ -12,6 +12,7 @@ import {
 import { VForm } from "vuetify/components";
 import { ApiResponse, objectToFormData, readErrorResponse, useAsyncAxios } from "@qnx/composables";
 import { isResponseBody, toApiResponse } from "../utils/apiResponse";
+import { useReportError } from "../utils/reportError";
 import { useFormStore } from "../stores/form";
 import { provideFormId, provideFormValidateOn } from "./context";
 import type { VqValidateOn } from "./useVqField";
@@ -112,7 +113,8 @@ export const submitEmits = {
      * The request failed without a usable error body (a network error, a 5xx without an
      * `errorCode`, a 400/422 with no body). Gets the error: an `AxiosError` when the
      * request was sent (check with `axios.isAxiosError`). What a 401 does, such as a
-     * redirect to the login page, is the app's to set, in an axios interceptor.
+     * redirect to the login page, is the app's to set, in an axios interceptor. Logged to
+     * the console when nothing listens for this event.
      */
     requestError: (_error: Error) => true
 };
@@ -169,6 +171,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
     form: FormContext<TValues>
 ) => {
     const formStore = useFormStore();
+    const reportError = useReportError("requestError");
     const loading = computed(() => !!formStore.forms[getFormId()]?.busy);
     // The same form, keyed by plain field names: the server's field errors and the
     // handler props name fields as strings, not as paths of `TValues`.
@@ -203,7 +206,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
         try {
             error = readErrorResponse(response);
         } catch {
-            console.error(response);
+            reportError(response);
             emit("requestError", response);
             return;
         }
@@ -218,6 +221,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
         // A 400/422 without a JSON object body, such as an empty or a text one: nothing to
         // show on the fields, but the submit still failed, and without an event the form
         // would just do nothing.
+        reportError(response);
         emit("requestError", response);
     };
 

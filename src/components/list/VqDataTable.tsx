@@ -136,7 +136,7 @@ const VqDataTableImpl = defineComponent({
         }
     },
     emits: {
-        /** A request failed. Superseded (aborted) requests don't emit. */
+        /** A request failed. Superseded (aborted) requests don't emit. Logged to the console when nothing listens. */
         error: (_error: unknown) => true,
         /** The selection changed. */
         // `any[]`: the values are whatever `item-value` picks, which nothing here can check,

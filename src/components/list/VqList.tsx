@@ -134,7 +134,7 @@ const VqListImpl = defineComponent({
         }
     },
     emits: {
-        /** A request failed. Superseded (aborted) requests don't emit. */
+        /** A request failed. Superseded (aborted) requests don't emit. Logged to the console when nothing listens. */
         error: (_error: unknown) => true,
         /** The selection changed. */
         // `any[]`, as VqDataTable's `update:modelValue`: `v-model:selected` binds the values

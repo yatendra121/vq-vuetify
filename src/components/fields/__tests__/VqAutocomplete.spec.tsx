@@ -82,4 +82,18 @@ describe("VqAutocomplete (remote items)", () => {
 
         errorSpy.mockRestore();
     });
+
+    it("doesn't log a failed fetch the app listens for with @error", async () => {
+        const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+        const error = new Error("network down");
+        vi.mocked(useAsyncAxios).mockRejectedValue(error as never);
+        const onError = vi.fn();
+
+        mountAutocomplete({ action: "countries", onError });
+        await flushPromises();
+
+        expect(onError).toHaveBeenCalledWith(error);
+        expect(errorSpy).not.toHaveBeenCalled();
+        errorSpy.mockRestore();
+    });
 });

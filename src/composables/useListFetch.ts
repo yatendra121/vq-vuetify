@@ -3,6 +3,7 @@ import { useAsyncAxios } from "@qnx/composables";
 import { buildListQuery } from "../utils/query";
 import { readListPage, type ListPage } from "../utils/listPage";
 import { isAbortError } from "../utils/abort";
+import { useReportError } from "../utils/reportError";
 
 /**
  * Internal — fetches pages for VqList / VqDataTable / VqAutocomplete. A new request aborts
@@ -11,10 +12,12 @@ import { isAbortError } from "../utils/abort";
  *
  * `fetchPage` passes the page to `apply`, which runs before `loading` turns off, so the new
  * rows and the end of the loading state render together, in one update. Nothing is applied
- * when the request was aborted or failed; a failure is logged and passed to `onError`, an
- * abort is silent.
+ * when the request was aborted or failed; a failure is passed to `onError`, which emits
+ * the component's `error` event, and logged when nothing listens for that event. An abort
+ * is silent.
  */
 export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) => void) => {
+    const reportError = useReportError("error");
     let current: AbortController | undefined;
     const abort = () => current?.abort();
     onBeforeUnmount(abort);
@@ -38,7 +41,7 @@ export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) =>
             apply(readListPage<T>(body));
         } catch (e) {
             if (isAbortError(e)) return;
-            console.error(e);
+            reportError(e);
             onError(e);
         } finally {
             if (current === controller) loading.value = false;

@@ -67,7 +67,6 @@ describe("VqForm behaviour", () => {
         await flushPromises();
 
         expect(wrapper.emitted("requestError")?.[0]).toEqual([failure]);
-        expect(wrapper.emitted("requestError")?.[0]).toEqual([failure]);
         expect(useFormStore().forms["f"].busy).toBe(false);
         errorSpy.mockRestore();
     });
@@ -150,6 +149,50 @@ describe("VqForm behaviour", () => {
         errorSpy.mockRestore();
     });
 
+    describe("logging a request error", () => {
+        const submit = async (props: Record<string, unknown> = {}) => {
+            const wrapper = mountForm(props);
+            await wrapper.find("form").trigger("submit");
+            await flushPromises();
+            return wrapper;
+        };
+
+        it("logs it when nothing listens for request-error", async () => {
+            const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+            const failure = new Error("Network Error");
+            vi.mocked(useAsyncAxios).mockRejectedValue(failure as never);
+
+            await submit();
+
+            expect(errorSpy).toHaveBeenCalledWith(failure);
+            errorSpy.mockRestore();
+        });
+
+        it("doesn't log it when the app listens for request-error", async () => {
+            const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+            const failure = new Error("Network Error");
+            vi.mocked(useAsyncAxios).mockRejectedValue(failure as never);
+            const onRequestError = vi.fn();
+
+            await submit({ onRequestError });
+
+            expect(onRequestError).toHaveBeenCalledWith(failure);
+            expect(errorSpy).not.toHaveBeenCalled();
+            errorSpy.mockRestore();
+        });
+
+        it("logs a 422 without an error body when nothing listens", async () => {
+            const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+            const failure = httpError(422);
+            vi.mocked(useAsyncAxios).mockRejectedValue(failure as never);
+
+            await submit();
+
+            expect(errorSpy).toHaveBeenCalledWith(failure);
+            errorSpy.mockRestore();
+        });
+    });
+
     it("emits invalid with vee-validate's submission context", async () => {
         const wrapper = mountForm({ validationSchema: required });
 
@@ -190,7 +233,6 @@ describe("VqForm behaviour", () => {
         await wrapper.find("form").trigger("submit");
         await flushPromises();
 
-        expect(wrapper.emitted("requestError")?.[0]).toEqual([failure]);
         expect(wrapper.emitted("requestError")?.[0]).toEqual([failure]);
         expect(wrapper.emitted("error")).toBeUndefined();
     });

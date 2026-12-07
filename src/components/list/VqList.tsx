@@ -357,6 +357,11 @@ const VqListImpl = defineComponent({
                               ? { ...listSlots, default: () => defaultSlot(slotProps) }
                               : listSlots
                     }
+                    // In VInfiniteScroll, a flex column, the list would shrink to its height
+                    // and scroll itself (VList is `overflow: auto`): the end of the scroll
+                    // would stay in view and every page load at once. At full height, the
+                    // VInfiniteScroll scrolls instead.
+                    style={props.infinite ? { flexShrink: 0 } : undefined}
                     {...defaults.value}
                     {...attrs}
                 />

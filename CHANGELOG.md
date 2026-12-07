@@ -102,6 +102,7 @@ Fixes
 - `VqDataTable` sends `search` to the server. Before, a `search` change only made the table request the same page again, without it
 - Changes to a table's page, sort and filters made in the same tick send one request
 - `VqList` sends one first request in `infinite` mode, and a `loadMore()` before the first page is in waits for it instead of sending another
+- `VqList` with `infinite` and a height (`:infinite-props="{ height: 400 }"`) loads a page as the end of the list scrolls into view. Before, the list shrank to that height and scrolled itself, so its end stayed in view and every page loaded as soon as the list was on screen
 - `VqDataTable` and `VqList` accept every `VDataTableServer` / `VList` prop in TSX, such as `show-select` and `density`. Before, their types left some out
 - `VqDataTable` and `VqList` refetch when `method` changes
 - Leaving a field marks it touched, so `meta.touched` is set. Before, it stayed `false`

@@ -120,6 +120,22 @@ describe("VqList paging", () => {
             expect(wrapper.findAll(".v-btn")).toHaveLength(0);
         });
 
+        it("keeps the list at full height, so the VInfiniteScroll is what scrolls", async () => {
+            // VList is `overflow: auto`: shrunk to the scroll's height, it would scroll
+            // itself, leaving the end in view and loading every page at once.
+            const wrapper = await mountInfinite({
+                infiniteProps: { height: 300 },
+                style: "color: red"
+            });
+            const style = (wrapper.find(".v-list").element as HTMLElement).style;
+            expect(style.flexShrink).toBe("0");
+            expect(style.color).toBe("red");
+
+            const plain = mount(VqList, { props: { action: "posts" }, global: global() });
+            await flushPromises();
+            expect((plain.find(".v-list").element as HTMLElement).style.flexShrink).toBe("");
+        });
+
         it("loads the next page on load and reports its status to done", async () => {
             const wrapper = await mountInfinite();
             expect(await load(wrapper)).toHaveBeenCalledWith("empty");

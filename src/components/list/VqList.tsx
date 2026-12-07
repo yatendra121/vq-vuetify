@@ -130,8 +130,7 @@ const VqListImpl = defineComponent({
         },
         /** Props for the VInfiniteScroll of `infinite`, such as `{ height: 400 }` or `{ mode: "manual" }`. */
         infiniteProps: {
-            type: Object as PropType<VInfiniteScrollProps>,
-            default: undefined
+            type: Object as PropType<VInfiniteScrollProps>
         }
     },
     emits: {

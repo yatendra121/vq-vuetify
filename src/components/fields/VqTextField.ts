@@ -2,7 +2,7 @@ import { VTextField } from "vuetify/components";
 import { defineVqField } from "./defineVqField";
 import type { ComponentInstance, VqFieldComponent } from "../../types";
 
-const VqTextFieldImpl = defineVqField("VqTextField", VTextField);
+const VqTextFieldImpl = /* @__PURE__ */ defineVqField("VqTextField", VTextField);
 
 /**
  * A `v-text-field` bound to the form field `name`: it shows the field's value and its

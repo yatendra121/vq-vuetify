@@ -12,6 +12,6 @@ export interface List<T> {
  * Pinia (not a module-level global) so each app instance — including separate
  * SSR requests — gets its own isolated state instead of sharing one map.
  */
-export const useListDataStore = defineStore("list_data_lib", {
+export const useListDataStore = /* @__PURE__ */ defineStore("list_data_lib", {
     state: () => ({ lists: {} as Record<string, List<any>> })
 });

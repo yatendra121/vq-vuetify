@@ -2,7 +2,7 @@ import { VColorInput } from "vuetify/components";
 import { defineVqField } from "./defineVqField";
 import type { ComponentInstance, VqFieldComponent } from "../../types";
 
-const VqColorPickerImpl = defineVqField("VqColorPicker", VColorInput);
+const VqColorPickerImpl = /* @__PURE__ */ defineVqField("VqColorPicker", VColorInput);
 
 /**
  * A `v-color-input` (a text field with a color picker menu) bound to the form field

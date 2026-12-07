@@ -16,7 +16,7 @@ export type MessageState = {
     id: number;
 };
 
-export const useMessageStore = defineStore("message_lib", {
+export const useMessageStore = /* @__PURE__ */ defineStore("message_lib", {
     state: () =>
         ({
             items: [],

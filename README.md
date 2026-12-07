@@ -61,7 +61,7 @@
 | Requirement | Version                          |
 | ----------- | -------------------------------- |
 | Node.js     | `^20.19` · `>=22.12`             |
-| Vue         | `^3.5`                           |
+| Vue         | `^3.5.2`                         |
 | Vuetify     | `^4.1`                           |
 
 ### 1. Install
@@ -190,7 +190,7 @@ The components read the bodies [`@qnx/response`](https://www.npmjs.com/package/@
 
 ### Rich text editor *(optional)*
 
-`VqTextEditor` ships from the optional `/integrations` entry and requires `@tinymce/tinymce-vue`. It loads TinyMCE from `{baseUrl}/{filesPath}`: by default `/static/tinymce/tinymce.min.js` on your app's own origin. Serve it from somewhere else by setting the base URL once:
+`VqTextEditor` ships from the optional `/integrations` entry and requires `@tinymce/tinymce-vue` 6.2 or later (`npm install @tinymce/tinymce-vue`). It loads TinyMCE from `{baseUrl}/{filesPath}`: by default `/static/tinymce/tinymce.min.js` on your app's own origin. Serve it from somewhere else by setting the base URL once:
 
 ```ts
 import VqIntegrations from '@qnx/vuetify/integrations'

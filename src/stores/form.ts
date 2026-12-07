@@ -8,7 +8,8 @@ export interface FormState {
     disabled: boolean;
 }
 
-export const useFormStore = defineStore("form_data_lib", {
+// Top-level calls are marked pure, so a bundler drops the stores an app never uses.
+export const useFormStore = /* @__PURE__ */ defineStore("form_data_lib", {
     state: () => ({ forms: {} as Record<string, FormState> }),
     actions: {
         addForm(key: string, disabled = false) {

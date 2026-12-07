@@ -53,7 +53,7 @@ const defaults: VqLocale = {
     next: "Next"
 };
 
-const locale = reactive<VqLocale>({ ...defaults });
+const locale = /* @__PURE__ */ reactive<VqLocale>({ ...defaults });
 
 /**
  * Override one or more locale strings. Reactively flows through every

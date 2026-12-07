@@ -2,7 +2,7 @@ import { VFileInput } from "vuetify/components";
 import { defineVqField } from "./defineVqField";
 import type { ComponentInstance, VqFieldComponent } from "../../types";
 
-const VqFileInputImpl = defineVqField("VqFileInput", VFileInput);
+const VqFileInputImpl = /* @__PURE__ */ defineVqField("VqFileInput", VFileInput);
 
 /**
  * A `v-file-input` bound to the form field `name`: it shows the field's value and its

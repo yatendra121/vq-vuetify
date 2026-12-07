@@ -4,7 +4,7 @@ import type { ComponentInstance, VqFieldComponent } from "../../types";
 
 // A lone checkbox starts unchecked, as its false-value, so an untouched one is submitted
 // too. One of a group (`value` or `multiple`) adds to a list and has no such value.
-const VqCheckboxImpl = defineVqField("VqCheckbox", VCheckbox, {
+const VqCheckboxImpl = /* @__PURE__ */ defineVqField("VqCheckbox", VCheckbox, {
     emptyValue: (attrs) =>
         attrs.value !== undefined || (attrs.multiple !== undefined && attrs.multiple !== false)
             ? undefined

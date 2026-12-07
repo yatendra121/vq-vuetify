@@ -1,6 +1,6 @@
 import { reactive } from "vue";
 
-export const config = reactive({
+export const config = /* @__PURE__ */ reactive({
     /** The app's own origin by default, so the script loads from `/static/tinymce/...`. */
     baseUrl: "/"
 });

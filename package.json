@@ -121,11 +121,11 @@
     },
     "peerDependencies": {
         "@qnx/composables": "^1.0.0-beta.2",
-        "@tinymce/tinymce-vue": "*",
+        "@tinymce/tinymce-vue": "^6.2.0",
         "axios": "^1.2.3",
         "pinia": "3.x || 4.x",
         "vee-validate": "^4.12.0",
-        "vue": "^3.5.0",
+        "vue": "^3.5.2",
         "vuetify": "^4.1.0",
         "yup": "^1.0.0"
     },

@@ -14,7 +14,7 @@ export interface ListFilter {
     removedIds: (string | number)[];
 }
 
-export const useListFilterStore = defineStore("form_filter_values_lib", {
+export const useListFilterStore = /* @__PURE__ */ defineStore("form_filter_values_lib", {
     state: () => ({ filters: {} as Record<string, ListFilter> }),
     actions: {
         addFilter(key: string, values: Values) {

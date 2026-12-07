@@ -28,7 +28,7 @@ Changes in behaviour:
 - `VqDataTableItemAction` shows the new locale string `requestErrorMessage` ("Something went wrong. Please try again.") when a request fails without an error body, such as a network error. `submitErrorMessage` is now only for an error body without a message
 - `VqTextEditor` loads TinyMCE from `/static/tinymce/tinymce.min.js` on the app's own origin by default, instead of from `http://localhost:3000/`. Its default plugins and toolbar no longer list ones TinyMCE 7 removed (`template`, `print`) or that need a paid plan (`permanentpen`, `formatpainter`, `pageembed`, `a11ycheck`, comments, `checklist`)
 - The published `exports` no longer have a `require` entry: the package is ES modules only, and that entry pointed CommonJS tools at ES module code
-- Peer dependency ranges are set: `vue` `^3.5`, `vee-validate` `^4.12`, `axios` `^1.2.3` (the version `@qnx/composables` 1.0 needs), `yup` `^1`
+- Peer dependency ranges are set: `vue` `^3.5.2`, `vee-validate` `^4.12`, `axios` `^1.2.3` (the version `@qnx/composables` 1.0 needs), `yup` `^1`, and `@tinymce/tinymce-vue` `^6.2` for `VqTextEditor`. Vue 3.5.0 and 3.5.1 run the components, but their types reject `VqForm`'s event handlers and `VqDataTable`'s slots in TSX. tinymce-vue before 6.2 has no `readonly`, so the editor stayed editable in a read-only form
 - `VqDataTableItemAction`'s button is `density="comfortable"` (36px instead of 48px), so it fits a compact table row without making it taller. Set `density="default"`, or `defaults: { VqDataTableItemAction: { density: 'default' } }`, to keep the larger button
 - `VqTimePicker` shows a clock icon before the field (`$clock`), as `VqDatePicker` and `VqColorPicker` show theirs. `prepend-icon=""` removes it
 - `VqOtpInput` keeps a message row below its boxes, like the other fields, so an error appears without moving the content below it. `hide-details` removes the row
@@ -81,6 +81,7 @@ Types
 - The form component of `useVqForm<T>()` types its default slot by `T`: `values.email`, `errors.email`. `VqFormSlotProps<T>` and `VqFormExposed<T>` take the values type, and their `setValues`, `setFieldValue`, `setErrors`, `validate` and `reset` are vee-validate's typed ones
 - `VqFormOption`'s `validationSchema` has vee-validate's type, and `valuesSchema` is `Record<string, string>`; both were `any`. `VqForm`'s `initial-values` is an object
 - `VqList`'s `selected` and `VqDataTable`'s `model-value` take any mutable array, so `v-model:selected` and `v-model` bind to a `number[]` or `User[]`. `VqList`'s `selected` was typed `undefined` by `VList`'s generic props
+- The published types import only from the peer dependencies' public entries. `VqTimePicker`'s `picker-props` and `menu-props`, `VqDataTableItemAction`'s `dialog-props`, `VqList`'s `infinite-scroll-props` and the `VqDatatableItemAction` alias spelled out Vuetify's prop types in full, importing Vuetify internals (`vuetify/lib/...`) and `vue-router`, which an app may not have. `index.d.ts` is 72 KB instead of 182 KB, and the build fails if a declaration imports anything else
 - The published types no longer declare a global `JSX.ElementChildrenAttribute` or add `JSXComponent` to `vue`, which changed JSX checking in the apps that installed the package. The global component types are unchanged
 - `VqTableFilter` no longer deep-watches its values: the store holds the form's reactive values object, so the list already sees every edit
 - `src/__tests__/types/templateTypes.vue` checks the template types an app gets with `vue-tsc` (`strictTemplates` is on): each `@vue-expect-error` must hit, so a type that widens to `any` fails the type check
@@ -143,6 +144,7 @@ Performance
 
 - `VqDataTable`, `VqList` and `VqAutocomplete` show a loaded page and end their loading state in one update. Before, they rendered once more in between, with every row: a table now renders twice per load, as Vuetify's own `VDataTableServer` does, instead of three times
 - A `VqList` whose slots don't read `loading` no longer renders again, with every loaded item, when a page starts loading. Loading 5 more pages in a list without slots renders a third as many list items as before
+- Bundlers drop the stores and fields an app doesn't import. The package is one bundled file, so `sideEffects: false` can't remove unused modules from it, and the Pinia stores and `defineVqField` fields were kept in every app: importing only `setVqLocale` bundled 5.5 KB, now 1 KB, and `VqTextField` alone 5.4 KB, now 3.1 KB (unminified)
 
 Internal
 

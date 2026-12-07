@@ -86,8 +86,7 @@ const VqDataTableItemActionImpl = defineComponent({
         },
         /** Props for the confirmation VDialog, such as `{ maxWidth: 600 }`. */
         dialogProps: {
-            type: Object as PropType<VDialogProps>,
-            default: undefined
+            type: Object as PropType<VDialogProps>
         }
     },
     setup(props, { attrs }) {
@@ -265,6 +264,7 @@ export const VqDataTableItemAction = VqDataTableItemActionImpl as typeof VqDataT
 export type VqDataTableItemAction = ComponentInstance<typeof VqDataTableItemActionImpl>;
 
 /** @deprecated Renamed to `VqDataTableItemAction`, spelled like `VqDataTable`. */
-export const VqDatatableItemAction = VqDataTableItemAction;
+// Typed by reference, so the declarations don't spell out every VBtn prop a second time.
+export const VqDatatableItemAction: typeof VqDataTableItemAction = VqDataTableItemAction;
 /** @deprecated Renamed to `VqDataTableItemAction`. */
 export type VqDatatableItemAction = VqDataTableItemAction;

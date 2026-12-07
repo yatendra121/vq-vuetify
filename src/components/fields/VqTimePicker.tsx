@@ -24,13 +24,11 @@ const VqTimePickerImpl = defineComponent({
         ...vqFieldProps,
         /** Props for the VTimePicker in the menu, e.g. `{ format: "24hr" }`. */
         pickerProps: {
-            type: Object as PropType<VTimePickerProps>,
-            default: undefined
+            type: Object as PropType<VTimePickerProps>
         },
         /** Props for the VMenu. */
         menuProps: {
-            type: Object as PropType<VMenuProps>,
-            default: undefined
+            type: Object as PropType<VMenuProps>
         }
     },
     emits: vqFieldEmits,

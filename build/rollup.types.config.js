@@ -35,6 +35,24 @@ const externalsPlugin = () => ({
     }
 })
 
+// The published declarations may import only the peer dependencies' public entries. An
+// inferred type that TypeScript spells out can pull in Vuetify internals (vuetify/lib/...)
+// or vue-router, which break or go missing in an app; fail the build instead.
+const peers = Object.keys(
+    JSON.parse(await fs.readFile(new URL('../package.json', import.meta.url), 'utf8'))
+        .peerDependencies
+)
+const allowedTypeImports = new Set([...peers, 'vue/jsx-runtime', 'vuetify/components'])
+const checkTypeImports = (code, file) => {
+    const bad = [...code.matchAll(/from\s+['"]([^'"]+)['"]/g)]
+        .map((match) => match[1])
+        .filter((source) => !source.startsWith('.') && !allowedTypeImports.has(source))
+    if (bad.length) {
+        throw new Error(`${file} imports types from ${[...new Set(bad)].join(', ')}`)
+    }
+    return code
+}
+
 function createTypesConfig(input, output, renderChunk, filter) {
     input = 'temp-types/' + input
     let files = fg.sync(input)
@@ -52,7 +70,10 @@ function createTypesConfig(input, output, renderChunk, filter) {
                 externalsPlugin(),
                 {
                     async renderChunk(code) {
-                        return renderChunk ? renderChunk(code) : code
+                        return checkTypeImports(
+                            renderChunk ? await renderChunk(code) : code,
+                            outputFile
+                        )
                     }
                 }
             ]

@@ -2,7 +2,7 @@ import { VFileUpload } from "vuetify/components";
 import { defineVqField } from "./defineVqField";
 import type { ComponentInstance, VqFieldComponent } from "../../types";
 
-const VqFileUploadImpl = defineVqField("VqFileUpload", VFileUpload);
+const VqFileUploadImpl = /* @__PURE__ */ defineVqField("VqFileUpload", VFileUpload);
 
 /**
  * A `v-file-upload` bound to the form field `name`: it shows the field's value and its

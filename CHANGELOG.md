@@ -149,6 +149,7 @@ Performance
 Internal
 
 - The source is reorganised by responsibility: `components/{form,fields,list,feedback}`, `composables/`, `stores/`, `utils/` and `integrations/tinymce/`. Duplicated logic is shared: one submit pipeline for `VqForm` and `useVqForm`, one fetch helper (abort and error reporting) for `VqDataTable`, `VqList` and `VqAutocomplete`, and one plugin helper for both entries. The public API, exported types and global component types are unchanged
+- `src/__tests__/integration.spec.tsx` runs the components against the real `@qnx/composables` and `@qnx/client` 1.x, with nothing mocked: requests go through an app's own axios instance (base URL, interceptor), whose adapter plays the server. It covers what the other specs mock away: JSON and multipart bodies, reading 422 and other `@qnx/response` error bodies, 5xx and network failures, the list query string, aborting superseded and unmounted requests, and both page body shapes
 
 ### Prepared as 0.10.0
 

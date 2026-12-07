@@ -126,6 +126,17 @@ describe("VqTextEditor", () => {
         });
     });
 
+    it("passes placeholder and height to TinyMCE, which init overrides", () => {
+        const init = (props: Record<string, unknown>) =>
+            mountEditor(props).findComponent({ name: "TinyEditorStub" }).vm.$.vnode.props?.init;
+        expect(init({})).toMatchObject({ placeholder: "", height: 250 });
+        expect(init({ placeholder: "Write here", height: 400 })).toMatchObject({
+            placeholder: "Write here",
+            height: 400
+        });
+        expect(init({ height: 400, init: { height: "50vh" } })).toMatchObject({ height: "50vh" });
+    });
+
     it("renders the label prop", () => {
         expect(mountEditor({ label: "Body" }).find("label").text()).toBe("Body");
         expect(mountEditor().find("label").exists()).toBe(false);

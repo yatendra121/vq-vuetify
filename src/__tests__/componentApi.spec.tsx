@@ -15,10 +15,14 @@ import {
     VqDataTable,
     VqForm,
     VqList,
+    VqSerialNo,
     VqSubmitBtn,
     VqTextField,
+    collectVqHeaders,
     useMessageInstance,
+    useVqDataTable,
     useVqForm,
+    useVqList,
     type VqFormSlotProps
 } from "..";
 import { useMessageStore } from "../stores/message";
@@ -231,6 +235,81 @@ describe("component API", () => {
             list.value!.reload();
             await flushPromises();
             expect(vi.mocked(useAsyncAxios).mock.calls.at(-1)![0]).toContain("page=1");
+        });
+    });
+
+    describe("typed helpers", () => {
+        // Item types exist only for the type checker: the helpers return the components.
+        it("useVqList and useVqDataTable return VqList and VqDataTable", () => {
+            expect(useVqList<{ id: number }>()).toBe(VqList);
+            expect(useVqDataTable<{ id: number }>()).toBe(VqDataTable);
+        });
+
+        it("useVqDataTable's component loads and renders typed rows", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue({ data: [{ id: 1, name: "Ann" }] } as never);
+            const UserTable = useVqDataTable<{ id: number; name: string }>();
+            const wrapper = mount(
+                () => (
+                    <UserTable
+                        action="users"
+                        headers={[{ title: "Name", key: "name" }]}
+                        v-slots={{
+                            "item.name": ({ item }: { item: { name: string } }) => (
+                                <b>{item.name.toUpperCase()}</b>
+                            )
+                        }}
+                    />
+                ),
+                { global: global() }
+            );
+            await flushPromises();
+            expect(wrapper.find("tbody b").text()).toBe("ANN");
+        });
+    });
+
+    describe("VqSerialNo and collectVqHeaders", () => {
+        it("collectVqHeaders prepends an unsortable # column, keeping the app's keys", () => {
+            const headers = [{ title: "Name", key: "name", align: "end" as const, extra: 1 }];
+            expect(collectVqHeaders(headers)).toEqual([
+                { title: "#", sortable: false },
+                { title: "Name", key: "name", align: "end", extra: 1 }
+            ]);
+            // The app's array is left as it was.
+            expect(headers).toHaveLength(1);
+        });
+
+        it("VqSerialNo renders its index in a cell, for a custom item slot", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue({
+                data: [{ name: "a" }, { name: "b" }],
+                total: 2
+            } as never);
+            const wrapper = mount(
+                () => (
+                    <VqDataTable
+                        action="users"
+                        headers={collectVqHeaders([{ title: "Name", key: "name" }])}
+                        v-slots={{
+                            item: ({ item, index }: { item: { name: string }; index: number }) => (
+                                <tr>
+                                    <VqSerialNo index={index + 1} />
+                                    <td>{item.name}</td>
+                                </tr>
+                            )
+                        }}
+                    />
+                ),
+                { global: global() }
+            );
+            await flushPromises();
+
+            expect(wrapper.findAll("thead th").map((th) => th.text())).toEqual(["#", "Name"]);
+            const rows = wrapper
+                .findAll("tbody tr")
+                .map((tr) => tr.findAll("td").map((td) => td.text()));
+            expect(rows).toEqual([
+                ["1", "a"],
+                ["2", "b"]
+            ]);
         });
     });
 

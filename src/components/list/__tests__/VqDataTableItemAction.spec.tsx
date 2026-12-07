@@ -212,6 +212,122 @@ describe("VqDataTableItemAction", () => {
         wrapper.unmount();
     });
 
+    it("uses title, description and tooltip over the locale's texts", async () => {
+        const wrapper = mountAction({
+            title: "Archive user?",
+            description: "They can be restored later.",
+            tooltip: "Archive"
+        });
+        const trigger = wrapper.find(".v-btn");
+        expect(trigger.attributes("aria-label")).toBe("Archive");
+        await trigger.trigger("click");
+        await flushPromises();
+
+        const dialog = document.body.querySelector('[role="alertdialog"]')!;
+        expect(dialog.textContent).toContain("Archive user?");
+        expect(dialog.textContent).toContain("They can be restored later.");
+        expect(dialog.textContent).not.toContain("Are you sure");
+        wrapper.unmount();
+    });
+
+    it("cancels without a request", async () => {
+        const wrapper = mountAction();
+        await wrapper.find(".v-btn").trigger("click");
+        await flushPromises();
+        Array.from(document.body.querySelectorAll<HTMLElement>(".v-btn"))
+            .find((b) => b.textContent?.trim() === "Cancel")!
+            .click();
+        await flushPromises();
+
+        expect(useAsyncAxios).not.toHaveBeenCalled();
+        expect(wrapper.findComponent(VDialog).props("modelValue")).toBe(false);
+        wrapper.unmount();
+    });
+
+    it("sends one request for repeated Confirm clicks while it runs", async () => {
+        let resolve!: (body: unknown) => void;
+        vi.mocked(useAsyncAxios).mockImplementation(
+            () => new Promise((r) => (resolve = r)) as never
+        );
+        const wrapper = mountAction();
+        await confirm(wrapper);
+        Array.from(document.body.querySelectorAll<HTMLElement>(".v-btn"))
+            .find((b) => b.textContent?.trim() === "Confirm")!
+            .click();
+        await flushPromises();
+
+        expect(useAsyncAxios).toHaveBeenCalledTimes(1);
+        // A dialog mid-request can't be dismissed by its scrim.
+        expect(wrapper.findComponent(VDialog).props("persistent")).toBe(true);
+        resolve({});
+        await flushPromises();
+        expect(wrapper.findComponent(VDialog).props("modelValue")).toBe(false);
+        wrapper.unmount();
+    });
+
+    it("keeps the row selectable after another method, such as a POST, and still reloads", async () => {
+        vi.mocked(useAsyncAxios).mockResolvedValue({ message: "Sent" } as never);
+        const store = useListFilterStore();
+        const removed = vi.spyOn(store, "markRemoved");
+        const reload = vi.spyOn(store, "setReloadValue");
+        const wrapper = mountAction({ method: "POST", action: "users/invite" });
+        await confirm(wrapper);
+
+        expect(vi.mocked(useAsyncAxios).mock.calls[0]).toEqual([
+            "users/invite/7",
+            expect.objectContaining({ method: "POST" })
+        ]);
+        expect(removed).not.toHaveBeenCalled();
+        expect(reload).toHaveBeenCalledWith("users_filter", true);
+        removed.mockRestore();
+        reload.mockRestore();
+        wrapper.unmount();
+    });
+
+    it("reloads the list `id` names, and nothing without an id or an enclosing list", async () => {
+        vi.mocked(useAsyncAxios).mockResolvedValue({} as never);
+        const store = useListFilterStore();
+        const removed = vi.spyOn(store, "markRemoved");
+        const reload = vi.spyOn(store, "setReloadValue");
+
+        const named = mountAction({ id: "orders" });
+        await confirm(named);
+        expect(removed).toHaveBeenCalledWith("orders_filter", "7");
+        expect(reload).toHaveBeenCalledWith("orders_filter", true);
+        named.unmount();
+
+        reload.mockClear();
+        const loose = mountAction({ id: undefined });
+        await confirm(loose);
+        expect(reload).not.toHaveBeenCalled();
+        removed.mockRestore();
+        reload.mockRestore();
+        loose.unmount();
+    });
+
+    it("aborts its request when it unmounts, without an error message", async () => {
+        let signal: AbortSignal | undefined;
+        vi.mocked(useAsyncAxios).mockImplementation(((
+            _url: string,
+            config: { signal: AbortSignal }
+        ) => {
+            signal = config.signal;
+            return new Promise((_, reject) =>
+                signal!.addEventListener("abort", () =>
+                    reject(Object.assign(new Error("canceled"), { name: "CanceledError" }))
+                )
+            );
+        }) as never);
+        const before = useMessageStore().items.length;
+        const wrapper = mountAction();
+        await confirm(wrapper);
+        wrapper.unmount();
+        await flushPromises();
+
+        expect(signal?.aborted).toBe(true);
+        expect(useMessageStore().items.length).toBe(before);
+    });
+
     it("shows a 401's message like any other error body", async () => {
         vi.mocked(useAsyncAxios).mockRejectedValue(
             httpError(401, { errorCode: "unauthenticated", error: "Log in first" }) as never

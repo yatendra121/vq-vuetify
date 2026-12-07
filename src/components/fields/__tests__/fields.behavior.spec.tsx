@@ -6,6 +6,7 @@ import {
     VColorInput,
     VDateInput,
     VFileInput,
+    VFileUpload,
     VMenu,
     VOtpInput,
     VTextField,
@@ -25,6 +26,7 @@ import { VqForm } from "../../form/VqForm";
 import { VqDatePicker } from "../VqDatePicker";
 import { VqOtpInput } from "../VqOtpInput";
 import { VqFileInput } from "../VqFileInput";
+import { VqFileUpload } from "../VqFileUpload";
 import { VqAutocomplete } from "../VqAutocomplete";
 import { VqColorPicker } from "../VqColorPicker";
 import { VqTimePicker } from "../VqTimePicker";
@@ -249,6 +251,17 @@ describe("field wrappers behaviour", () => {
             warn.mockRestore();
         });
 
+        it("passes menu-props to its VMenu, over its own defaults", () => {
+            const wrapper = inForm(() => (
+                <VqTimePicker name="t" menuProps={{ location: "top", minWidth: 320 }} />
+            ));
+            expect(wrapper.findComponent(VMenu).props()).toMatchObject({
+                location: "top",
+                minWidth: 320,
+                closeOnContentClick: false
+            });
+        });
+
         it("stores the picked time", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
             const wrapper = inForm(() => <VqTimePicker name="t" />);
@@ -353,6 +366,37 @@ describe("field wrappers behaviour", () => {
             });
             expect(warn.mock.calls.flat().join(" ")).not.toContain("injection");
             warn.mockRestore();
+        });
+    });
+
+    describe("VqFileUpload", () => {
+        const file = new File(["x"], "report.pdf");
+
+        it("submits the files it is given and shows a 422 error on them", async () => {
+            vi.mocked(useAsyncAxios).mockRejectedValue(
+                validationError({ errors: { docs: ["Only images"] } }) as never
+            );
+            const wrapper = inForm(() => <VqFileUpload name="docs" multiple />);
+            wrapper.findComponent(VFileUpload).vm.$emit("update:modelValue", [file]);
+            await settle();
+            await wrapper.find("form").trigger("submit");
+            await settle();
+
+            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ docs: [file] });
+            expect(wrapper.findComponent(VFileUpload).props("errorMessages")).toEqual([
+                "Only images"
+            ]);
+        });
+
+        it("validates against a `name` schema", async () => {
+            const wrapper = inForm(() => <VqFileUpload name="docs" />, {
+                validationSchema: object({ docs: mixed().required("Add a file") })
+            });
+            await wrapper.find("form").trigger("submit");
+            await settle();
+
+            expect(useAsyncAxios).not.toHaveBeenCalled();
+            expect(wrapper.text()).toContain("Add a file");
         });
     });
 

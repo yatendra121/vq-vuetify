@@ -64,7 +64,7 @@ describe("useListRepository", () => {
         const repo = useListRepository("f"); // never collected -> no list
         expect(() => repo.updateListItemValue("1", "x")).not.toThrow();
         expect(() => repo.deleteListItemValue("1")).not.toThrow();
-        expect(errorSpy).toHaveBeenCalledWith("Item id not exist");
+        expect(errorSpy).toHaveBeenCalledWith('[@qnx/vuetify] No loaded row has id "1" in the list "f".');
     });
 
     it("does not delete the last item when the id is unknown", () => {
@@ -72,7 +72,9 @@ describe("useListRepository", () => {
         repo.deleteListItemValue("nope");
         expect(list.items).toEqual([{ id: "1" }, { id: "2" }]);
         expect(list.totalItems).toBe(2);
-        expect(errorSpy).toHaveBeenCalledWith("Item id not exist");
+        expect(errorSpy).toHaveBeenCalledWith(
+            '[@qnx/vuetify] No loaded row has id "nope" in the list "g".'
+        );
     });
 
     it("does not throw when updating an unknown id on an existing list", () => {

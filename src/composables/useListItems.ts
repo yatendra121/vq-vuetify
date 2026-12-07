@@ -42,6 +42,11 @@ export const useListRepository = (key: string) => {
     const allList = useListDataStore().lists;
 
     // Ids match loosely, as a selection's do: a route's `"7"` finds the row with id `7`.
+    const notFound = (itemId: string | number) =>
+        console.error(
+            `[@qnx/vuetify] No loaded row has id "${itemId}" in the list "${key.replace(/_filter$/, "")}".`
+        );
+
     const getItemIndex = (itemId: string | number) => {
         const wanted = String(itemId);
         return (
@@ -58,7 +63,7 @@ export const useListRepository = (key: string) => {
         if (itemIndex >= 0) {
             if (typeof itemKey === "string") allList[key].items[itemIndex][itemKey] = value;
             else allList[key].items[itemIndex] = value;
-        } else console.error("Item id not exist");
+        } else notFound(itemId);
     };
 
     const deleteListItemValue = (itemId: string | number) => {
@@ -68,7 +73,7 @@ export const useListRepository = (key: string) => {
             // A row was found, so the list is there.
             allList[key].items.splice(itemIndex, 1);
             allList[key].totalItems -= 1;
-        } else console.error("Item id not exist");
+        } else notFound(itemId);
     };
 
     return {

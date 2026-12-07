@@ -16,6 +16,12 @@ export default defineConfig({
         globals: true,
         environment: 'jsdom',
         exclude: ['**/node_modules/**', '**/dist/**', '.claude/**'],
-        setupFiles: ['./vitest.setup.ts']
+        setupFiles: ['./vitest.setup.ts'],
+        coverage: {
+            provider: 'v8',
+            include: ['src/**'],
+            exclude: ['src/**/__tests__/**', 'src/**/*.d.ts'],
+            reporter: ['text', 'html']
+        }
     }
 })

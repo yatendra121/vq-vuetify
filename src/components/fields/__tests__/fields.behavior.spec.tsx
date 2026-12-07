@@ -251,6 +251,18 @@ describe("field wrappers behaviour", () => {
             warn.mockRestore();
         });
 
+        it("opens from the keyboard with Space or ArrowDown, but not in a locked form", async () => {
+            const open = inForm(() => <VqTimePicker name="t" />);
+            await open.find("input").trigger("keydown", { key: " " });
+            expect(open.find("input").attributes("aria-expanded")).toBe("true");
+
+            for (const props of [{ disabled: true }, { readonly: true }]) {
+                const locked = inForm(() => <VqTimePicker name="t" />, props);
+                await locked.find("input").trigger("keydown", { key: "ArrowDown" });
+                expect(locked.find("input").attributes("aria-expanded")).toBe("false");
+            }
+        });
+
         it("passes menu-props to its VMenu, over its own defaults", () => {
             const wrapper = inForm(() => (
                 <VqTimePicker name="t" menuProps={{ location: "top", minWidth: 320 }} />

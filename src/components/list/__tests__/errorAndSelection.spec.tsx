@@ -197,6 +197,36 @@ describe("load errors and selection", () => {
             expect(selected.value).toEqual([]);
         });
 
+        it("shows the selection its parent sets, and none for null", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue(rows(2) as never);
+            const selected = ref<number[] | null>([]);
+            const wrapper = mount(
+                () => (
+                    <VqDataTable
+                        action="users"
+                        headers={headers}
+                        showSelect
+                        modelValue={selected.value as number[]}
+                    />
+                ),
+                plugins()
+            );
+            await settle();
+            const checked = () =>
+                wrapper
+                    .findAll("tbody .v-selection-control input")
+                    .map((i) => (i.element as HTMLInputElement).checked);
+            expect(checked()).toEqual([false, false]);
+
+            selected.value = [2];
+            await settle();
+            expect(checked()).toEqual([false, true]);
+
+            selected.value = null;
+            await settle();
+            expect(checked()).toEqual([false, false]);
+        });
+
         it("works without v-model", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValue(rows(2) as never);
             const search = ref("");

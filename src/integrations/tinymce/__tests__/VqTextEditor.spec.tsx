@@ -126,6 +126,24 @@ describe("VqTextEditor", () => {
         });
     });
 
+    it("marks its field touched when the editor loses focus", async () => {
+        let touched: boolean | undefined;
+        const wrapper = mount(VqForm, {
+            props: { id: "f", action: "x" },
+            slots: {
+                default: ({ meta }: { meta: { touched: boolean } }) => {
+                    touched = meta.touched;
+                    return h(VqTextEditor, { name: "body" });
+                }
+            },
+            global: { plugins: [vuetify, createPinia()] }
+        });
+        expect(touched).toBe(false);
+        wrapper.findComponent({ name: "TinyEditorStub" }).vm.$emit("blur");
+        await flushPromises();
+        expect(touched).toBe(true);
+    });
+
     it("passes placeholder and height to TinyMCE, which init overrides", () => {
         const init = (props: Record<string, unknown>) =>
             mountEditor(props).findComponent({ name: "TinyEditorStub" }).vm.$.vnode.props?.init;

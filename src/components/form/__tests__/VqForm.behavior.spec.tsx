@@ -72,6 +72,19 @@ describe("VqForm behaviour", () => {
         errorSpy.mockRestore();
     });
 
+    it("moves its busy and disabled state to a new id, so its submit button follows", async () => {
+        const id = ref("a");
+        mount(() => <VqForm id={id.value} action="users" disabled />, {
+            global: { plugins: [vuetify, pinia] }
+        });
+        await flushPromises();
+        expect(Object.keys(useFormStore().forms)).toEqual(["a"]);
+
+        id.value = "b";
+        await flushPromises();
+        expect(useFormStore().forms).toEqual({ b: { busy: false, disabled: true } });
+    });
+
     // An inline `:initial-values="{ ... }"` is a new object on every parent render.
     const mountWithInlineValues = () => {
         const email = ref("a@b.c");

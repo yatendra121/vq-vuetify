@@ -180,6 +180,26 @@ describe("simple usage", () => {
             ]);
         });
 
+        it("numbers from 1 when one page shows every row (items-per-page -1)", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue(
+                page([{ name: "a" }, { name: "b" }], 2) as never
+            );
+            const wrapper = mount(VqDataTable, {
+                props: {
+                    action: "users",
+                    page: 3,
+                    itemsPerPage: -1,
+                    serialNo: true,
+                    headers: [{ title: "Name", key: "name" }]
+                } as never,
+                ...plugins()
+            });
+            await flushPromises();
+
+            const serials = wrapper.findAll("tbody tr").map((tr) => tr.find("td").text());
+            expect(serials).toEqual(["1", "2"]);
+        });
+
         it("leaves the headers alone when off", async () => {
             const wrapper = mount(VqDataTable, {
                 props: { action: "users", headers: [{ title: "Name", key: "name" }] } as never,

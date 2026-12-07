@@ -16,6 +16,7 @@
         "build:types": "rollup --config build/rollup.types.config.js",
         "build-force": "pnpm build && pnpm build:types",
         "test:unit": "vitest",
+        "test:coverage": "vitest run --coverage",
         "type-check": "vue-tsc --noEmit",
         "format": "prettier .  --write",
         "lint": "eslint . --fix"
@@ -91,6 +92,7 @@
         "@types/node": "^26.6.6",
         "@vitejs/plugin-vue": "^6.0.10",
         "@vitejs/plugin-vue-jsx": "^5.1.6",
+        "@vitest/coverage-v8": "5.1.0",
         "@vue/eslint-config-prettier": "^10.2.0",
         "@vue/eslint-config-typescript": "^14.9.0",
         "@vue/test-utils": "2.5.1",

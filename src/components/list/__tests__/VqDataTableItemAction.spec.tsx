@@ -244,6 +244,19 @@ describe("VqDataTableItemAction", () => {
         wrapper.unmount();
     });
 
+    it("closes on Escape or a scrim click, without a request", async () => {
+        const wrapper = mountAction();
+        await wrapper.find(".v-btn").trigger("click");
+        await flushPromises();
+        // What VDialog emits for Escape and an outside click.
+        wrapper.findComponent(VDialog).vm.$emit("update:modelValue", false);
+        await flushPromises();
+
+        expect(wrapper.findComponent(VDialog).props("modelValue")).toBe(false);
+        expect(useAsyncAxios).not.toHaveBeenCalled();
+        wrapper.unmount();
+    });
+
     it("sends one request for repeated Confirm clicks while it runs", async () => {
         let resolve!: (body: unknown) => void;
         vi.mocked(useAsyncAxios).mockImplementation(

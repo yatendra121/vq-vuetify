@@ -52,6 +52,10 @@ export const VqTextEditor = defineComponent({
     inheritAttrs: false,
     props: {
         ...vqFieldProps,
+        /** The editor's HTML, for `v-model`; kept in step with the form's value at `name`. */
+        modelValue: {
+            type: String as PropType<string>
+        },
         /** Label shown above the editor. */
         label: {
             type: String,
@@ -88,7 +92,11 @@ export const VqTextEditor = defineComponent({
             default: undefined
         }
     },
-    emits: vqFieldEmits,
+    emits: {
+        ...vqFieldEmits,
+        /** The editor's HTML changed, from typing or from the form. */
+        "update:modelValue": (_value: string) => true
+    },
     setup(props, { attrs }) {
         const field = useVqField<string | undefined>(props, attrs, {
             label: () => props.label || undefined

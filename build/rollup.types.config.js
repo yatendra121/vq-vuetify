@@ -1,5 +1,4 @@
 import fs from 'fs/promises'
-//import { readFileSync } from "fs";
 
 import dts from 'rollup-plugin-dts'
 import fg from 'fast-glob'
@@ -53,13 +52,9 @@ const checkTypeImports = (code, file) => {
     return code
 }
 
-function createTypesConfig(input, output, renderChunk, filter) {
+function createTypesConfig(input, output, renderChunk) {
     input = 'temp-types/' + input
-    let files = fg.sync(input)
-
-    if (filter) files = filter(files)
-    console.log({ files, input, output, renderChunk, filter })
-
+    const files = fg.sync(input)
     return files.map((file) => {
         const outputFile = output.replace('*', mm.capture(input, file)[0])
         return {
@@ -96,9 +91,6 @@ async function getShims() {
 }
 
 export default [
-    // createTypesConfig("framework.d.ts", "lib/index.d.ts", async (code) => {
-    //   return code + "\n\n" + (await getShims());
-    // }),
     createTypesConfig('index.d.ts', 'dist/index.d.ts', async (code) => {
         return code + '\n\n' + (await getShims())
     }),
@@ -108,37 +100,4 @@ export default [
         )
         return `${code}\n\ndeclare module 'vue' {\n    export interface GlobalComponents {\n${components}\n    }\n}\n`
     })
-    // createTypesConfig("main.d.ts", "dist/index.d.ts", async (code) => {
-    //   console.log("importMap.components");
-
-    //   return (
-    //     code +
-    //     "\n\n" +
-    //     (await getShims()).replace(", VNodeChild } from 'vue'", " } from 'vue'")
-    //   );
-    // }),
-    //createTypesConfig("integrations.d.ts", "dist/index.d.ts"),
-    // createTypesConfig("components/index.d.ts", "lib/components/index.d.ts"),
-    // createTypesConfig(
-    //   "components/*/index.d.ts",
-    //   "lib/components/*/index.d.ts",
-    //   undefined,
-    //   (files) => {
-    //     const index = readFileSync(
-    //       path.resolve(__dirname, "../src/components/index.ts"),
-    //       { encoding: "utf8" }
-    //     );
-    //     const block = Array.from(
-    //       index.matchAll(/^\/\/ export \* from '\.\/(.*)'$/gm),
-    //       (m) => m[1]
-    //     );
-    //     return files.filter(
-    //       (file) => !block.some((name) => file.includes(`/${name}/`))
-    //     );
-    //   }
-    // ),
-    // createTypesConfig("directives/index.d.ts", "lib/directives/index.d.ts"),
-    // createTypesConfig("locale/index.d.ts", "lib/locale/index.d.ts"),
-    // createTypesConfig("locale/adapters/*.d.ts", "lib/locale/adapters/*.d.ts"),
-    // createTypesConfig("iconsets/*.d.ts", "lib/iconsets/*.d.ts"),
 ].flat()

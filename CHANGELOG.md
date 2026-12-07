@@ -28,7 +28,7 @@ Changes in behaviour:
 - `VqDataTableItemAction` shows the new locale string `requestErrorMessage` ("Something went wrong. Please try again.") when a request fails without an error body, such as a network error. `submitErrorMessage` is now only for an error body without a message
 - `VqTextEditor` loads TinyMCE from `/static/tinymce/tinymce.min.js` on the app's own origin by default, instead of from `http://localhost:3000/`. Its default plugins and toolbar no longer list ones TinyMCE 7 removed (`template`, `print`) or that need a paid plan (`permanentpen`, `formatpainter`, `pageembed`, `a11ycheck`, comments, `checklist`)
 - The published `exports` no longer have a `require` entry: the package is ES modules only, and that entry pointed CommonJS tools at ES module code
-- Peer dependency ranges are set: `vue` `^3.5.2`, `vee-validate` `^4.12`, `axios` `^1.2.3` (the version `@qnx/composables` 1.0 needs), `yup` `^1`, and `@tinymce/tinymce-vue` `^6.2` for `VqTextEditor`. Vue 3.5.0 and 3.5.1 run the components, but their types reject `VqForm`'s event handlers and `VqDataTable`'s slots in TSX. tinymce-vue before 6.2 has no `readonly`, so the editor stayed editable in a read-only form
+- Peer dependency ranges are set: `vue` `^3.5.2`, `vee-validate` `^4.12`, `axios` `^1.2.3` (the version `@qnx/composables` 1.0 needs), and `@tinymce/tinymce-vue` `^6.2` for `VqTextEditor`. Vue 3.5.0 and 3.5.1 run the components, but their types reject `VqForm`'s event handlers and `VqDataTable`'s slots in TSX. tinymce-vue before 6.2 has no `readonly`, so the editor stayed editable in a read-only form
 - `VqDataTableItemAction`'s button is `density="comfortable"` (36px instead of 48px), so it fits a compact table row without making it taller. Set `density="default"`, or `defaults: { VqDataTableItemAction: { density: 'default' } }`, to keep the larger button
 - `VqTimePicker` shows a clock icon before the field (`$clock`), as `VqDatePicker` and `VqColorPicker` show theirs. `prepend-icon=""` removes it
 - `VqOtpInput` keeps a message row below its boxes, like the other fields, so an error appears without moving the content below it. `hide-details` removes the row
@@ -50,6 +50,10 @@ Changes in behaviour:
 - A row deleted with `VqDataTableItemAction` (method `DELETE`) or removed with `useVqListControls(id).removeItem()` / `deleteItemValue` leaves the selection of its table or list. Before, its id stayed selected after the table reloaded, so a bulk action sent it again. Rows match on `item-value` (default `id`), also for `return-object` selections
 - `VqList` shows "No data available" (Vuetify's `noDataText`) when nothing is loaded. `hide-no-data` removes it, and the `no-data` slot replaces it
 - `VqSubmitBtn` and `VqAutocomplete` have component names matching their exports (`VqSubmitBtn`, `VqAutocomplete`), as Vue Devtools and warnings show them
+- `yup` is no longer an optional peer dependency: the library never imports it. Any schema vee-validate accepts, yup's included, still works as `validation-schema`
+- `VqMessageQueue`'s action reads `Next (2)`, with a space, instead of `Next(2)`
+- `updateItemKeyValue`, `updateItemValue`, `deleteItemValue` and `useVqListControls(id).updateItem()` / `removeItem()` log which row id and list they couldn't find, instead of "Item id not exist"
+- `v-model` on `VqTextEditor` is typed as the editor's HTML `string`, so a `ref('')` binds to it in a TypeScript template
 
 Features
 

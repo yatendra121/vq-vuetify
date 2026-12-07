@@ -7,7 +7,6 @@ import { resolve } from "path";
 // https://vitejs.dev/config/
 export default defineConfig({
     resolve: {
-        //extensions: [".js", ".json", ".jsx", ".mjs", ".ts", ".tsx", ".vue"],
         alias: {
             "@": resolve(__dirname, "./src")
         }
@@ -27,7 +26,6 @@ export default defineConfig({
                 index: resolve(__dirname, "src/index.ts"),
                 integrations: resolve(__dirname, "src/integrations.ts")
             },
-            // name: "vq-vuetify",
             fileName: (format, entryName) => `${entryName}.js`,
             formats: ["es"]
         },
@@ -40,7 +38,6 @@ export default defineConfig({
                     "@qnx/composables",
                     "axios",
                     "pinia",
-                    "yup",
                     "@tinymce/tinymce-vue"
                 ].some((pkg) => id === pkg || id.startsWith(pkg + "/"))
         }

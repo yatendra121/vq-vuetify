@@ -229,10 +229,9 @@ const VqDataTableItemActionImpl = defineComponent({
                             <VBtn
                                 variant="text"
                                 disabled={loading.value}
+                                text={text("cancel")}
                                 {...{ onClick: () => (dialog.value = false) }}
-                            >
-                                {text("cancel")}
-                            </VBtn>
+                            />
                             <VBtn
                                 color={defaults.value.color}
                                 loading={loading.value}

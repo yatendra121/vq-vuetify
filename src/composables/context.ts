@@ -37,6 +37,7 @@ export const injectVqList = () => inject<VqListContext | undefined>("vqList", un
 let fallbackId = 0;
 /**
  * Internal — an id for a component given none. `useId` keeps it the same between server
- * and client render; outside a component (no instance) it falls back to a counter.
+ * and client render; outside a component (no instance) it falls back to a counter. `useId`
+ * returns "" there, not undefined.
  */
-export const useAutoId = (prefix: string) => `${prefix}-${useId() ?? ++fallbackId}`;
+export const useAutoId = (prefix: string) => `${prefix}-${useId() || ++fallbackId}`;

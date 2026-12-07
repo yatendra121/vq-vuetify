@@ -51,21 +51,6 @@ describe("useListFilterStore", () => {
         expect(store.filters["users"]).toBeUndefined();
     });
 
-    it("updateValues replaces the values of an existing form", () => {
-        const store = useListFilterStore();
-        store.addFilter("users", { search: "ann" });
-        store.updateValues("users", { search: "bob", page: 2 });
-
-        expect(store.filters["users"].values).toEqual({ search: "bob", page: 2 });
-    });
-
-    it("updateValues is a no-op when the key does not exist", () => {
-        const store = useListFilterStore();
-        store.updateValues("missing", { search: "x" });
-
-        expect(store.filters["missing"]).toBeUndefined();
-    });
-
     it("setReloadValue toggles reloadRequired only for an existing form", () => {
         const store = useListFilterStore();
         store.addFilter("users", {});

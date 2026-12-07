@@ -21,7 +21,9 @@ export default defineConfig({
             provider: 'v8',
             include: ['src/**'],
             exclude: ['src/**/__tests__/**', 'src/**/*.d.ts'],
-            reporter: ['text', 'html']
+            reporter: ['text', 'html'],
+            // Every line and branch is tested; a change that leaves one untested fails.
+            thresholds: { 100: true }
         }
     }
 })

@@ -128,6 +128,7 @@ Fixes
 - `VqTextEditor` clears its content when the form resets. Before, TinyMCE kept the old text
 - `VqOtpInput` shows a number, such as `1234` from the server, in its boxes. Before, they were empty
 - `setVqLocale({ key: undefined })` puts that string back to its default, instead of leaving `VqSubmitBtn` without text
+- `useVqForm()` called outside a component, such as in a module or a store, gives each form its own id. Before, every such form got `vq-form-`, so they shared their busy state and each other's `VqSubmitBtn`, as `useId` returns `""` there
 
 Accessibility
 
@@ -150,6 +151,7 @@ Internal
 
 - The source is reorganised by responsibility: `components/{form,fields,list,feedback}`, `composables/`, `stores/`, `utils/` and `integrations/tinymce/`. Duplicated logic is shared: one submit pipeline for `VqForm` and `useVqForm`, one fetch helper (abort and error reporting) for `VqDataTable`, `VqList` and `VqAutocomplete`, and one plugin helper for both entries. The public API, exported types and global component types are unchanged
 - `src/__tests__/integration.spec.tsx` runs the components against the real `@qnx/composables` and `@qnx/client` 1.x, with nothing mocked: requests go through an app's own axios instance (base URL, interceptor), whose adapter plays the server. It covers what the other specs mock away: JSON and multipart bodies, reading 422 and other `@qnx/response` error bodies, 5xx and network failures, the list query string, aborting superseded and unmounted requests, and both page body shapes
+- `pnpm test:coverage` measures coverage (`@vitest/coverage-v8`), and fails below 100% of lines, branches and functions
 
 ### Prepared as 0.10.0
 

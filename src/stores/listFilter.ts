@@ -29,9 +29,6 @@ export const useListFilterStore = /* @__PURE__ */ defineStore("form_filter_value
         removeFilter(key: string) {
             delete this.filters[key];
         },
-        updateValues(key: string, values: Values) {
-            if (this.filters[key]) this.filters[key].values = values;
-        },
         setReloadValue(key: string, val: boolean) {
             if (this.filters[key]) this.filters[key].reloadRequired = val;
         },

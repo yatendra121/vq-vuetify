@@ -22,9 +22,9 @@ const FilterValuesSync = defineComponent({
         // Registered in setup, not on mount: a list or table placed after the filter
         // sends its first request before the filter would mount, and must see these values.
         // The entry holds the form's reactive values object, so the list sees every edit
-        // without copying; only another object (another form context) is stored again.
+        // without copying. vee-validate keeps that one object for the form's lifetime,
+        // resets and setValues included, so nothing needs to replace it.
         store.addFilter(props.filterKey, values.value);
-        watch(values, (newValues) => store.updateValues(props.filterKey, newValues));
         // Another `id` filters another list: move the values to its entry.
         watch(
             () => props.filterKey,

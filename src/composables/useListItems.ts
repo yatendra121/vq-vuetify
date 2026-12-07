@@ -29,7 +29,7 @@ export const useStoredList = <T>(getKey: () => string): List<T> => {
         lists[key] = list;
     });
     onBeforeUnmount(() => {
-        const count = (users.get(list) ?? 1) - 1;
+        const count = users.get(list)! - 1;
         users.set(list, count);
         if (count === 0 && lists[getKey()] === list) delete lists[getKey()];
     });
@@ -65,8 +65,9 @@ export const useListRepository = (key: string) => {
         const itemIndex = getItemIndex(itemId);
 
         if (itemIndex >= 0) {
-            allList[key]?.items.splice(itemIndex, 1);
-            allList[key].totalItems = (allList[key]?.totalItems ?? 0) - 1;
+            // A row was found, so the list is there.
+            allList[key].items.splice(itemIndex, 1);
+            allList[key].totalItems -= 1;
         } else console.error("Item id not exist");
     };
 

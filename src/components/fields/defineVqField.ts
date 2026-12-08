@@ -11,6 +11,22 @@ interface VqFieldOptions {
 }
 
 /**
+ * Internal — the empty value of a checkbox or switch: on its own it starts unchecked, as its
+ * false-value, so an untouched one is submitted too. One of a group (`value` or `multiple`)
+ * adds to a list and has no such value.
+ */
+export const toggleEmptyValue = (attrs: Record<string, unknown>) =>
+    attrs.value !== undefined || (attrs.multiple !== undefined && attrs.multiple !== false)
+        ? undefined
+        : (attrs.falseValue ?? attrs["false-value"] ?? false);
+
+/** Internal — a number attr as the app set it (`min="10"` or `:min="10"`), else `fallback`. */
+export const numberAttr = (attrs: Record<string, unknown>, name: string, fallback: number) => {
+    const value = Number(attrs[name] ?? fallback);
+    return Number.isFinite(value) ? value : fallback;
+};
+
+/**
  * Internal — defines a Vq* wrapper that binds a Vuetify input to the form field `name`:
  * the input shows the field's value and its validation error, and reports its changes and
  * blur to the form. Every other attr, event and slot goes to the input, and an attr given

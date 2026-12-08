@@ -11,6 +11,9 @@ import {
     VqFileInput,
     VqForm,
     VqList,
+    VqNumberInput,
+    VqRangeSlider,
+    VqSelect,
     VqTextField,
     useVqDataTable,
     useVqForm,
@@ -50,6 +53,12 @@ const ids = ref<number[]>([]);
     <VqTextField name="email" v-model="count" />
     <!-- @vue-expect-error VCheckbox's value isn't any -->
     <VqCheckbox name="agree" @update:model-value="(v) => v.nope" />
+    <VqSelect name="role" :items="['admin', 'user']" multiple />
+    <VqNumberInput name="age" v-model="count" :min="0" />
+    <!-- @vue-expect-error VNumberInput's value is a number -->
+    <VqNumberInput name="age" v-model="text" />
+    <!-- @vue-expect-error VRangeSlider's min is a number or string -->
+    <VqRangeSlider name="price" :min="[]" />
 
     <!-- useVqForm's form component types its slot by the form's values. -->
     <Login action="login" v-slot="{ values, errors }">

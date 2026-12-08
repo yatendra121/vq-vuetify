@@ -459,7 +459,14 @@ Use inside a `VqForm` / `useVqForm` wrapper — they bind to form state and disp
 | `VqTextField`    | Text input bound to form state                      |
 | `VqTextarea`     | Textarea bound to form state                        |
 | `VqAutocomplete` | Autocomplete/select, supports remote items          |
+| `VqSelect`       | `VSelect` bound to form state                       |
+| `VqCombobox`     | `VCombobox`: pick from a list or type a new value   |
 | `VqCheckbox`     | Checkbox bound to form state                        |
+| `VqSwitch`       | `VSwitch` bound to form state                       |
+| `VqRadioGroup`   | `VRadioGroup` of `v-radio`s bound to form state     |
+| `VqNumberInput`  | `VNumberInput`, stores a number                     |
+| `VqSlider`       | `VSlider` bound to form state                       |
+| `VqRangeSlider`  | `VRangeSlider`, stores a `[start, end]` pair        |
 | `VqDatePicker`   | `VDateInput` bound to form state                    |
 | `VqTimePicker`   | Text field with a `VTimePicker` menu                |
 | `VqColorPicker`  | `VColorInput` bound to form state                   |
@@ -476,7 +483,9 @@ Every field takes `name` (its path in the form's values) and the props of the Vu
 - **`v-model`** follows the form's value both ways, without a ref to the form.
 - **`error-messages`** you pass are shown after the validation error (Vuetify shows `max-errors` of them, 1 by default), for example a message from your own check.
 - Leaving a field marks it touched (`meta.touched`).
-- **`VqCheckbox`** submits `false` (or its `false-value`) when left unchecked. A checkbox group (`value` or `multiple`) has no default, so its value is whatever the app sets.
+- **`VqCheckbox`** and **`VqSwitch`** submit `false` (or their `false-value`) when left unchecked. A group (`value` or `multiple`) has no default, so its value is whatever the app sets.
+- **`VqSlider`** starts at its `min` (0 by default) and **`VqRangeSlider`** at `[min, max]` (`[0, 100]` by default) when the form has no value for them, so an untouched slider is submitted as it shows.
+- **`VqNumberInput`** stores a number, or `null` once cleared.
 
 ```vue
 <VqForm action="users" validate-on="blur">
@@ -486,6 +495,22 @@ Every field takes `name` (its path in the form's values) and the props of the Vu
   <VqSubmitBtn />
 </VqForm>
 ```
+
+```vue
+<VqForm action="products">
+  <VqSelect name="category" label="Category" :items="['Books', 'Games']" />
+  <VqRadioGroup name="size" label="Size" inline>
+    <v-radio label="Small" value="s" />
+    <v-radio label="Large" value="l" />
+  </VqRadioGroup>
+  <VqNumberInput name="stock" label="Stock" :min="0" />
+  <VqRangeSlider name="price" label="Price" :min="0" :max="500" thumb-label />
+  <VqSwitch name="active" label="Active" />
+  <VqSubmitBtn />
+</VqForm>
+```
+
+For options loaded from the server, use `VqAutocomplete` with `action`; `VqSelect` and `VqCombobox` take their `items` from the app.
 
 `VqDatePicker` and `VqColorPicker` are Vuetify's `VDateInput` and `VColorInput` bound to the form, so they take those components' props: text field props (`label`, `variant`, ...), picker props (`min`, `max`, `allowed-dates`, `mode`, ...), `menu-props` and `picker-props`. `VqDatePicker` shows the date in the format of Vuetify's locale (set `display-format` to change it) and lets the user type one. `VqTimePicker` follows the same shape: attrs go to its read-only text field, `picker-props` (e.g. `{ format: '24hr' }`) to the `VTimePicker`, `menu-props` to the menu; Space or ArrowDown opens it, Enter still submits the form.
 
@@ -857,7 +882,7 @@ const headers = [{ title: 'Name', key: 'name' }, { title: 'Email', key: 'email' 
 
 | Component | `v-model` | Value |
 | --------- | --------- | ----- |
-| Every field (`VqTextField`, `VqTextarea`, `VqCheckbox`, `VqAutocomplete`, pickers, `VqOtpInput`, `VqFileInput`, `VqFileUpload`, `VqTextEditor`) | `v-model` | The form's value at `name`, both ways. Optional: the form already holds the value. Typed like the Vuetify input's own `v-model` |
+| Every field (`VqTextField`, `VqTextarea`, `VqSelect`, `VqCombobox`, `VqCheckbox`, `VqSwitch`, `VqRadioGroup`, `VqNumberInput`, sliders, `VqAutocomplete`, pickers, `VqOtpInput`, `VqFileInput`, `VqFileUpload`, `VqTextEditor`) | `v-model` | The form's value at `name`, both ways. Optional: the form already holds the value. Typed like the Vuetify input's own `v-model` |
 | `VqDataTable` | `v-model` | The selected rows' `item-value`s, with `show-select` |
 | `VqDataTable` | `v-model:page`, `v-model:items-per-page`, `v-model:sort-by` | The table's paging and sorting, as on `VDataTableServer` |
 | `VqList` | `v-model:selected` | `VList`'s selected values, with `selectable` |

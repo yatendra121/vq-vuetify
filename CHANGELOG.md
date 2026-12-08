@@ -1,3 +1,9 @@
+## Unreleased
+
+New components
+
+- `VqSelect`, `VqCombobox`, `VqSwitch`, `VqRadioGroup`, `VqNumberInput`, `VqSlider` and `VqRangeSlider`: Vuetify's `VSelect`, `VCombobox`, `VSwitch`, `VRadioGroup`, `VNumberInput`, `VSlider` and `VRangeSlider` bound to the form field `name`, like the other fields. They take every prop, event and slot of the Vuetify input, and `rules`, `validate-on` and `v-model` as the other fields do. `VqSwitch` submits `false` (or its `false-value`) when left off, like `VqCheckbox`; `VqSlider` starts at `min` and `VqRangeSlider` at `[min, max]` when the form has no value for them
+
 ## 1.0.0-beta.0 (2026-12-06)
 
 The first 1.0 beta, published under the `next` tag: `npm install @qnx/vuetify@next`. It also contains the 0.10.0 changes listed further down, as 0.10.0 was not published on its own.

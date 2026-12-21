@@ -1,27 +1,23 @@
 import {
     computed,
-    ref,
     shallowRef,
     type VNodeChild,
     defineComponent,
-    toRaw,
     reactive,
     toRefs,
     PropType,
-    watch,
-    onBeforeUnmount
+    watch
 } from "vue";
 
 import { VDataTableServer } from "vuetify/components";
 import type { DataTableHeader } from "vuetify";
 import { useStoredList } from "../../composables/useListItems";
-import { useListFilter } from "../../composables/useListFilter";
-import { useListFetch, useQueuedLoad, watchParams } from "../../composables/useListFetch";
+import { useListFetch, useQueuedLoad } from "../../composables/useListFetch";
+import { useListSource } from "../../composables/useListSource";
 import { useAutoId, provideTableListId } from "../../composables/context";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { useVqText } from "../../config/locale";
 import { renderLoadError, type VqLoadErrorSlotProps } from "../loadError";
-import { withoutIds } from "../../utils/selection";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
 
 type TValue = unknown;
@@ -148,7 +144,6 @@ const VqDataTableImpl = defineComponent({
         const autoId = useAutoId("vq-table");
         const listId = computed(() => props.id ?? autoId);
         const filterId = computed(() => `${listId.value}_filter`);
-        const debounce = () => props.filterDebounce ?? 0;
 
         // A `null` prop (`:sort-by="null"`) gets no default from Vue; it means the default here.
         const pageProp = () => props.page ?? 1;
@@ -182,25 +177,12 @@ const VqDataTableImpl = defineComponent({
         });
         const text = useVqText();
 
-        const selected = ref<unknown[]>(props.modelValue ?? []);
-        watch(
-            () => props.modelValue,
-            (value) => (selected.value = value ?? [])
-        );
-        const select = (value: unknown[]) => {
-            selected.value = value;
-            emit("update:modelValue", value);
-        };
-
         const loadItems = async () => {
-            const search = props.search;
             await fetchPage(
                 {
                     action: props.action,
                     params: {
-                        ...toRaw(formFilterData.value ?? {}),
-                        ...props.params,
-                        ...(search ? { search } : {}),
+                        ...query(),
                         page: defaultOptions.page,
                         itemsPerPage: defaultOptions.itemsPerPage,
                         sortBy: defaultOptions.sortBy.map((item) => ({
@@ -235,11 +217,6 @@ const VqDataTableImpl = defineComponent({
         };
         watch(itemsPerPageProp, setItemsPerPage);
 
-        // Other rows than paging or sorting gives: start from page 1, without the selection.
-        const startOver = () => {
-            if (isMounted() && !props.keepSelection && selected.value.length) select([]);
-            return reloadFromFirstPage();
-        };
         // An inline `:sort-by="[...]"` is a new array on every parent render; only a
         // real change may replace the sort the user picked in the table header.
         watch(sortByProp, (val, oldVal) => {
@@ -256,35 +233,16 @@ const VqDataTableImpl = defineComponent({
             () => load()
         );
 
-        // A different endpoint or other params mean other rows, so the page may not exist.
-        watch([() => props.action, () => props.method], startOver);
-        watchParams(() => props.params, startOver);
-
-        let searchTimer: ReturnType<typeof setTimeout> | undefined;
-        onBeforeUnmount(() => clearTimeout(searchTimer));
-        watch(
-            () => props.search,
-            () => {
-                clearTimeout(searchTimer);
-                const delay = debounce();
-                if (delay > 0) searchTimer = setTimeout(startOver, delay);
-                else startOver();
-            }
-        );
-
-        const { values: formFilterData } = useListFilter(() => filterId.value, {
-            onChange: startOver,
+        // After the watchers above: a page set together with a filter change yields to page 1.
+        const { selected, select, query } = useListSource({
+            props,
+            filterId: () => filterId.value,
+            itemValue,
+            selection: () => props.modelValue ?? [],
+            onSelect: (value) => emit("update:modelValue", value),
+            isMounted,
             onReload: () => load(),
-            onReset: startOver,
-            onRemoved: (ids) => {
-                const kept = withoutIds(
-                    selected.value,
-                    ids,
-                    itemValue()
-                );
-                if (kept.length !== selected.value.length) select(kept);
-            },
-            debounce
+            reloadFromFirstPage
         });
 
         /** Fetches the current page again. */

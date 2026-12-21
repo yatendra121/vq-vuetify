@@ -1,11 +1,9 @@
 import {
     defineComponent,
     reactive,
-    onBeforeUnmount,
     PropType,
     computed,
     watch,
-    toRaw,
     toRefs,
     ref,
     shallowRef,
@@ -15,12 +13,11 @@ import {
 import { useLocale } from "vuetify";
 import { VInfiniteScroll, VList, VListItem } from "vuetify/components";
 import { renderLoadError, type VqLoadErrorSlotProps } from "../loadError";
-import { withoutIds } from "../../utils/selection";
 import { useVqText } from "../../config/locale";
 import { BuiltInLoadMoreBtn } from "./VqListLoadMoreBtn";
 import { useStoredList } from "../../composables/useListItems";
-import { useListFilter } from "../../composables/useListFilter";
-import { useListFetch, useQueuedLoad, watchParams } from "../../composables/useListFetch";
+import { useListFetch, useQueuedLoad } from "../../composables/useListFetch";
+import { useListSource } from "../../composables/useListSource";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import {
     useAutoId,
@@ -171,19 +168,9 @@ const VqListImpl = defineComponent({
             emit("error", e);
         });
 
-        const selected = ref<unknown[] | undefined>(props.selected);
-        watch(
-            () => props.selected,
-            (value) => (selected.value = value)
-        );
-        const select = (value: unknown[]) => {
-            selected.value = value;
-            emit("update:selected", value);
-        };
         const text = useVqText();
         const infiniteScroll = ref<{ reset: () => void }>();
 
-        const debounce = () => props.filterDebounce ?? 0;
         const { t } = useLocale();
 
         const listOptions = reactive({
@@ -196,15 +183,12 @@ const VqListImpl = defineComponent({
         let pending: Promise<void> = Promise.resolve();
         const fetchPage = () => (pending = requestPage());
         const requestPage = async () => {
-            const search = props.search;
             await fetchItems(
                 {
                     action: props.action,
                     params: {
-                        ...toRaw(formFilterData.value ?? {}),
-                        ...props.params,
-                        ...(search ? { search } : {}),
-                        ...toRaw(listOptions)
+                        ...query(),
+                        ...listOptions
                     },
                     method: props.method
                 },
@@ -233,27 +217,15 @@ const VqListImpl = defineComponent({
             if (error.value === undefined) infiniteScroll.value?.reset();
         });
 
-        // Other items: start over, without the selection.
-        const startOver = () => {
-            const hasSelection = (selected.value?.length ?? 0) > 0;
-            if (isMounted() && !props.keepSelection && hasSelection) select([]);
-            return reloadFromFirstPage();
-        };
-
-        const { values: formFilterData } = useListFilter(() => filterId.value, {
-            onChange: startOver,
+        const { selected, select, query } = useListSource({
+            props,
+            filterId: () => filterId.value,
+            itemValue,
+            selection: () => props.selected,
+            onSelect: (value) => emit("update:selected", value),
+            isMounted,
             onReload: reloadFromFirstPage,
-            onReset: startOver,
-            onRemoved: (ids) => {
-                if (!Array.isArray(selected.value)) return;
-                const kept = withoutIds(
-                    selected.value,
-                    ids,
-                    itemValue()
-                );
-                if (kept.length !== selected.value.length) select(kept);
-            },
-            debounce
+            reloadFromFirstPage
         });
 
         watch(
@@ -261,20 +233,6 @@ const VqListImpl = defineComponent({
             (val) => {
                 listOptions.page_size = val;
                 reloadFromFirstPage();
-            }
-        );
-        watch([() => props.action, () => props.method], startOver);
-        watchParams(() => props.params, startOver);
-
-        let searchTimer: ReturnType<typeof setTimeout> | undefined;
-        onBeforeUnmount(() => clearTimeout(searchTimer));
-        watch(
-            () => props.search,
-            () => {
-                clearTimeout(searchTimer);
-                const delay = debounce();
-                if (delay > 0) searchTimer = setTimeout(startOver, delay);
-                else startOver();
             }
         );
 

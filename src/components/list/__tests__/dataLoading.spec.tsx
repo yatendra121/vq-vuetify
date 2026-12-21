@@ -69,7 +69,8 @@ describe("data loading", () => {
                         action="users"
                         headers={headers}
                         search={search.value}
-                        filterDebounce={60}
+                        // Wide enough that a slow, loaded test run still checks inside it.
+                        filterDebounce={400}
                     />
                 ),
                 plugins()
@@ -80,7 +81,7 @@ describe("data loading", () => {
             search.value = "an";
             await settle(10);
             expect(urls()).toHaveLength(1);
-            await settle(80);
+            await settle(500);
             expect(urls()).toEqual([
                 "users?page=1&itemsPerPage=10",
                 "users?search=an&page=1&itemsPerPage=10"

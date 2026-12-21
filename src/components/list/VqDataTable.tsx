@@ -20,7 +20,7 @@ import { useListFetch, useQueuedLoad, watchParams } from "../../composables/useL
 import { useAutoId, provideTableListId } from "../../composables/context";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { useVqText } from "../../config/locale";
-import { renderLoadError, type VqLoadErrorSlotProps } from "./loadError";
+import { renderLoadError, type VqLoadErrorSlotProps } from "../loadError";
 import { withoutIds } from "../../utils/selection";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
 
@@ -144,7 +144,7 @@ const VqDataTableImpl = defineComponent({
         "update:modelValue": (_value: any[]) => true
     },
     setup(ownProps, { attrs, slots, emit, expose }) {
-        const { props, defaults } = useVqDefaults(ownProps, "VqDataTable");
+        const { props, defaults, inner } = useVqDefaults(ownProps, "VqDataTable");
         const autoId = useAutoId("vq-table");
         const listId = computed(() => props.id ?? autoId);
         const filterId = computed(() => `${listId.value}_filter`);
@@ -163,8 +163,15 @@ const VqDataTableImpl = defineComponent({
 
         provideTableListId(listId);
 
+        // The key of a row's id: the `item-value` VDataTableServer gets.
+        const itemValue = (): unknown =>
+            attrs.itemValue ??
+            attrs["item-value"] ??
+            defaults.value.itemValue ??
+            inner("VDataTableServer").itemValue;
+
         // The rows, kept in the store under the list's id for useVqListControls.
-        const { items, loading, totalItems } = toRefs(useStoredList<TValue>(() => filterId.value));
+        const { items, loading, totalItems } = toRefs(useStoredList<TValue>(() => filterId.value, itemValue));
         // The failure of the last request; the table shows it with a retry button.
         const error = shallowRef<unknown>();
         const { fetchPage } = useListFetch(loading, (e) => {
@@ -273,7 +280,7 @@ const VqDataTableImpl = defineComponent({
                 const kept = withoutIds(
                     selected.value,
                     ids,
-                    attrs.itemValue ?? attrs["item-value"]
+                    itemValue()
                 );
                 if (kept.length !== selected.value.length) select(kept);
             },

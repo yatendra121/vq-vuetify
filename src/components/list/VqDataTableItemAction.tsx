@@ -18,7 +18,7 @@ import {
     VSpacer,
     VTooltip
 } from "vuetify/components";
-import { readErrorResponse, useAsyncAxios, type ApiResponseValue } from "@qnx/composables";
+import { readErrorResponse, useAsyncAxios, type ApiResponse, type ApiResponseValue } from "@qnx/composables";
 import { useMessageInstance } from "../../composables/useMessageInstance";
 import { injectTableListId } from "../../composables/context";
 import { useListFilterStore } from "../../stores/listFilter";
@@ -84,19 +84,28 @@ const VqDataTableItemActionImpl = defineComponent({
             type: String as PropType<string>,
             default: undefined
         },
-        /** Props for the confirmation VDialog, such as `{ maxWidth: 600 }`. */
+        /**
+         * Props for the confirmation VDialog, such as `{ maxWidth: 600 }`. It is 400px wide
+         * unless these, or the app's `defaults: { VDialog }`, set a width.
+         */
         dialogProps: {
             type: Object as PropType<VDialogProps>
         }
     },
-    setup(ownProps, { attrs }) {
+    emits: {
+        /** The request succeeded. The table or list is about to reload. */
+        success: (_response: ApiResponse) => true,
+        /** The request failed, with what it threw, usually an AxiosError. Its message is shown either way. */
+        error: (_error: unknown) => true
+    },
+    setup(ownProps, { attrs, emit }) {
         const useMessage = useMessageInstance();
         // Resolved in setup: once the request returns, the active Pinia may belong to another app.
         const filterStore = useListFilterStore();
         const locale = useVqLocale();
         const enclosingListId = injectTableListId();
         const text = useVqText();
-        const { props, defaults } = useVqDefaults(ownProps, "VqDataTableItemAction", {
+        const { props, defaults, inner } = useVqDefaults(ownProps, "VqDataTableItemAction", {
             color: "primary",
             variant: "text",
             // 36px, so it fits a compact table row without making it taller.
@@ -133,6 +142,12 @@ const VqDataTableItemActionImpl = defineComponent({
         );
         const tooltipText = computed(() => props.tooltip ?? locale.deleteTooltip);
 
+        // 400px, unless the app sizes its dialogs with `defaults: { VDialog }`.
+        const maxWidth = () => {
+            const { width, maxWidth } = inner("VDialog");
+            return (width ?? maxWidth) == null ? 400 : undefined;
+        };
+
         const onConfirm = () => {
             // VBtn's loading state doesn't block clicks; don't repeat the request.
             if (loading.value) return;
@@ -145,7 +160,8 @@ const VqDataTableItemActionImpl = defineComponent({
                 signal: abortController.signal
             })
                 .then((res) => {
-                    const message = toApiResponse(res).getMessage();
+                    const response = toApiResponse(res);
+                    const message = response.getMessage();
                     if (message) useMessage.success(message);
                     dialog.value = false;
                     // Read now, so a changed `id` reloads the table it names today.
@@ -157,6 +173,7 @@ const VqDataTableItemActionImpl = defineComponent({
                         }
                         filterStore.setReloadValue(`${listId}_filter`, true);
                     }
+                    emit("success", response);
                 })
                 .catch((err) => {
                     if (isAbortError(err)) return;
@@ -172,6 +189,7 @@ const VqDataTableItemActionImpl = defineComponent({
                         // No error body to read, such as a network error or a 5xx page.
                     }
                     useMessage.error(message || locale.requestErrorMessage);
+                    emit("error", err);
                 })
                 .finally(() => {
                     loading.value = false;
@@ -206,7 +224,7 @@ const VqDataTableItemActionImpl = defineComponent({
                 </VTooltip>
                 <VDialog
                     v-model={dialog.value}
-                    maxWidth={400}
+                    maxWidth={maxWidth()}
                     // A confirmation of a destructive action: read at once, named by its
                     // title and described by its text.
                     {...{

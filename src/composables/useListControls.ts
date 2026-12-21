@@ -9,7 +9,7 @@ import { useListRepository, type KeyValueArgs } from "./useListItems";
  * - `updateItem(itemId, row)` replaces a loaded row, `updateItem(itemId, key, value)` sets
  *   one of its keys, and `removeItem(itemId)` removes it, all without refetching
  *
- * Rows are matched by their `id` key. Pass the row type to have keys suggested and values
+ * Rows are matched by the table or list's `item-value`, else by their `id` key. Pass the row type to have keys suggested and values
  * checked: `useVqListControls<User>("users")`.
  *
  * @example
@@ -34,9 +34,9 @@ export const useVqListControls = <TItem = any>(id: string) => {
         reset: () => store.setResetValue(filterKey, true),
         updateItem,
         removeItem: (itemId: string | number) => {
-            rows.deleteListItemValue(itemId);
+            const selectedAs = rows.deleteListItemValue(itemId);
             store.ensureFilter(filterKey);
-            store.markRemoved(filterKey, itemId);
+            store.markRemoved(filterKey, selectedAs);
         }
     };
 };

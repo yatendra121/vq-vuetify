@@ -1,6 +1,6 @@
 import { VBtn } from "vuetify/components";
 import type { VNodeChild } from "vue";
-import { useVqText } from "../../config/locale";
+import { useVqText } from "../config/locale";
 
 /** Props of the `error` slot of `VqDataTable` and `VqList`. */
 export interface VqLoadErrorSlotProps {
@@ -13,7 +13,7 @@ export interface VqLoadErrorSlotProps {
 }
 
 /**
- * Internal — what VqDataTable and VqList show when a page fails to load: the `error` slot,
+ * Internal — what VqDataTable, VqList and VqAutocomplete show when a page fails to load: the `error` slot,
  * else the request-failed message and a retry button. Call `useVqText()` in setup.
  */
 export const renderLoadError = (

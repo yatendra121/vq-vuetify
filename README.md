@@ -321,7 +321,7 @@ A filter's `initial-values` apply from the first request, wherever the filter si
 
 ### Reloading and changing rows
 
-A template ref's `reload()` does this for a table or list in the same template. `useVqListControls(id)` controls the table or list with that `id` from anywhere. `reload()` keeps a table on its current page; `reset()` returns to the first page (lists restart from the first page for both). `updateItem` and `removeItem` change loaded rows, matched by their `id` key, without refetching. Pass the row type to have keys suggested and values checked:
+A template ref's `reload()` does this for a table or list in the same template. `useVqListControls(id)` controls the table or list with that `id` from anywhere. `reload()` keeps a table on its current page; `reset()` returns to the first page (lists restart from the first page for both). `updateItem` and `removeItem` change loaded rows, matched by the table or list's `item-value` or else their `id` key, without refetching. Pass the row type to have keys suggested and values checked:
 
 ```ts
 import { useVqListControls } from '@qnx/vuetify'
@@ -610,7 +610,12 @@ Every field below takes `name` *(required)*, `rules`, `validate-on` and `v-model
 | Prop     | Type     | Default | Description |
 | -------- | -------- | ------- | ----------- |
 | `action` | `string` | —       | URL the options are fetched from, on mount and when it changes. Reads `{ data: Item[] }` (or `{ data: { data: Item[] } }`) |
+| `params` | `object` | — | Extra query values sent to `action`; a change fetches again |
+| `serverSearch` | `boolean` | `false` | Sends the typed text to `action` as `search` |
+| `filterDebounce` | `number` | `300` | Delay in ms before typed text is sent with `server-search` |
 | `items`  | `array`  | `[]`    | Options when there is no `action` |
+
+When `action` returns only some of the options, such as one page, set `server-search`: the typed text is sent as `search`, after `filter-debounce` (300 ms by default), and the menu shows what the server answers. A saved value may not be in that answer, so give its option with `items`, or use `return-object`; otherwise the field shows the bare value. `params` adds query values. When loading fails, the menu shows a message and a retry button.
 
 Every other `VAutocomplete` prop and slot works (`item-title`, `item-value`, `multiple`, `chips`…). Emits `error` when fetching the options fails. Its `v-model` is untyped, as `VAutocomplete`'s own is: the value depends on `item-value`, `return-object` and `multiple`.
 
@@ -618,6 +623,8 @@ Every other `VAutocomplete` prop and slot works (`item-title`, `item-value`, `mu
 <VqForm action="users">
   <VqAutocomplete name="roleId" label="Role" action="roles" item-title="name" item-value="id" />
   <VqAutocomplete name="tags" label="Tags" :items="['vue', 'vuetify']" multiple chips />
+  <VqAutocomplete name="ownerId" label="Owner" action="users" server-search
+    :items="[project.owner]" item-title="name" item-value="id" />
 </VqForm>
 ```
 
@@ -768,7 +775,7 @@ const itemsPerPage = ref(10)
 
 **`VqDataTableItemAction`**
 
-By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. For another action, set `method`, `icon`, `tooltip` and `description`:
+By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. It emits `success` with the response, and `error` with what the request threw. It shows the message and reloads the table by itself. For another action, set `method`, `icon`, `tooltip` and `description`:
 
 ```vue
 <VqDataTableItemAction action="users" :item-id="item.id" />
@@ -786,7 +793,7 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. Fo
 | `description` | `string` | `locale.confirmDeleteDescription` | Dialog message                            |
 | `icon`        | `string` | Delete icon                       | Icon name or SVG path                     |
 | `tooltip`     | `string` | `locale.deleteTooltip` ("Delete") | Tooltip and accessible label              |
-| `dialogProps` | `object` | `{ maxWidth: 400 }`               | Props for the confirmation `VDialog`      |
+| `dialogProps` | `object` | `{ maxWidth: 400 }`               | Props for the confirmation `VDialog`. Its 400px gives way to a width in `defaults: { VDialog }` |
 
 </details>
 
@@ -828,8 +835,9 @@ A response without a `total` still pages: a page shorter than `page-size` is the
 | Prop | Type     | Default | Description                                    |
 | ---- | -------- | ------- | ---------------------------------------------- |
 | `id` | `string` | —       | Must match the paired table/list *(required)*  |
+| `validOnly` | `boolean` | `false` | Sends only valid values: while a field has an error, the table or list keeps the last ones. The starting values are always sent |
 
-It is a vee-validate form, so it also takes `initial-values` and `validation-schema`, and holds any `Vq*` field. Its default slot is the fields; there are no events of its own. Values are sent as query parameters (`status=active`), merged with the table's `search` and `params`.
+It is a vee-validate form, so it also takes `initial-values` and `validation-schema`, and holds any `Vq*` field. Its default slot is the fields; there are no events of its own. A template ref's `reset()`, or a `type="reset"` button inside it, puts the fields back to their starting values. Values are sent as query parameters (`status=active`), merged with the table's `search` and `params`.
 
 ```vue
 <VqTableFilter id="users" :initial-values="{ status: 'active' }">

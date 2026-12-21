@@ -1,3 +1,5 @@
+import { readItemKey } from "./itemValue";
+
 /**
  * Internal — `selection` without the rows whose `itemValue` key is one of `itemIds`. A
  * selection holds item values, or whole rows with `return-object`. Ids match loosely, so a
@@ -8,12 +10,11 @@ export const withoutIds = (
     itemIds: readonly (string | number)[],
     itemValue: unknown
 ): unknown[] => {
-    const key = typeof itemValue === "string" ? itemValue : "id";
     const removed = new Set(itemIds.map(String));
     return selection.filter((value) => {
         const id =
             typeof value === "object" && value !== null
-                ? (value as Record<string, unknown>)[key]
+                ? readItemKey(value, itemValue ?? "id")
                 : value;
         return !removed.has(String(id));
     });

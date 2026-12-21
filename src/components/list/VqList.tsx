@@ -14,7 +14,7 @@ import {
 
 import { useLocale } from "vuetify";
 import { VInfiniteScroll, VList, VListItem } from "vuetify/components";
-import { renderLoadError, type VqLoadErrorSlotProps } from "./loadError";
+import { renderLoadError, type VqLoadErrorSlotProps } from "../loadError";
 import { withoutIds } from "../../utils/selection";
 import { useVqText } from "../../config/locale";
 import { BuiltInLoadMoreBtn } from "./VqListLoadMoreBtn";
@@ -142,14 +142,21 @@ const VqListImpl = defineComponent({
         "update:selected": (_value: any[]) => true
     },
     setup(ownProps, { attrs, slots, emit, expose }) {
-        const { props, defaults } = useVqDefaults(ownProps, "VqList");
+        const { props, defaults, inner } = useVqDefaults(ownProps, "VqList");
         const autoId = useAutoId("vq-list");
         const listId = computed(() => props.id ?? autoId);
         const filterId = computed(() => `${listId.value}_filter`);
         provideTableListId(listId);
 
+        // The key of a row's id: the `item-value` VList gets.
+        const itemValue = (): unknown =>
+            attrs.itemValue ??
+            attrs["item-value"] ??
+            defaults.value.itemValue ??
+            inner("VList").itemValue;
+
         // The rows, kept in the store under the list's id for useVqListControls.
-        const { items, finished, loading } = toRefs(useStoredList<TValue>(() => filterId.value));
+        const { items, finished, loading } = toRefs(useStoredList<TValue>(() => filterId.value, itemValue));
 
         // The failure of the last request; the list shows it with a retry button.
         const error = shallowRef<unknown>();
@@ -242,7 +249,7 @@ const VqListImpl = defineComponent({
                 const kept = withoutIds(
                     selected.value,
                     ids,
-                    attrs.itemValue ?? attrs["item-value"]
+                    itemValue()
                 );
                 if (kept.length !== selected.value.length) select(kept);
             },

@@ -8,8 +8,18 @@ Breaking
 
 - Vuetify 4.3 or later is required (`^4.3.0`, was `^4.1.0`). In earlier versions `VqRadioGroup` doesn't validate on blur
 
+Added
+
+- `VqAutocomplete` takes `server-search`, for an `action` that returns only some of the options: the typed text is sent as `search`, after `filter-debounce` (300 ms by default). Selected options keep their titles when later answers leave them out; give a saved value's option with `items`. It also takes `params`, extra query values for `action`
+- `VqDataTableItemAction` emits `success`, with the response, and `error`, with what the request threw
+- `VqTableFilter`'s template ref has `reset()`, which puts its fields back to their starting values. With its `valid-only` prop, a value that fails validation is not sent: the table or list keeps the last valid ones
+
 Fixes
 
+- `VqAutocomplete` shows a message and a retry button in its menu when loading the options fails, as `VqDataTable` and `VqList` do. Before, it said "No data available"
+- `useVqListControls(id).updateItem()` / `removeItem()` and the deprecated helpers find a row by the `item-value` of its table or list, else by `id` as before. With `item-value="uuid"` they found no row
+- A row deleted from a table or list also leaves its selection when `item-value` is a path, a function, or set in `createVuetify({ defaults })`
+- `VqDataTableItemAction`'s dialog follows a `maxWidth` or `width` set in `defaults: { VDialog }`. It was always 400px, unless `dialog-props` said otherwise
 - Importing a component no longer bundles every Vuetify component the library uses. The package is now published as one file per module, so an app's bundler can drop the rest: with Vite 8, an app importing only `VqTextField` goes from 209 KB to 40 KB of gzipped JavaScript, its dependencies included. Apps that use the plugin still get every component; see "Bundle size" in the README
 - `createVuetify({ defaults })` now sets the components' own props too, such as `VqDataTable: { itemsPerPage: 25 }`, `VqList: { pageSize: 25 }`, `VqForm: { validateOn: "blur" }` (`useVqForm`'s form included), `VqDatePicker: { dateOnly: false }`, `VqDataTableItemAction: { dialogProps }` and every prop of `VqTextEditor`. They were ignored before, except `filterDebounce` and `loadingColor`, so check your `defaults` for values that had no effect until now. As with Vuetify's components, `defaults.global` applies to them too, and a prop set on the component wins
 

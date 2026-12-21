@@ -5,6 +5,18 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> => {
 };
 
 /**
+ * Internal — a copy of form values that later edits don't change: plain objects and arrays
+ * are copied, anything else (a Date, a File) is kept.
+ */
+export const copyData = <T>(value: T): T => {
+    if (Array.isArray(value)) return value.map(copyData) as T;
+    if (!isPlainObject(value)) return value;
+    return Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [key, copyData(item)])
+    ) as T;
+};
+
+/**
  * Internal — whether two form values hold the same data: plain objects and arrays by
  * content, Dates by time, anything else (a File, a class instance) by identity.
  */

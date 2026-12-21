@@ -118,7 +118,10 @@ describe("useStoredList", () => {
     const user = (key: Ref<string>, out: { list?: List<any> } = {}) =>
         defineComponent({
             setup() {
-                out.list = useStoredList(() => key.value);
+                out.list = useStoredList(
+                    () => key.value,
+                    () => undefined
+                );
                 return () => null;
             }
         });

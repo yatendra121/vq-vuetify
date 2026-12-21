@@ -22,6 +22,8 @@ const DefaultsKey = Symbol.for("vuetify:defaults");
  *   Vuetify applies to the components inside. Each key of `fallback` is the library's own
  *   value, used when neither `defaults[name]` nor `defaults.global` sets it. Props set on
  *   the component itself still win, as they are spread after these.
+ * - `inner(component)` are the defaults the app set for a Vuetify component this one renders,
+ *   such as `VDialog`, for a value of ours that must give way to them.
  */
 // `defaults` is loosely typed: the values are props of the rendered Vuetify component,
 // whose own prop types check them there.
@@ -29,7 +31,11 @@ export const useVqDefaults = <T extends object>(
     ownProps: T,
     name: string,
     fallback: Record<string, unknown> = {}
-): { props: T; defaults: ComputedRef<Record<string, any>> } => {
+): {
+    props: T;
+    defaults: ComputedRef<Record<string, any>>;
+    inner: (component: string) => Record<string, any>;
+} => {
     const own = new Set(Object.keys((getCurrentInstance()?.type as any)?.props ?? {}));
     const provided = inject<Ref<Record<string, any> | undefined> | undefined>(
         DefaultsKey,
@@ -50,5 +56,10 @@ export const useVqDefaults = <T extends object>(
         }
         return result;
     });
-    return { props, defaults };
+    const inner = (component: string) => ({
+        ...provided?.value?.global,
+        ...provided?.value?.[component],
+        ...provided?.value?.[name]?.[component]
+    });
+    return { props, defaults, inner };
 };

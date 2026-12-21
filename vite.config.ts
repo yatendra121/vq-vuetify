@@ -30,6 +30,9 @@ export default defineConfig({
             formats: ["es"]
         },
         rolldownOptions: {
+            // One file per module. In a single file, every Vuetify component any of ours uses
+            // is imported by whatever an app imports, and its bundler keeps them all.
+            output: { preserveModules: true, preserveModulesRoot: "src" },
             external: (id) =>
                 [
                     "vue",

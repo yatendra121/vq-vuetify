@@ -17,6 +17,7 @@ Added
 
 Fixes
 
+- `VqTimePicker`'s input is a `combobox` that names its menu, as `VSelect`'s is, so screen readers may announce whether the picker is open. A test that finds it with `getByRole("textbox")` needs `"combobox"`
 - `VqAutocomplete` shows a message and a retry button in its menu when loading the options fails, as `VqDataTable` and `VqList` do. Before, it said "No data available"
 - `useVqListControls(id).updateItem()` / `removeItem()` and the deprecated helpers find a row by the `item-value` of its table or list, else by `id` as before. With `item-value="uuid"` they found no row
 - A row deleted from a table or list also leaves its selection when `item-value` is a path, a function, or set in `createVuetify({ defaults })`

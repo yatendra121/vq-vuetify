@@ -99,11 +99,21 @@ describe("accessibility", () => {
         it("VqTimePicker tells screen readers its input opens a picker, and whether it is open", async () => {
             const wrapper = inForm(() => <VqTimePicker name="at" label="Time" />);
             const input = () => wrapper.find("input");
+            expect(input().attributes("role")).toBe("combobox");
             expect(input().attributes("aria-haspopup")).toBe("dialog");
             expect(input().attributes("aria-expanded")).toBe("false");
 
             await input().trigger("keydown", { key: "ArrowDown" });
             expect(input().attributes("aria-expanded")).toBe("true");
+            const menu = document.getElementById(input().attributes("aria-controls")!);
+            expect(menu?.querySelector(".v-time-picker")).not.toBeNull();
+        });
+
+        it("VqTimePicker's input names the menu by the id menu-props give it", async () => {
+            const wrapper = inForm(() => <VqTimePicker name="at" menuProps={{ id: "my-menu" }} />);
+            await wrapper.find("input").trigger("keydown", { key: "ArrowDown" });
+            expect(wrapper.find("input").attributes("aria-controls")).toBe("my-menu");
+            expect(document.getElementById("my-menu")).not.toBeNull();
         });
     });
 

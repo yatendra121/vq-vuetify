@@ -1,4 +1,4 @@
-import { defineComponent, inject, ref, type PropType, type Ref } from "vue";
+import { defineComponent, inject, ref, useId, type PropType, type Ref } from "vue";
 import { VMenu, VTextField, VTimePicker } from "vuetify/components";
 import type { ComponentInstance, VqFieldComponent } from "../../types";
 import { booleanAttr, useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
@@ -39,6 +39,8 @@ const VqTimePickerImpl = defineComponent({
         const field = useVqField<string | undefined>(props, attrs);
         const value = field.value;
         const menu = ref(false);
+        const autoId = useId();
+        const menuId = () => props.menuProps?.id ?? `vq-time-picker-${autoId}`;
         const form = inject<VuetifyForm | null>(FormKey, null);
         // The text field is always read-only, so whether the value can change is decided here:
         // the field's own `disabled` / `readonly` first, else the form's, as in Vuetify.
@@ -67,9 +69,12 @@ const VqTimePickerImpl = defineComponent({
                 errorMessages={field.errorMessages()}
                 focused={menu.value || undefined}
                 readonly
+                // As VSelect; a plain text input may not have `aria-expanded`.
+                role="combobox"
                 // On the input, where focus is: VMenu marks only the wrapper it opens from.
                 aria-haspopup="dialog"
                 aria-expanded={menu.value ? "true" : "false"}
+                aria-controls={menu.value ? menuId() : undefined}
                 {...{ onKeydown }}
                 v-slots={slots}
                 {...field.inputAttrs()}
@@ -85,6 +90,7 @@ const VqTimePickerImpl = defineComponent({
                     disabled={locked()}
                     minWidth={0}
                     {...props.menuProps}
+                    id={menuId()}
                 >
                     <VTimePicker
                         modelValue={value.value}

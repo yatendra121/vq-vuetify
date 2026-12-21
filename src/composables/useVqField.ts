@@ -76,7 +76,7 @@ export const splitInputAttrs = (attrs: Record<string, unknown>) => {
         input: {
             disabled: booleanAttr(attrs, "disabled"),
             readonly: booleanAttr(attrs, "readonly"),
-            hideDetails: (hideDetails ?? hideDetailsKebab) as boolean | "auto" | undefined
+            hideDetails: (hideDetailsKebab ?? hideDetails) as boolean | "auto" | undefined
         },
         rest
     };

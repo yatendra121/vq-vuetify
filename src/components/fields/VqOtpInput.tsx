@@ -1,4 +1,4 @@
-import { defineComponent, type Ref } from "vue";
+import { defineComponent, mergeProps, type Ref } from "vue";
 import { VInput, VOtpInput } from "vuetify/components";
 import {
     splitInputAttrs,
@@ -22,14 +22,14 @@ const VqOtpInputImpl = defineComponent({
     inheritAttrs: false,
     props: vqFieldProps,
     emits: vqFieldEmits,
-    setup(props, { attrs, slots }) {
+    setup(ownProps, { attrs, slots }) {
+        const { props, defaults } = useVqDefaults(ownProps, "VqOtpInput");
         // Starts empty, without discarding a value from the form's initialValues.
         const field = useVqField<string | undefined>(props, attrs, { emptyValue: () => "" });
-        const defaults = useVqDefaults("VqOtpInput");
 
         return () => {
             const messages = field.errorMessages();
-            const split = splitInputAttrs(field.inputAttrs());
+            const split = splitInputAttrs(mergeProps(defaults.value, field.inputAttrs()));
             // VOtpInput has no messages area and doesn't follow VForm's disabled or readonly
             // state; VInput gives it both, like every other field.
             return (
@@ -42,7 +42,6 @@ const VqOtpInputImpl = defineComponent({
                         default: ({ isDisabled, isReadonly, messagesId }: VInputSlotProps) => (
                             <VOtpInput
                                 class="flex-grow-1"
-                                {...defaults.value}
                                 error={messages.length > 0}
                                 // Read with the code input, as Vuetify's own fields link theirs.
                                 aria-describedby={messagesId.value}

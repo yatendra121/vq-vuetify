@@ -37,8 +37,8 @@ const VqAutocompleteImpl = defineComponent({
         /** Fetching the options from `action` failed. Logged to the console when nothing listens. */
         error: (_error: unknown) => true
     },
-    setup(props, { attrs, slots, emit }) {
-        const defaults = useVqDefaults("VqAutocomplete");
+    setup(ownProps, { attrs, slots, emit }) {
+        const { props, defaults } = useVqDefaults(ownProps, "VqAutocomplete");
         const field = useVqField(props, attrs);
         const fetchedItems = ref<unknown[]>();
         // `?? []`: a `null` prop (`:items="null"`) gets no default from Vue.

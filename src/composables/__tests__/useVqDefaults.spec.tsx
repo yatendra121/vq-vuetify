@@ -32,9 +32,9 @@ describe("Vuetify defaults", () => {
             mount(
                 defineComponent({
                     setup() {
-                        const props = useVqDefaults("VqThing", fallback);
+                        const { defaults: resolved } = useVqDefaults({}, "VqThing", fallback);
                         return () => {
-                            out = props.value;
+                            out = resolved.value;
                             return h("div");
                         };
                     }

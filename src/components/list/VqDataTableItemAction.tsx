@@ -89,14 +89,14 @@ const VqDataTableItemActionImpl = defineComponent({
             type: Object as PropType<VDialogProps>
         }
     },
-    setup(props, { attrs }) {
+    setup(ownProps, { attrs }) {
         const useMessage = useMessageInstance();
         // Resolved in setup: once the request returns, the active Pinia may belong to another app.
         const filterStore = useListFilterStore();
         const locale = useVqLocale();
         const enclosingListId = injectTableListId();
         const text = useVqText();
-        const defaults = useVqDefaults("VqDataTableItemAction", {
+        const { props, defaults } = useVqDefaults(ownProps, "VqDataTableItemAction", {
             color: "primary",
             variant: "text",
             // 36px, so it fits a compact table row without making it taller.

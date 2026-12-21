@@ -29,8 +29,8 @@ const VqDatePickerImpl = defineComponent({
         }
     },
     emits: vqFieldEmits,
-    setup(props, { attrs, slots }) {
-        const defaults = useVqDefaults("VqDatePicker");
+    setup(ownProps, { attrs, slots }) {
+        const { props, defaults } = useVqDefaults(ownProps, "VqDatePicker");
         const field = useVqField<Value>(props, attrs);
         const value = field.value;
 

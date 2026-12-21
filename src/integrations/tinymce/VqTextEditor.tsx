@@ -1,4 +1,4 @@
-import { computed, defineComponent, PropType, type Ref } from "vue";
+import { computed, defineComponent, mergeProps, PropType, type Ref } from "vue";
 import TinyEditor from "@tinymce/tinymce-vue";
 import { useTheme } from "vuetify";
 import { VInput, VLabel } from "vuetify/components";
@@ -9,6 +9,7 @@ import {
     vqFieldEmits,
     vqFieldProps
 } from "../../composables/useVqField";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance } from "../../types";
 
 /**
@@ -97,7 +98,8 @@ export const VqTextEditor = defineComponent({
         /** The editor's HTML changed, from typing or from the form. */
         "update:modelValue": (_value: string) => true
     },
-    setup(props, { attrs }) {
+    setup(ownProps, { attrs }) {
+        const { props, defaults } = useVqDefaults(ownProps, "VqTextEditor");
         const field = useVqField<string | undefined>(props, attrs, {
             label: () => props.label || undefined
         });
@@ -116,7 +118,7 @@ export const VqTextEditor = defineComponent({
         // readonly state that Vuetify's own fields have.
         return () => {
             const messages = field.errorMessages();
-            const split = splitInputAttrs(field.inputAttrs());
+            const split = splitInputAttrs(mergeProps(defaults.value, field.inputAttrs()));
             return (
                 <VInput
                     errorMessages={messages}

@@ -141,7 +141,8 @@ const VqListImpl = defineComponent({
         // `item-value` picks to the app's own array.
         "update:selected": (_value: any[]) => true
     },
-    setup(props, { attrs, slots, emit, expose }) {
+    setup(ownProps, { attrs, slots, emit, expose }) {
+        const { props, defaults } = useVqDefaults(ownProps, "VqList");
         const autoId = useAutoId("vq-list");
         const listId = computed(() => props.id ?? autoId);
         const filterId = computed(() => `${listId.value}_filter`);
@@ -175,9 +176,7 @@ const VqListImpl = defineComponent({
         const text = useVqText();
         const infiniteScroll = ref<{ reset: () => void }>();
 
-        const defaults = useVqDefaults("VqList");
-        const debounce = () =>
-            props.filterDebounce ?? (defaults.option("filterDebounce") as number | undefined) ?? 0;
+        const debounce = () => props.filterDebounce ?? 0;
         const { t } = useLocale();
 
         const listOptions = reactive({

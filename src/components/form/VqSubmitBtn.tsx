@@ -22,10 +22,10 @@ const VqSubmitBtnImpl = defineComponent({
             default: undefined
         }
     },
-    setup(props, { attrs, slots }) {
+    setup(ownProps, { attrs, slots }) {
         const formStore = useFormStore();
         const locale = useVqLocale();
-        const defaults = useVqDefaults("VqSubmitBtn", { color: "primary" });
+        const { props, defaults } = useVqDefaults(ownProps, "VqSubmitBtn", { color: "primary" });
 
         const injectedFormId = injectFormId();
 

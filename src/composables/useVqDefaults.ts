@@ -5,46 +5,50 @@ import { useDefaults } from "vuetify";
 const DefaultsKey = Symbol.for("vuetify:defaults");
 
 /**
- * Internal — the props a Vq* component passes to the Vuetify component it renders, from
- * Vuetify's defaults system, so an app restyles it as it does Vuetify's own:
+ * Internal — a Vq* component's props and those it passes to the Vuetify component it
+ * renders, both from Vuetify's defaults system, so an app sets them as it does Vuetify's:
  *
  * ```ts
- * createVuetify({ defaults: { VqSubmitBtn: { color: "secondary", size: "large" } } })
+ * createVuetify({
+ *     defaults: { VqSubmitBtn: { color: "secondary" }, VqDataTable: { itemsPerPage: 25 } }
+ * })
  * ```
  *
- * Every prop set in `defaults[name]` is passed on (`class` and `style` too), except the
- * component's own declared props and nested component defaults such as `VBtn`, which
- * Vuetify applies to the components inside. Each key of `fallback` is the library's own
- * value, used when neither `defaults[name]` nor `defaults.global` sets it. Props set on
- * the component itself still win, as they are spread after these.
- *
- * `option(key)` reads the configured default of one of the component's own props.
+ * - `props` are the component's own props. One the app leaves unset comes from
+ *   `defaults[name]`, else `defaults.global`, else its declared default. Use them instead
+ *   of the ones `setup` gets.
+ * - `defaults` are the other props set in `defaults[name]`, for the rendered component
+ *   (`class` and `style` too), without nested component defaults such as `VBtn`, which
+ *   Vuetify applies to the components inside. Each key of `fallback` is the library's own
+ *   value, used when neither `defaults[name]` nor `defaults.global` sets it. Props set on
+ *   the component itself still win, as they are spread after these.
  */
-// Returned loosely typed: the values are props of the rendered Vuetify component, whose
-// own prop types check them there.
-export const useVqDefaults = (
+// `defaults` is loosely typed: the values are props of the rendered Vuetify component,
+// whose own prop types check them there.
+export const useVqDefaults = <T extends object>(
+    ownProps: T,
     name: string,
     fallback: Record<string, unknown> = {}
-): ComputedRef<Record<string, any>> & { option: (key: string) => unknown } => {
+): { props: T; defaults: ComputedRef<Record<string, any>> } => {
     const own = new Set(Object.keys((getCurrentInstance()?.type as any)?.props ?? {}));
-    const defaults = inject<Ref<Record<string, any> | undefined> | undefined>(
+    const provided = inject<Ref<Record<string, any> | undefined> | undefined>(
         DefaultsKey,
         undefined
     );
     // Also provides the nested defaults, such as `defaults.VqSubmitBtn.VBtn`.
-    const configured = useDefaults({} as Record<string, unknown>, name);
+    const props = useDefaults(ownProps, name) as T & Record<string, unknown>;
 
-    const props = computed(() => {
+    const defaults = computed(() => {
         const result: Record<string, unknown> = {};
-        for (const [key, value] of Object.entries(defaults?.value?.[name] ?? {})) {
+        for (const [key, value] of Object.entries(provided?.value?.[name] ?? {})) {
             const nested = key[0] === key[0]?.toUpperCase() && key[0] !== key[0]?.toLowerCase();
             if (!nested && !own.has(key) && value !== undefined) result[key] = value;
         }
         for (const [key, value] of Object.entries(fallback)) {
-            const resolved = configured[key] ?? value;
+            const resolved = props[key] ?? value;
             if (resolved !== undefined) result[key] = resolved;
         }
         return result;
     });
-    return Object.assign(props, { option: (key: string) => configured[key] });
+    return { props, defaults };
 };

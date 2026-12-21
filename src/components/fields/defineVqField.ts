@@ -1,11 +1,15 @@
-import { defineComponent, h, mergeProps, type Component } from "vue";
+import { camelize, defineComponent, h, mergeProps, type Component } from "vue";
 import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
+
+const camelizeKeys = (attrs: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(attrs).map(([key, value]) => [camelize(key), value]));
 
 interface VqFieldOptions {
     /**
      * The value a field starts with when the form has none for it, such as `false` for an
-     * unchecked checkbox, so it is submitted instead of left out.
+     * unchecked checkbox, so it is submitted instead of left out. Gets the input's props,
+     * with camelCase keys.
      */
     emptyValue?: (attrs: Record<string, unknown>) => unknown;
 }
@@ -18,7 +22,7 @@ interface VqFieldOptions {
 export const toggleEmptyValue = (attrs: Record<string, unknown>) =>
     attrs.value !== undefined || (attrs.multiple !== undefined && attrs.multiple !== false)
         ? undefined
-        : (attrs.falseValue ?? attrs["false-value"] ?? false);
+        : (attrs.falseValue ?? false);
 
 /** Internal — a number attr as the app set it (`min="10"` or `:min="10"`), else `fallback`. */
 export const numberAttr = (attrs: Record<string, unknown>, name: string, fallback: number) => {
@@ -46,11 +50,14 @@ export const defineVqField = (
         inheritAttrs: false,
         props: vqFieldProps,
         emits: vqFieldEmits,
-        setup(props, { attrs, slots }) {
+        setup(ownProps, { attrs, slots }) {
+            const { props, defaults } = useVqDefaults(ownProps, componentName);
             const field = useVqField(props, attrs, {
-                emptyValue: options.emptyValue && (() => options.emptyValue!(attrs))
+                emptyValue:
+                    options.emptyValue &&
+                    // The props the input gets: the app's, over those in its defaults.
+                    (() => options.emptyValue!({ ...defaults.value, ...camelizeKeys(attrs) }))
             });
-            const defaults = useVqDefaults(componentName);
 
             return () =>
                 h(

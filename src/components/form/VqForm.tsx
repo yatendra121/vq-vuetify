@@ -1,6 +1,7 @@
 import {
     computed,
     defineComponent,
+    mergeProps,
     toRef,
     watch,
     type PropType,
@@ -18,6 +19,7 @@ import {
 import { applyValuesSchema } from "../../utils/values";
 import { isSameData } from "../../utils/equal";
 import { useAutoId } from "../../composables/context";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance } from "../../types";
 
 /**
@@ -63,7 +65,8 @@ export const VqForm = defineComponent({
     },
     emits: submitEmits,
     slots: Object as SlotsType<{ default?: (props: VqFormSlotProps) => VNodeChild }>,
-    setup(props, { attrs, emit, slots, expose }) {
+    setup(ownProps, { attrs, emit, slots, expose }) {
+        const { props, defaults } = useVqDefaults(ownProps, "VqForm");
         const autoId = useAutoId("vq-form");
         const formId = computed(() => props.id ?? autoId);
 
@@ -88,7 +91,7 @@ export const VqForm = defineComponent({
         const { exposed, render } = useFormSubmit(() => formId.value, props, emit, form);
         expose(exposed);
 
-        return () => render(attrs, slots);
+        return () => render(mergeProps(defaults.value, attrs), slots);
     }
 });
 

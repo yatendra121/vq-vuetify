@@ -32,17 +32,21 @@ const VqTimePickerImpl = defineComponent({
         }
     },
     emits: vqFieldEmits,
-    setup(props, { attrs, slots }) {
-        const defaults = useVqDefaults("VqTimePicker", { prependIcon: "$clock" });
+    setup(ownProps, { attrs, slots }) {
+        const { props, defaults } = useVqDefaults(ownProps, "VqTimePicker", {
+            prependIcon: "$clock"
+        });
         const field = useVqField<string | undefined>(props, attrs);
         const value = field.value;
         const menu = ref(false);
         const form = inject<VuetifyForm | null>(FormKey, null);
         // The text field is always read-only, so whether the value can change is decided here:
         // the field's own `disabled` / `readonly` first, else the form's, as in Vuetify.
+        const own = (name: string) =>
+            booleanAttr(attrs, name) ?? booleanAttr(defaults.value, name);
         const locked = () =>
-            (booleanAttr(attrs, "disabled") ?? !!form?.isDisabled.value) ||
-            (booleanAttr(attrs, "readonly") ?? !!form?.isReadonly.value);
+            (own("disabled") ?? !!form?.isDisabled.value) ||
+            (own("readonly") ?? !!form?.isReadonly.value);
 
         // The field is read-only, so the keyboard opens the menu; Enter still submits.
         const onKeydown = (event: KeyboardEvent) => {

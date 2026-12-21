@@ -143,13 +143,12 @@ const VqDataTableImpl = defineComponent({
         // and `v-model` must still bind them to the app's own array, such as `number[]`.
         "update:modelValue": (_value: any[]) => true
     },
-    setup(props, { attrs, slots, emit, expose }) {
+    setup(ownProps, { attrs, slots, emit, expose }) {
+        const { props, defaults } = useVqDefaults(ownProps, "VqDataTable");
         const autoId = useAutoId("vq-table");
         const listId = computed(() => props.id ?? autoId);
         const filterId = computed(() => `${listId.value}_filter`);
-        const defaults = useVqDefaults("VqDataTable");
-        const debounce = () =>
-            props.filterDebounce ?? (defaults.option("filterDebounce") as number | undefined) ?? 0;
+        const debounce = () => props.filterDebounce ?? 0;
 
         // A `null` prop (`:sort-by="null"`) gets no default from Vue; it means the default here.
         const pageProp = () => props.page ?? 1;
@@ -313,13 +312,7 @@ const VqDataTableImpl = defineComponent({
                 : {};
             return (
                 <VDataTableServer
-                    loading={
-                        loading.value
-                            ? (props.loadingColor ??
-                              (defaults.option("loadingColor") as string | undefined) ??
-                              "primary")
-                            : false
-                    }
+                    loading={loading.value ? (props.loadingColor ?? "primary") : false}
                     page={defaultOptions.page}
                     itemsPerPage={defaultOptions.itemsPerPage}
                     sortBy={defaultOptions.sortBy}

@@ -2,6 +2,7 @@ import {
     defineComponent,
     isReactive,
     isRef,
+    mergeProps,
     toValue,
     watch,
     type SlotsType,
@@ -17,6 +18,7 @@ import {
 import { applyValuesSchema } from "../../utils/values";
 import { isSameData } from "../../utils/equal";
 import { useAutoId } from "../../composables/context";
+import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { FormContext, FormOptions } from "vee-validate";
 
 /** The form component `useVqForm` returns, bound to the form it created. */
@@ -29,11 +31,13 @@ const defineFormWrapper = <TValues extends GenericObject>(
         props: submitProps,
         emits: submitEmits,
         slots: Object as SlotsType<{ default?: (props: VqFormSlotProps<TValues>) => VNodeChild }>,
-        setup(props, { attrs, emit, slots, expose }) {
+        setup(ownProps, { attrs, emit, slots, expose }) {
+            // The same form as VqForm, so the same defaults.
+            const { props, defaults } = useVqDefaults(ownProps, "VqForm");
             const { exposed, render } = useFormSubmit(() => formId, props, emit, form);
             expose(exposed);
 
-            return () => render(attrs, slots);
+            return () => render(mergeProps(defaults.value, attrs), slots);
         }
     });
 

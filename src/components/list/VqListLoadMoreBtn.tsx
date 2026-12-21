@@ -12,12 +12,14 @@ const defineLoadMoreBtn = (builtIn: boolean) =>
         name: "VqListLoadMoreBtn",
         // Attrs go to the button, which isn't rendered once the list is finished.
         inheritAttrs: false,
-        setup(_props, { attrs, slots }) {
+        setup(ownProps, { attrs, slots }) {
             const vqList = injectVqList();
             if (vqList && !builtIn) onBeforeUnmount(vqList.addLoadMoreBtn());
 
             const text = useVqText();
-            const defaults = useVqDefaults("VqListLoadMoreBtn", { color: "primary" });
+            const { defaults } = useVqDefaults(ownProps, "VqListLoadMoreBtn", {
+                color: "primary"
+            });
 
             return () =>
                 vqList?.finished.value ? null : (

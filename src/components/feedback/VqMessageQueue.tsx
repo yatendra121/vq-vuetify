@@ -9,11 +9,11 @@ const VqMessageQueueImpl = defineComponent({
     name: "VqMessageQueue",
     // Attrs are spread by hand onto the inner component, after the bindings.
     inheritAttrs: false,
-    setup(_props, { attrs, slots }) {
+    setup(ownProps, { attrs, slots }) {
         const messageStore = useMessageStore();
         const locale = useVqLocale();
         const text = useVqText();
-        const defaults = useVqDefaults("VqMessageQueue", {
+        const { defaults } = useVqDefaults(ownProps, "VqMessageQueue", {
             location: "top center",
             transition: "scale-transition"
         });

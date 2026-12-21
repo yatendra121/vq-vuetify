@@ -7,6 +7,7 @@ New components
 Breaking
 
 - Vuetify 4.3 or later is required (`^4.3.0`, was `^4.1.0`). In earlier versions `VqRadioGroup` doesn't validate on blur
+- vee-validate 4.13 or later is required (`^4.13.0`, was `^4.12.0`). In 4.12, resetting a form that has `initial-values` drops the starting value of a field they leave out, such as the `false` of an unchecked `VqCheckbox`
 
 Added
 

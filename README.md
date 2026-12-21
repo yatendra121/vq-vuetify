@@ -63,6 +63,7 @@
 | Node.js     | `^20.19` · `>=22.12`             |
 | Vue         | `^3.5.2`                         |
 | Vuetify     | `^4.3`                           |
+| vee-validate | `^4.13`                         |
 
 ### 1. Install
 

@@ -62,7 +62,7 @@
 | ----------- | -------------------------------- |
 | Node.js     | `^20.19` · `>=22.12`             |
 | Vue         | `^3.5.2`                         |
-| Vuetify     | `^4.1`                           |
+| Vuetify     | `^4.3`                           |
 
 ### 1. Install
 
@@ -83,7 +83,7 @@ bun add @qnx/vuetify
 Install the peer dependencies:
 
 ```bash
-npm install vuetify@^4.1.0 pinia vee-validate axios @qnx/composables@next @qnx/client@next
+npm install vuetify@^4.3.0 pinia vee-validate axios @qnx/composables@next @qnx/client@next
 ```
 
 `@qnx/composables` and `@qnx/client` 1.0 are published under the `next` tag until their stable release. `@qnx/client` holds the typed response classes the form events give (`ApiResponse`, `isApiErrorResponse`…). `@qnx/composables` depends on it and re-exports them, but with pnpm you can only import from `@qnx/client` when it's in your own `package.json`. See [API responses](#api-responses).
@@ -201,6 +201,23 @@ app.use(VqIntegrations, { baseUrl: '/tinymce' }) // registers VqTextEditor
 Or without the plugin: `import { VqTextEditor, setConfig } from '@qnx/vuetify/integrations'` and `setConfig({ baseUrl: '/tinymce' })`.
 
 The editor switches to TinyMCE's dark skin when the current Vuetify theme is dark; pass `is-dark` to force one or the other. Its label and error use Vuetify's `VLabel` and `VMessages`.
+
+### Bundle size
+
+The plugin registers every component, so an app that uses it bundles all of them, with the Vuetify components they render. To bundle only what you use, leave the plugin out, import components where you use them, and install Pinia yourself:
+
+```ts
+import { createPinia } from 'pinia'
+app.use(createVuetify()).use(createPinia())
+```
+
+```vue
+<script setup>
+import { VqForm, VqTextField, VqSubmitBtn } from '@qnx/vuetify'
+</script>
+```
+
+Set locale strings with `setVqLocale({...})` then, instead of the plugin's `locale` option.
 
 ## 📸 Demo
 
@@ -445,6 +462,19 @@ createVuetify({
 })
 ```
 
+The components' own props can be set there too, for example 25 rows per page and validation on blur everywhere:
+
+```ts
+createVuetify({
+  defaults: {
+    VqDataTable: { itemsPerPage: 25, serialNo: true, filterDebounce: 300 },
+    VqList: { pageSize: 25 },
+    VqForm: { validateOn: 'blur' }, // the form of useVqForm too
+    VqDatePicker: { dateOnly: false }
+  }
+})
+```
+
 Fields (`VqTextField`, `VqAutocomplete`, …) render the Vuetify field directly, so `defaults.VTextField`, `defaults.VAutocomplete` and so on apply to them too, while `defaults.VqTextField` applies to `VqTextField` only.
 
 ## 📘 API Reference
@@ -600,7 +630,7 @@ Every other `VAutocomplete` prop and slot works (`item-title`, `item-value`, `mu
 </VqForm>
 ```
 
-**`VqFileUpload`** — Vuetify's drag-and-drop `VFileUpload` (no Labs import needed in Vuetify 4.1). The value is a `File`, or `File[]` with `multiple`, stored at `name` like `VqFileInput`'s. Set `form-data` on the form to send it.
+**`VqFileUpload`** — Vuetify's drag-and-drop `VFileUpload`. The value is a `File`, or `File[]` with `multiple`, stored at `name` like `VqFileInput`'s. Set `form-data` on the form to send it.
 
 ```vue
 <VqForm action="documents" form-data>

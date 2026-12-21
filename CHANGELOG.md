@@ -4,6 +4,15 @@ New components
 
 - `VqSelect`, `VqCombobox`, `VqSwitch`, `VqRadioGroup`, `VqNumberInput`, `VqSlider` and `VqRangeSlider`: Vuetify's `VSelect`, `VCombobox`, `VSwitch`, `VRadioGroup`, `VNumberInput`, `VSlider` and `VRangeSlider` bound to the form field `name`, like the other fields. They take every prop, event and slot of the Vuetify input, and `rules`, `validate-on` and `v-model` as the other fields do. `VqSwitch` submits `false` (or its `false-value`) when left off, like `VqCheckbox`; `VqSlider` starts at `min` and `VqRangeSlider` at `[min, max]` when the form has no value for them
 
+Breaking
+
+- Vuetify 4.3 or later is required (`^4.3.0`, was `^4.1.0`). In earlier versions `VqRadioGroup` doesn't validate on blur
+
+Fixes
+
+- Importing a component no longer bundles every Vuetify component the library uses. The package is now published as one file per module, so an app's bundler can drop the rest: with Vite 8, an app importing only `VqTextField` goes from 209 KB to 40 KB of gzipped JavaScript, its dependencies included. Apps that use the plugin still get every component; see "Bundle size" in the README
+- `createVuetify({ defaults })` now sets the components' own props too, such as `VqDataTable: { itemsPerPage: 25 }`, `VqList: { pageSize: 25 }`, `VqForm: { validateOn: "blur" }` (`useVqForm`'s form included), `VqDatePicker: { dateOnly: false }`, `VqDataTableItemAction: { dialogProps }` and every prop of `VqTextEditor`. They were ignored before, except `filterDebounce` and `loadingColor`, so check your `defaults` for values that had no effect until now. As with Vuetify's components, `defaults.global` applies to them too, and a prop set on the component wins
+
 ## 1.0.0-beta.0 (2026-12-06)
 
 The first 1.0 beta, published under the `next` tag: `npm install @qnx/vuetify@next`. It also contains the 0.10.0 changes listed further down, as 0.10.0 was not published on its own.

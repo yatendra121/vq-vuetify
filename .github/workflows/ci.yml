@@ -51,3 +51,32 @@ jobs:
 
             - name: Audit
               run: pnpm audit --audit-level=high
+
+    # The lowest versions the peer dependency ranges in package.json allow. Raise them together.
+    lowest-peers:
+        runs-on: ubuntu-latest
+
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Install pnpm
+              uses: pnpm/action-setup@v4
+              with:
+                  version: latest
+
+            - name: Set node version
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22.x
+
+            - name: Install the lowest supported versions
+              run: >
+                  pnpm add --save-dev --save-exact --ignore-scripts
+                  vue@3.5.2 vuetify@4.3.0 vee-validate@4.12.0 pinia@3.0.0
+                  @qnx/composables@1.0.0-beta.2 @tinymce/tinymce-vue@6.2.0
+
+            - name: Typecheck
+              run: pnpm type-check
+
+            - name: Test
+              run: pnpm vitest run

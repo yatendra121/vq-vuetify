@@ -1,6 +1,7 @@
 import { computed, defineComponent, type ExtractPublicPropTypes, type PropType } from "vue";
 import { VDateInput } from "vuetify/components";
 import {
+    useMenuFocus,
     useVqField,
     vqFieldEmits,
     vqFieldProps,
@@ -46,6 +47,10 @@ export const VqDatePicker = defineComponent({
         const { props, defaults } = useVqDefaults(ownProps, "VqDatePicker");
         const field = useVqField<Value>(props, attrs);
         const value = field.value;
+        const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, () => ({
+            ...defaults.value,
+            ...attrs
+        }));
 
         // VDateInput works with Date objects; a stored calendar day becomes local midnight.
         const dates = computed(() => {
@@ -74,10 +79,11 @@ export const VqDatePicker = defineComponent({
                 multiple={props.multiple}
                 modelValue={inputValue.value}
                 onUpdate:modelValue={updateValue}
-                onUpdate:focused={field.onFocused}
+                onUpdate:focused={onTextFocused}
                 errorMessages={field.errorMessages()}
                 v-slots={slots}
                 {...field.inputAttrs()}
+                menuProps={menuProps()}
             />
         );
     }

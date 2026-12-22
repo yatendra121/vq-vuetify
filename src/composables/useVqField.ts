@@ -1,15 +1,18 @@
 import {
     computed,
     inject,
+    mergeProps,
     nextTick,
     onScopeDispose,
     watch,
     type ComponentPublicInstance,
     type ExtractPublicPropTypes,
-    type PropType
+    type PropType,
+    type VNode
 } from "vue";
 import { FormContextKey, useField } from "vee-validate";
 import { formValidateOnKey } from "./context";
+import { camelizeKeys } from "../utils/attrs";
 import type { TemplateComponent } from "../types";
 
 type RuleResult = string | boolean;
@@ -103,23 +106,39 @@ export const splitInputAttrs = (attrs: Record<string, unknown>) => {
 };
 
 /**
- * Internal — for an input whose menu takes the focus, such as a time picker's: moving there
- * isn't leaving the field, or `validate-on="blur"` would show "Required" while the user picks
- * a value. Calls `onFocused` with whether the text or the open menu is in use.
+ * Internal — for a text field with a menu that takes the focus, such as a time picker's:
+ * moving there isn't leaving the field, or `validate-on="blur"` would show "Required" while
+ * the user picks a value. Calls `onFocused` with whether the text or the open menu is in use.
+ *
+ * Whether the menu is open comes from the vnode of its VMenu, which gets `menuProps()`:
+ * VColorInput has no event for it, and the `update:menu` of the others isn't emitted when
+ * the app closes the menu with `v-model:menu`. `inputProps` are the props the input gets,
+ * for the app's own `menu-props`.
  */
-export const menuFocus = (onFocused: (focused: boolean) => void) => {
+export const useMenuFocus = (
+    onFocused: (focused: boolean) => void,
+    inputProps: () => Record<string, unknown>
+) => {
     let inText = false;
     let inMenu = false;
+    const menuListener = {
+        onVnodeUpdated: (menu: VNode) => {
+            const open = !!menu.props?.modelValue;
+            if (open === inMenu) return;
+            inMenu = open;
+            onFocused(inText || inMenu);
+        }
+    };
     return {
         onTextFocused: (focused: boolean) => {
             inText = focused;
             onFocused(inText || inMenu);
         },
-        onMenuOpen: (open: boolean) => {
-            if (open === inMenu) return;
-            inMenu = open;
-            onFocused(inText || inMenu);
-        }
+        menuProps: () =>
+            mergeProps(
+                menuListener,
+                (camelizeKeys(inputProps()).menuProps ?? {}) as Record<string, unknown>
+            )
     };
 };
 

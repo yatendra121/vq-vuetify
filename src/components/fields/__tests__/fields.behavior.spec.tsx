@@ -1,10 +1,12 @@
 import { mount, flushPromises, type VueWrapper } from "@vue/test-utils";
+import { h, ref, type Component } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import {
     VAutocomplete,
     VColorInput,
     VDateInput,
+    VDatePicker,
     VFileInput,
     VFileUpload,
     VMenu,
@@ -459,6 +461,62 @@ describe("field wrappers behaviour", () => {
             expect(wrapper.text()).toContain("Add a file");
         });
     });
+
+    describe.each([
+        ["VqDatePicker", VqDatePicker, VDatePicker, "button"],
+        ["VqTimePicker", VqTimePicker, VTimePicker, "input"]
+    ] as [string, Component, Component, string][])(
+        "%s, with its menu open",
+        (_name, Field, Picker, selector) => {
+            const mountOpened = async () => {
+                const menu = ref(false);
+                const wrapper = mount(
+                    () => (
+                        <VqForm action="x" validateOn="blur">
+                            {h(Field, {
+                                name: "f",
+                                rules: [(v: unknown) => !!v || "Required"],
+                                menu: menu.value,
+                                "onUpdate:menu": (open: boolean) => (menu.value = open)
+                            })}
+                        </VqForm>
+                    ),
+                    { global: { plugins: [vuetify, pinia] }, attachTo: document.body }
+                );
+                const input = wrapper.find("input").element;
+                input.focus();
+                await wrapper.find("input").trigger("click");
+                await settle();
+                expect(menu.value).toBe(true);
+                return { wrapper, menu, input };
+            };
+
+            it("isn't left when the focus moves into the menu, only when the menu closes", async () => {
+                const { wrapper } = await mountOpened();
+                const control = wrapper.findComponent(Picker).find<HTMLElement>(selector).element;
+                control.focus();
+                await settle();
+                expect(document.activeElement).toBe(control);
+                expect(wrapper.text()).not.toContain("Required");
+
+                wrapper.findComponent(VMenu).vm.$emit("update:modelValue", false);
+                await settle();
+                expect(wrapper.text()).toContain("Required");
+                wrapper.unmount();
+            });
+
+            it("is left as usual after the app closed the menu with v-model:menu", async () => {
+                const { wrapper, menu, input } = await mountOpened();
+                menu.value = false;
+                await settle();
+                expect(wrapper.text()).not.toContain("Required");
+                input.blur();
+                await settle();
+                expect(wrapper.text()).toContain("Required");
+                wrapper.unmount();
+            });
+        }
+    );
 
     describe("VqColorPicker", () => {
         it("renders a VColorInput bound to the field", () => {

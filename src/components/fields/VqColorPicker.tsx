@@ -1,7 +1,7 @@
-import { defineComponent, mergeProps, type VNode } from "vue";
+import { defineComponent } from "vue";
 import { VColorInput } from "vuetify/components";
 import {
-    menuFocus,
+    useMenuFocus,
     useVqField,
     vqFieldEmits,
     vqFieldProps,
@@ -9,7 +9,6 @@ import {
     type VqFieldInstance
 } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import { camelizeKeys } from "../../utils/attrs";
 
 type Value = string | Record<string, unknown> | null | undefined;
 
@@ -27,17 +26,10 @@ export const VqColorPicker = defineComponent({
     setup(ownProps, { attrs, slots }) {
         const { props, defaults } = useVqDefaults(ownProps, "VqColorPicker");
         const field = useVqField<Value>(props, attrs);
-        const { onTextFocused, onMenuOpen } = menuFocus(field.onFocused);
-
-        // VColorInput has no event for its menu, unlike VDateInput and VTimeInput, but it gives
-        // `menuProps` to its VMenu, whose vnode has whether it is open.
-        const menuListener = {
-            onVnodeUpdated: (menu: VNode) => onMenuOpen(!!menu.props?.modelValue)
-        };
-        const menuProps = () => {
-            const own = camelizeKeys({ ...defaults.value, ...attrs }).menuProps;
-            return mergeProps(menuListener, (own ?? {}) as Record<string, unknown>);
-        };
+        const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, () => ({
+            ...defaults.value,
+            ...attrs
+        }));
 
         return () => (
             <VColorInput

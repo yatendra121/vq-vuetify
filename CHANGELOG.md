@@ -44,7 +44,7 @@ Fixes
 - `VqDataTableItemAction`'s Confirm button has the `color` set on the component, such as `color="error"`, and its `icon` takes every kind of icon Vuetify does, a component included. Before, Confirm stayed `primary`, and an icon that isn't a string gave a warning
 - `VqTableFilter` takes `validate-on`, as `VqForm` does. Before, it had no effect
 - With `validate-on="blur"` and `rules`, a date typed into `VqDatePicker`, and the last entry typed into a `multiple` `VqCombobox`, are validated when the field loses focus. Before, the value from before the typing was, so a required field said it was required with the date in it
-- With `validate-on="blur"`, `VqColorPicker` isn't validated while the user picks a color in its menu. Before, a required field said it was required as soon as the picker was clicked
+- With `validate-on="blur"`, `VqColorPicker` and `VqDatePicker` aren't validated while the user is in their menu. Before, a required color said it was required as soon as the picker was clicked, and a required date once the arrow keys moved into the calendar
 - `VqForm` / `useVqForm` with `method="GET"` sends its values as the query. Before, they were in the body, which browsers drop
 - `VqAutocomplete` says "Loading items..." while its options load, and so does a server-rendered `VqDataTable`, instead of "No data available"
 - `useVqListControls(id)` and `VqDataTableItemAction` warn in the console when there is no mounted table or list with that `id`. Before, `reload()` and `reset()` did nothing, and `updateItem()` and `removeItem()` logged that the row was missing

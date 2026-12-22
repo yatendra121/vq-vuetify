@@ -1,7 +1,7 @@
 import { computed, defineComponent } from "vue";
 import { VTimeInput } from "vuetify/components";
 import {
-    menuFocus,
+    useMenuFocus,
     useVqField,
     vqFieldEmits,
     vqFieldProps,
@@ -43,8 +43,10 @@ export const VqTimePicker = defineComponent({
             if (!val || !time.value?.startsWith(val)) field.update(val);
         };
 
-        // The hour and minute are typed in the menu.
-        const { onTextFocused, onMenuOpen } = menuFocus(field.onFocused);
+        const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, () => ({
+            ...defaults.value,
+            ...attrs
+        }));
 
         return () => (
             <VTimeInput
@@ -52,10 +54,10 @@ export const VqTimePicker = defineComponent({
                 modelValue={time.value}
                 onUpdate:modelValue={updateValue}
                 onUpdate:focused={onTextFocused}
-                onUpdate:menu={onMenuOpen}
                 errorMessages={field.errorMessages()}
                 v-slots={slots}
                 {...field.inputAttrs()}
+                menuProps={menuProps()}
             />
         );
     }

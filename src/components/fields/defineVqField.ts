@@ -15,6 +15,8 @@ interface VqFieldOptions {
      * with camelCase keys.
      */
     emptyValue?: (attrs: Record<string, unknown>) => unknown;
+    /** More props for the input, which the app's own win over. Gets the same as `emptyValue`. */
+    inputProps?: (attrs: Record<string, unknown>) => Record<string, unknown>;
 }
 
 /**
@@ -53,11 +55,10 @@ export const defineVqField = <Input extends Component>(
         emits: vqFieldEmits,
         setup(ownProps, { attrs, slots, expose }) {
             const { props, defaults } = useVqDefaults(ownProps);
+            // The props the input gets: the app's, over those in its defaults.
+            const allAttrs = () => ({ ...defaults.value, ...camelizeKeys(attrs) });
             const field = useVqField(props, attrs, {
-                emptyValue:
-                    options.emptyValue &&
-                    // The props the input gets: the app's, over those in its defaults.
-                    (() => options.emptyValue!({ ...defaults.value, ...camelizeKeys(attrs) }))
+                emptyValue: options.emptyValue && (() => options.emptyValue!(allAttrs()))
             });
             expose(field.exposed);
 
@@ -65,6 +66,7 @@ export const defineVqField = <Input extends Component>(
                 h(
                     Field,
                     mergeProps(
+                        options.inputProps?.(allAttrs()) ?? {},
                         defaults.value,
                         {
                             modelValue: field.value.value,

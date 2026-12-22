@@ -40,6 +40,7 @@ Changes in behaviour
 - The `locale` option of `app.use(VqVuetify, { locale })` applies to that app only. Before, it set the strings of every app in the process, so server-rendered requests in different languages could mix. `setVqLocale` still applies to every app and wins over the option, and `resetVqLocale()` goes back to it
 - A click on `VqDataTableItemAction`'s button no longer reaches its table row, so it doesn't fire the table's `@click:row` as well. When its dialog closes, focus always goes back to the button. Before, it stayed on a field the user had moved to while the dialog was open
 - `VqDataTable` and `VqList` don't request again when a filter or `params` change leaves the query as it was, such as `null` becoming `""`, or a `VqTableFilter` without values leaving the page
+- With `@qnx/composables` 1.0.0-beta.4 or later, `VqForm` / `useVqForm` with `form-data` sends a cleared field (`null` or `""`) as an empty string, so the server can clear it too. Before, it was left out and the server kept the old value. A server that rejects an empty optional field, such as `price=`, has to accept it. A field without a value (`undefined`) is still left out
 - A `VqTableFilter` with values that appears once its table or list has loaded, such as in a lazy tab, waits for `filter-debounce` like any filter change
 - `VqSubmitBtn`, `VqListLoadMoreBtn` and `VqDataTableItemAction` take the `color` of Vuetify's `defaults: { VBtn }`. Before, they were `primary` whatever the app set there, which they still are without it. To keep one `primary`, set it on the component: `VqSubmitBtn: { color: 'primary' }`
 - The `variant` and `size` of the Retry button of a failed load can be set with `VBtn` inside the component's own defaults, `VqDataTable: { VBtn: { variant: 'tonal' } }`. Before, only the `error` slot could change them
@@ -76,6 +77,7 @@ Fixes
 - A `type="reset"` button in `VqForm` / `useVqForm` shows no error on the fields it resets. Before, a field with `validate-on="input"`, or one that showed an error, could say it was required with its starting value in it. Its `v-model` no longer becomes `null` in between either
 - `class` and `style` on `VqTextEditor` go on its outer element, as on the other fields. Before, they had no effect, as they were on the textarea that TinyMCE hides
 - `defaults: { VqListLoadMoreBtn: { text } }` sets the button's text, as it does for `VqSubmitBtn`
+- Screen readers say the `label` of a `VqSlider` when its thumb gets the focus. Before, the thumb had no name, as Vuetify connects the label of a slider to nothing. An `aria-label` on the field still wins
 
 Works with more of Vuetify
 

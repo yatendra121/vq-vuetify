@@ -521,7 +521,7 @@ Every field takes `name` (its path in the form's values) and the props of the Vu
 - **`VqCheckbox`** and **`VqSwitch`** submit `false` (or their `false-value`) when left unchecked. A group (`value` or `multiple`) has no default, so its value is whatever the app sets.
 - **`VqSlider`** starts at its `min` (0 by default) and **`VqRangeSlider`** at `[min, max]` (`[0, 100]` by default) when the form has no value for them, so an untouched slider is submitted as it shows.
 - **`VqNumberInput`** stores a number, or `null` once cleared.
-- **Clearing** a field stores `null` (`clearable` text fields, selects, dates and times), so the server gets the cleared value: JSON leaves `undefined` out. A yup schema rejects `null` in an optional field ("cannot be null") unless it says `.nullable()`: `birthday: string().nullable()`. Required fields need nothing; `required()` covers `null`.
+- **Clearing** a field stores `null` (`clearable` text fields, selects, dates and times), so the server gets the cleared value: JSON leaves `undefined` out. A yup schema rejects `null` in an optional field ("cannot be null") unless it says `.nullable()`: `birthday: string().nullable()`. Required fields need nothing; `required()` covers `null`. With `form-data` the server gets an empty string, from `@qnx/composables` 1.0.0-beta.4 on; earlier versions leave the field out.
 
 ```vue
 <VqForm action="users" validate-on="blur">

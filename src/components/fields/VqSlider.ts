@@ -9,7 +9,9 @@ import type { VqFieldComponent } from "../../composables/useVqField";
  * Vuetify shows it, so an untouched slider is submitted too.
  */
 export const VqSlider: VqFieldComponent<typeof VSlider> = defineVqField("VqSlider", VSlider, {
-    emptyValue: (attrs) => numberAttr(attrs, "min", 0)
+    emptyValue: (attrs) => numberAttr(attrs, "min", 0),
+    // VSlider doesn't connect its label to the thumb, which is what gets the focus.
+    inputProps: (attrs) => ({ "aria-label": attrs.label })
 });
 /** The instance a template ref to `VqSlider` holds. */
 export type VqSlider = InstanceType<typeof VqSlider>;

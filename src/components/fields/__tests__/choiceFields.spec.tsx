@@ -221,6 +221,20 @@ describe("choice and number fields", () => {
         expect(sent()).toEqual([{ qty: 12 }]);
     });
 
+    it("VqSlider's thumb is named by its label, for screen readers, unless the app names it", () => {
+        const thumbName = (slider: any, defaults = {}) =>
+            mount(() => <VqForm action="x">{slider}</VqForm>, {
+                global: { plugins: [createVuetify({ defaults }), createPinia()] }
+            })
+                .find("[role=slider]")
+                .attributes("aria-label");
+
+        expect(thumbName(<VqSlider name="v" label="Volume" />)).toBe("Volume");
+        expect(thumbName(<VqSlider name="v" label="Volume" aria-label="Sound" />)).toBe("Sound");
+        expect(thumbName(<VqSlider name="v" />, { VqSlider: { label: "Level" } })).toBe("Level");
+        expect(thumbName(<VqSlider name="v" />)).toBeUndefined();
+    });
+
     describe("slider defaults", () => {
         it("start where Vuetify shows them: VqSlider at min, VqRangeSlider at [min, max]", async () => {
             const wrapper = mount(

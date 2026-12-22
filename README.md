@@ -546,7 +546,7 @@ For options loaded from the server, use `VqAutocomplete` with `action`; `VqSelec
 
 > **`VqDatePicker` values.** Picking a date stores a `YYYY-MM-DD` string, the same day in every time zone. Initial values can be `YYYY-MM-DD`, a date at UTC midnight such as Laravel's `2024-01-15T00:00:00.000000Z`, or a `Date`. Set `:date-only="false"` to store a `Date` at local midnight instead, which JSON serializes to the previous day anywhere east of Greenwich.
 
-> **`VqTimePicker` values.** A time is stored as `HH:mm`, or `HH:mm:ss` with `use-seconds`, whatever format it is shown in. An initial value can be either, and stays as it is until the user changes the time. Set `format`, `min`, `max` and the `allowed-*` props on the field: in `picker-props` they reach only the menu, not a typed time. A time outside `min` and `max`, an initial one too, becomes the nearest limit when the user leaves the field.
+> **`VqTimePicker` values.** A time is stored as `HH:mm`, or `HH:mm:ss` with `use-seconds`, whatever format it is shown in. An initial value can be either, and stays as it is until the user changes the time. In a 12-hour format a typed time needs its `a` or `p`, as in `0230p`. Set `format`, `min`, `max` and the `allowed-*` props on the field: in `picker-props` they reach only the menu, not a typed time. A time outside `min` and `max`, an initial one too, becomes the nearest limit when the user leaves the field.
 
 > **`VqFileInput` values.** The file is stored at `name` like any other field, so a schema on `avatar` validates it and it is submitted as `avatar` (use `form-data` to send files). To keep the 0.x key, set `name="avatar[file]"`.
 

@@ -3,7 +3,7 @@
 Breaking
 
 - Vuetify 4.4 or later is required (`^4.4.0`, was `^4.3.0`), the first version with `VTimeInput`
-- `VqTimePicker` is Vuetify's `VTimeInput` bound to the form. A time can be typed as well as picked, and is shown in the format of Vuetify's locale, `09:30 AM` in English. It still stores `HH:mm`. To update an app:
+- `VqTimePicker` is Vuetify's `VTimeInput` bound to the form. A time can be typed as well as picked, and is shown in the format of Vuetify's locale, `02:30 PM` in English, instead of the stored `14:30`. It still stores `HH:mm`. To update an app:
     - Move `format`, `min`, `max`, `use-seconds` and the `allowed-*` props from `picker-props` to the field. In `picker-props` they reach only the menu, not a typed time. `:picker-props="{ format: '24hr' }"` becomes `format="24hr"`
     - On desktop the menu has boxes for the hour and minute instead of the clock. `:picker-props="{ variant: 'dial' }"` brings the clock back
     - Space no longer opens the menu, ArrowDown still does. Enter opens it as well as submitting the form, as in `VqDatePicker`

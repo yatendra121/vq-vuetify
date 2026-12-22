@@ -11,4 +11,4 @@ export const VqFileInput: VqFieldComponent<typeof VFileInput> = defineVqField(
     VFileInput
 );
 /** The instance a template ref to `VqFileInput` holds. */
-export type VqFileInput = VqFieldInstance;
+export type VqFileInput = VqFieldInstance<typeof VFileInput>;

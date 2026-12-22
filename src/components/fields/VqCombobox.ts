@@ -12,4 +12,4 @@ export const VqCombobox: VqFieldComponent<typeof VCombobox> = defineVqField(
     VCombobox
 );
 /** The instance a template ref to `VqCombobox` holds. */
-export type VqCombobox = VqFieldInstance;
+export type VqCombobox = VqFieldInstance<typeof VCombobox>;

@@ -23,9 +23,10 @@ export const VqColorPicker = defineComponent({
     inheritAttrs: false,
     props: vqFieldProps,
     emits: vqFieldEmits,
-    setup(ownProps, { attrs, slots }) {
+    setup(ownProps, { attrs, slots, expose }) {
         const { props, defaults } = useVqDefaults(ownProps);
         const field = useVqField<Value>(props, attrs);
+        expose(field.exposed);
         const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, defaults, attrs);
 
         return () => (
@@ -43,4 +44,4 @@ export const VqColorPicker = defineComponent({
     }
 }) as unknown as VqFieldComponent<typeof VColorInput>;
 /** The instance a template ref to `VqColorPicker` holds. */
-export type VqColorPicker = VqFieldInstance;
+export type VqColorPicker = VqFieldInstance<typeof VColorInput>;

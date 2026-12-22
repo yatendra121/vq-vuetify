@@ -11,4 +11,4 @@ export const VqTextarea: VqFieldComponent<typeof VTextarea> = defineVqField(
     VTextarea
 );
 /** The instance a template ref to `VqTextarea` holds. */
-export type VqTextarea = VqFieldInstance;
+export type VqTextarea = VqFieldInstance<typeof VTextarea>;

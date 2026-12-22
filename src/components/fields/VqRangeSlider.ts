@@ -16,4 +16,4 @@ export const VqRangeSlider: VqFieldComponent<typeof VRangeSlider> = defineVqFiel
     }
 );
 /** The instance a template ref to `VqRangeSlider` holds. */
-export type VqRangeSlider = VqFieldInstance;
+export type VqRangeSlider = VqFieldInstance<typeof VRangeSlider>;

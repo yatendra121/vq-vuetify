@@ -12,4 +12,4 @@ export const VqSlider: VqFieldComponent<typeof VSlider> = defineVqField("VqSlide
     emptyValue: (attrs) => numberAttr(attrs, "min", 0)
 });
 /** The instance a template ref to `VqSlider` holds. */
-export type VqSlider = VqFieldInstance;
+export type VqSlider = VqFieldInstance<typeof VSlider>;

@@ -1,11 +1,13 @@
 import {
     camelize,
     computed,
+    getCurrentInstance,
     inject,
     mergeProps,
     nextTick,
     onScopeDispose,
     ref,
+    shallowRef,
     watch,
     type ComponentPublicInstance,
     type ExtractPublicPropTypes,
@@ -79,15 +81,34 @@ export const vqFieldEmits = {
 export type VqFieldProps = Omit<ExtractPublicPropTypes<typeof vqFieldProps>, "modelValue">;
 
 /**
+ * Internal — the methods on a template ref to a Vq* field that aren't the Vuetify input's, as
+ * the form validates the field and holds its value. Their signatures are Vuetify's.
+ */
+interface VqFieldMethods {
+    /** Validates the value and resolves to its errors. The field shows them, unless `silent`. */
+    validate: (silent?: boolean) => Promise<string[]>;
+    /** Puts the starting value back, without an error. */
+    reset: () => Promise<void>;
+    /** Clears the error and keeps the value. */
+    resetValidation: () => Promise<void>;
+}
+
+/**
  * Internal — the template type of a Vq* field: the Vuetify input it renders, so its props,
  * events and slots are suggested and `v-model` keeps its value type, plus the field's own
- * props.
+ * props, and its methods for `useTemplateRef()`.
  */
 export type VqFieldComponent<Input, OwnProps = VqFieldProps> = Input &
-    TemplateComponent<OwnProps, Record<never, never>>;
+    TemplateComponent<OwnProps, Record<never, never>> &
+    (new (...args: any[]) => VqFieldMethods);
+
+/** Internal — what a template ref to a Vq* field has besides its props: all of the Vuetify input's. */
+export type VqFieldRef<Input> = VqFieldMethods &
+    Omit<ComponentInstance<Input>, keyof ComponentPublicInstance | keyof VqFieldMethods>;
 
 /** Internal — what a template ref to a Vq* field holds. */
-export type VqFieldInstance<OwnProps = VqFieldProps> = ComponentPublicInstance<OwnProps>;
+export type VqFieldInstance<Input, OwnProps = VqFieldProps> = ComponentPublicInstance<OwnProps> &
+    VqFieldRef<Input>;
 
 /**
  * Internal — a boolean attr as the app set it: `disabled` and `disabled=""` are `true`,
@@ -188,6 +209,8 @@ const asList = (value: unknown): string[] =>
  * - `errorMessages()` puts the validation error first and any `error-messages` the app
  *   passed after it; `inputAttrs()` are the other attrs, for the input, with `aria-invalid`
  *   while there is an error. Call both in render.
+ * - `exposed` is for `expose()`: a template ref to the field has what one to the input has,
+ *   such as `focus()`. `inputAttrs()` hold the ref to it.
  * - `v-model` on the field follows the form's value both ways.
  */
 export const useVqField = <T = unknown>(
@@ -271,6 +294,7 @@ export const useVqField = <T = unknown>(
         field.handleBlur(undefined, mode.value.includes("blur"));
     };
 
+    const input = shallowRef<object>();
     // Functions, called in render: attrs are not reactive, so a computed would go stale.
     const errorMessages = () => [
         ...asList(field.errorMessage.value),
@@ -278,6 +302,7 @@ export const useVqField = <T = unknown>(
     ];
     const inputAttrs = () => {
         const rest: Record<string, unknown> = {
+            ref: input,
             // Vuetify links the message to the input, but doesn't mark the input itself
             // invalid; screen readers announce "invalid entry" from this. An app's own
             // `aria-invalid` comes after it, and wins.
@@ -289,5 +314,24 @@ export const useVqField = <T = unknown>(
         return rest;
     };
 
-    return { ...field, update, focused, onFocused, errorMessages, inputAttrs };
+    // Vue ends a template ref at the component it is on, so a wrapper passes on that of its
+    // input itself, as Vuetify's own do (its helper for it isn't exported). The input's
+    // validation methods don't know the form's rules, and its reset empties the value.
+    const own: VqFieldMethods = {
+        validate: async (silent) =>
+            (await field.validate({ mode: silent ? "silent" : "force" })).errors,
+        reset: async () => field.resetField(),
+        resetValidation: async () => field.setErrors([])
+    };
+    const vm = getCurrentInstance()!;
+    // `vm.proxy` is what a ref holds without `expose()`: the field's props, `$el`, ...
+    const holder = (key: PropertyKey): object =>
+        [own, vm.proxy, input.value].find((source) => source && key in source) ?? own;
+    const exposed = new Proxy(own, {
+        has: (_, key) => key in holder(key),
+        get: (_, key) => Reflect.get(holder(key), key),
+        set: (_, key, value) => Reflect.set(holder(key), key, value)
+    });
+
+    return { ...field, update, focused, onFocused, errorMessages, inputAttrs, exposed };
 };

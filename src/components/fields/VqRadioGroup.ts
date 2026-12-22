@@ -12,4 +12,4 @@ export const VqRadioGroup: VqFieldComponent<typeof VRadioGroup> = defineVqField(
     VRadioGroup
 );
 /** The instance a template ref to `VqRadioGroup` holds. */
-export type VqRadioGroup = VqFieldInstance;
+export type VqRadioGroup = VqFieldInstance<typeof VRadioGroup>;

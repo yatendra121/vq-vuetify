@@ -12,4 +12,4 @@ export const VqNumberInput: VqFieldComponent<typeof VNumberInput> = defineVqFiel
     VNumberInput
 );
 /** The instance a template ref to `VqNumberInput` holds. */
-export type VqNumberInput = VqFieldInstance;
+export type VqNumberInput = VqFieldInstance<typeof VNumberInput>;

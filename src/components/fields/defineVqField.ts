@@ -51,7 +51,7 @@ export const defineVqField = <Input extends Component>(
         inheritAttrs: false,
         props: vqFieldProps,
         emits: vqFieldEmits,
-        setup(ownProps, { attrs, slots }) {
+        setup(ownProps, { attrs, slots, expose }) {
             const { props, defaults } = useVqDefaults(ownProps);
             const field = useVqField(props, attrs, {
                 emptyValue:
@@ -59,6 +59,7 @@ export const defineVqField = <Input extends Component>(
                     // The props the input gets: the app's, over those in its defaults.
                     (() => options.emptyValue!({ ...defaults.value, ...camelizeKeys(attrs) }))
             });
+            expose(field.exposed);
 
             return () =>
                 h(

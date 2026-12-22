@@ -11,4 +11,4 @@ export const VqFileUpload: VqFieldComponent<typeof VFileUpload> = defineVqField(
     VFileUpload
 );
 /** The instance a template ref to `VqFileUpload` holds. */
-export type VqFileUpload = VqFieldInstance;
+export type VqFileUpload = VqFieldInstance<typeof VFileUpload>;

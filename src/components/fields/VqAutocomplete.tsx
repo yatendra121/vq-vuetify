@@ -1,6 +1,6 @@
 import { computed, defineComponent, onMounted, shallowRef, watch, type PropType } from "vue";
 import { VAutocomplete } from "vuetify/components";
-import { useVqField, vqFieldProps } from "../../composables/useVqField";
+import { useVqField, vqFieldProps, type VqFieldRef } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { useListFetch } from "../../composables/useListFetch";
 import { useServerSearch } from "../../composables/useServerSearch";
@@ -70,9 +70,10 @@ const VqAutocompleteImpl = defineComponent({
     inheritAttrs: false,
     props: { ...vqFieldProps, ...autocompleteProps },
     emits: autocompleteEmits,
-    setup(ownProps, { attrs, slots, emit }) {
+    setup(ownProps, { attrs, slots, emit, expose }) {
         const { props, defaults, given } = useVqDefaults(ownProps);
         const field = useVqField(props, attrs);
+        expose(field.exposed);
         const text = useVqText();
         const fetchedItems = shallowRef<unknown[]>();
         // `?? []`: a `null` prop (`:items="null"`) gets no default from Vue.
@@ -154,4 +155,5 @@ const VqAutocompleteImpl = defineComponent({
 export const VqAutocomplete = VqAutocompleteImpl as typeof VqAutocompleteImpl &
     typeof VAutocomplete;
 /** The instance a template ref to `VqAutocomplete` holds. */
-export type VqAutocomplete = ComponentInstance<typeof VqAutocompleteImpl>;
+export type VqAutocomplete = ComponentInstance<typeof VqAutocompleteImpl> &
+    VqFieldRef<typeof VAutocomplete>;

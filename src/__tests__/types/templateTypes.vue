@@ -4,8 +4,9 @@
     that widens to `any` again fails the check.
 -->
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, useTemplateRef } from "vue";
 import {
+    VqAutocomplete,
     VqCheckbox,
     VqCombobox,
     VqDataTable,
@@ -40,6 +41,22 @@ const count = ref(0);
 const files = ref<File | File[]>([]);
 const ids = ref<number[]>([]);
 const users: User[] = [];
+
+// A template ref to a field has what one to its Vuetify input has, and the form's validation.
+const email = ref<VqTextField>();
+const role = ref<VqSelect>();
+const city = ref<VqAutocomplete>();
+const code = useTemplateRef("code");
+const useRefs = async () => {
+    const errors: string[] | undefined = await email.value?.validate();
+    if (errors?.length) email.value?.focus();
+    role.value!.menu = true;
+    city.value?.select();
+    await code.value?.validate();
+    code.value?.focus();
+    // @ts-expect-error not on VTextField
+    email.value?.nope();
+};
 </script>
 
 <template>
@@ -110,6 +127,11 @@ const users: User[] = [];
             {{ item.nope }}
         </template>
     </VqSelect>
+
+    <VqTextField ref="email" name="email" @click:append="useRefs" />
+    <VqSelect ref="role" name="role" />
+    <VqAutocomplete ref="city" name="city" action="cities" />
+    <VqOtpInput ref="code" name="code" />
 
     <!-- An input without messages of its own takes the message props of the other fields. -->
     <VqOtpInput name="code" length="6" hint="Sent by SMS" persistent-hint readonly />

@@ -11,4 +11,4 @@ export const VqSwitch: VqFieldComponent<typeof VSwitch> = defineVqField("VqSwitc
     emptyValue: toggleEmptyValue
 });
 /** The instance a template ref to `VqSwitch` holds. */
-export type VqSwitch = VqFieldInstance;
+export type VqSwitch = VqFieldInstance<typeof VSwitch>;

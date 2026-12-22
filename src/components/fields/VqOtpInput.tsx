@@ -25,10 +25,11 @@ export const VqOtpInput = defineComponent({
     inheritAttrs: false,
     props: vqFieldProps,
     emits: vqFieldEmits,
-    setup(ownProps, { attrs, slots }) {
+    setup(ownProps, { attrs, slots, expose }) {
         const { props, defaults } = useVqDefaults(ownProps);
         // Starts empty, without discarding a value from the form's initialValues.
         const field = useVqField<string | undefined>(props, attrs, { emptyValue: () => "" });
+        expose(field.exposed);
 
         return () => {
             const messages = field.errorMessages();
@@ -72,4 +73,4 @@ export const VqOtpInput = defineComponent({
     }
 }) as unknown as VqFieldComponent<typeof VOtpInput, VqFieldProps & VqInputProps>;
 /** The instance a template ref to `VqOtpInput` holds. */
-export type VqOtpInput = VqFieldInstance<VqFieldProps & VqInputProps>;
+export type VqOtpInput = VqFieldInstance<typeof VOtpInput, VqFieldProps & VqInputProps>;

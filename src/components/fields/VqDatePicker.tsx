@@ -44,9 +44,10 @@ export const VqDatePicker = defineComponent({
     inheritAttrs: false,
     props: { ...vqFieldProps, ...datePickerProps },
     emits: vqFieldEmits,
-    setup(ownProps, { attrs, slots }) {
+    setup(ownProps, { attrs, slots, expose }) {
         const { props, defaults } = useVqDefaults(ownProps);
         const field = useVqField<Value>(props, attrs);
+        expose(field.exposed);
         const value = field.value;
         const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, defaults, attrs);
 
@@ -94,4 +95,4 @@ export const VqDatePicker = defineComponent({
     }
 }) as unknown as VqFieldComponent<typeof VDateInput, VqDatePickerProps>;
 /** The instance a template ref to `VqDatePicker` holds. */
-export type VqDatePicker = VqFieldInstance<VqDatePickerProps>;
+export type VqDatePicker = VqFieldInstance<typeof VDateInput, VqDatePickerProps>;

@@ -10,4 +10,4 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  */
 export const VqSelect: VqFieldComponent<typeof VSelect> = defineVqField("VqSelect", VSelect);
 /** The instance a template ref to `VqSelect` holds. */
-export type VqSelect = VqFieldInstance;
+export type VqSelect = VqFieldInstance<typeof VSelect>;

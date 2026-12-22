@@ -513,6 +513,7 @@ Every field takes `name` (its path in the form's values) and the props of the Vu
 - **`v-model`** follows the form's value both ways, without a ref to the form.
 - **`error-messages`** you pass are shown after the validation error (Vuetify shows `max-errors` of them, 1 by default), for example a message from your own check.
 - Leaving a field marks it touched (`meta.touched`).
+- A **template ref** has everything one to the Vuetify input has, such as `focus()`. Three methods act on the form: `validate()` checks the field's `rules` or schema and resolves to its errors, `reset()` puts its starting value back, and `resetValidation()` clears its error. `VqTextEditor`, which isn't a Vuetify input, has none of these.
 - **`VqCheckbox`** and **`VqSwitch`** submit `false` (or their `false-value`) when left unchecked. A group (`value` or `multiple`) has no default, so its value is whatever the app sets.
 - **`VqSlider`** starts at its `min` (0 by default) and **`VqRangeSlider`** at `[min, max]` (`[0, 100]` by default) when the form has no value for them, so an untouched slider is submitted as it shows.
 - **`VqNumberInput`** stores a number, or `null` once cleared.
@@ -539,6 +540,23 @@ Every field takes `name` (its path in the form's values) and the props of the Vu
   <VqSwitch name="active" label="Active" />
   <VqSubmitBtn />
 </VqForm>
+```
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from 'vue'
+
+const email = useTemplateRef('email')
+const checkEmail = async () => {
+  const errors = await email.value?.validate()
+  if (errors?.length) email.value?.focus()
+}
+</script>
+
+<template>
+  <VqTextField ref="email" name="email" label="Email" :rules="[v => !!v || 'Email is required']" />
+  <v-btn text="Check" @click="checkEmail" />
+</template>
 ```
 
 For options loaded from the server, use `VqAutocomplete` with `action`; `VqSelect` and `VqCombobox` take their `items` from the app.

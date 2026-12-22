@@ -15,4 +15,4 @@ export const VqCheckbox: VqFieldComponent<typeof VCheckbox> = defineVqField(
     }
 );
 /** The instance a template ref to `VqCheckbox` holds. */
-export type VqCheckbox = VqFieldInstance;
+export type VqCheckbox = VqFieldInstance<typeof VCheckbox>;

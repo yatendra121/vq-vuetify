@@ -30,9 +30,10 @@ export const VqTimePicker = defineComponent({
     inheritAttrs: false,
     props: vqFieldProps,
     emits: vqFieldEmits,
-    setup(ownProps, { attrs, slots }) {
+    setup(ownProps, { attrs, slots, expose }) {
         const { props, defaults } = useVqDefaults(ownProps);
         const field = useVqField<Value>(props, attrs);
+        expose(field.exposed);
         // VTimeInput's picker throws on a value that isn't a time.
         const time = computed(() => parseTime(field.value.value));
 
@@ -60,4 +61,4 @@ export const VqTimePicker = defineComponent({
     }
 }) as unknown as VqFieldComponent<typeof VTimeInput>;
 /** The instance a template ref to `VqTimePicker` holds. */
-export type VqTimePicker = VqFieldInstance;
+export type VqTimePicker = VqFieldInstance<typeof VTimeInput>;

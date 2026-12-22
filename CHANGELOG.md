@@ -73,6 +73,7 @@ Fixes
 
 Works with more of Vuetify
 
+- A template ref to a field, other than `VqTextEditor`, has everything one to its Vuetify input has: `focus()`, `blur()`, `select()`, a select's `menu`, ... Before, it had only the field's props. `validate()`, `reset()` and `resetValidation()` act on the form: the first checks the field's `rules` or schema, and `reset()` puts the starting value back instead of emptying the field. The types know them too, with `ref<VqTextField>()` or `useTemplateRef()`
 - Named `rules`, for an app with Vuetify's `createRulesPlugin`: `:rules="['required', ['minLength', 8]]"`. As in Vuetify, a string is then always a name, so a rule that is a message itself, such as `[taken ? 'Name is taken' : true]`, needs to be a function: `[() => !taken || 'Name is taken']`
 - Locale strings can be keys of Vuetify's messages: `app.use(VqVuetify, { locale: { submit: '$vuetify.vq.submit' } })`. They change with Vuetify's `locale.current`, so an app with several languages doesn't need to call `setVqLocale` for each
 - A Vq component in Vuetify's `aliases` takes every prop from the defaults of its alias. Before, only its own props, such as `name`, not those of the Vuetify component, such as `variant`

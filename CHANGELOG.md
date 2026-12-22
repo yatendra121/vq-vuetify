@@ -25,6 +25,13 @@ Breaking
     - `updateItemValue('users', id, row)`: `useVqListControls('users').updateItem(id, row)`
     - `deleteItemValue('users', id)`: `useVqListControls('users').removeItem(id)`
 
+Deprecated, and still working
+
+- `error-response-handler` of `VqForm` and `useVqForm`: use `@error` and `@request-error`. `@error` now also gets the axios error, so it can do what needed the handler:
+    - The form shows the field errors itself, so leave out the handler's `setErrors`
+    - For the HTTP status, use the second argument: `@error="(response, error) => ..."` with `error.response?.status`. `@error` runs for a 401, 403, 404 or 409 with an `errorCode` too, so if an axios interceptor already reports those, check for 400 and 422
+    - For field errors in a format of your own, read `error.response?.data` and call `setErrors()` on the form's template ref
+
 Changes in behaviour
 
 - Clearing a `VqDatePicker` or `VqTimePicker` stores `null`, like the other fields, instead of `undefined`. JSON leaves `undefined` out, so an update kept the old date on the server. An optional date in a yup schema needs `.nullable()`, as a clearable text field's does: `string().nullable()`

@@ -272,6 +272,17 @@ describe("integration with @qnx/composables and @qnx/client", () => {
             expect(wrapper.emitted("success")).toHaveLength(1);
         });
 
+        it("passes the AxiosError to `error` as well, for its status and body", async () => {
+            server.handler = () => ({ status: 409, data: { errorCode: "conflict", by: "Ann" } });
+            const wrapper = mountForm();
+            await submit(wrapper);
+
+            const [response, error] = wrapper.emitted("error")![0] as [ApiResponse, AxiosError];
+            expect(response.getErrorCode()).toBe("conflict");
+            expect(axios.isAxiosError(error)).toBe(true);
+            expect(error.response).toMatchObject({ status: 409, data: { by: "Ann" } });
+        });
+
         it("passes the AxiosError to error-response-handler", async () => {
             server.handler = () => ({ status: 422, data: { errorCode: "validation_failed" } });
             const handler = vi.fn();

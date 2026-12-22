@@ -390,7 +390,7 @@ const onRequestError = (error: Error) => message.error(error.message)
 </template>
 ```
 
-`response.getField('total')` reads a field the server put next to `data`. To clear the form after a save, call `reset()` on the form's template ref. In an `error-response-handler`, `isApiErrorResponse(error.response?.data)` checks for an error body and `new ApiErrorResponse(body)` reads it.
+`response.getField('total')` reads a field the server put next to `data`. To clear the form after a save, call `reset()` on the form's template ref. `@error` also gets the axios error, for what the `ApiResponse` doesn't have: `(response, error) => error.response?.status`. If your API sends field errors in another format, read them from `error.response?.data` and give them to `setErrors()` on the form's template ref.
 
 **Loading a record to edit** with `useAxios` from `@qnx/composables`. The form resets to `initial-values` when they arrive:
 
@@ -568,14 +568,14 @@ For options loaded from the server, use `VqAutocomplete` with `action`; `VqSelec
 | `disabled`               | `boolean`  | `false`     | Disables every field and `VqSubmitBtn`, and blocks submitting |
 | `readonly`               | `boolean`  | `false`     | Makes every field read-only                      |
 | `formData`               | `boolean`  | `false`     | Submit as `multipart/form-data`                  |
-| `errorResponseHandler`   | `function` | —           | Custom error handler                             |
+| `errorResponseHandler`   | `function` | —           | Deprecated: use `@error` and `@request-error`. Handles a failed request instead of the form |
 
 **Events**
 
 | Event                    | Payload       | Emitted when                       |
 | ------------------------ | ------------- | ---------------------------------- |
 | `success`       | `ApiResponse` | Server responds successfully       |
-| `error`         | `ApiResponse` | Server returns an error body: a 400 or 422, or a body with an `errorCode` at another status (401, 403, 404, 409…) |
+| `error`         | `ApiResponse`, `AxiosError` | Server returns an error body: a 400 or 422, or a body with an `errorCode` at another status (401, 403, 404, 409…) |
 | `invalid`       | vee-validate invalid-submit context | Client-side validation fails; nothing is sent |
 | `request-error` | `Error`       | Request fails without an error body (network failures, a 5xx without an `errorCode`). An `AxiosError` when the request was sent: check with `axios.isAxiosError` |
 

@@ -74,8 +74,10 @@ export const submitProps = {
         default: false
     },
     /**
-     * Handles a failed request instead of the default: showing 422 field errors and
-     * emitting `error` or `requestError`.
+     * Handles a failed request instead of the form, which then shows no field errors and
+     * emits neither `error` nor `requestError`.
+     *
+     * @deprecated Use `@error`, which also gets the axios error, and `@request-error`.
      */
     errorResponseHandler: {
         type: Function as PropType<
@@ -92,9 +94,9 @@ export interface SubmitEvents {
      * The server answered with an error body: a 400 or 422, or a `@qnx/response` error (one
      * with an `errorCode`) at any other status, such as 401, 403, 404 or 409. Its field errors
      * are already shown. Logged to the console when nothing listens and the fields don't
-     * show all of it.
+     * show all of it. The axios error has the rest, such as `error.response?.status`.
      */
-    onError?: (response: ApiResponse) => any;
+    onError?: (response: ApiResponse, error: AxiosError<ApiResponseValue>) => any;
     /**
      * Client-side validation failed, so nothing was sent. Gets vee-validate's
      * invalid-submission context: the `values`, the `errors` by field and the `results`.
@@ -221,7 +223,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
             if (!names.length || names.some((name) => byName.isFieldValid(name))) {
                 reportUnshown(response);
             }
-            emit("error", apiResponse);
+            emit("error", apiResponse, response as AxiosError<ApiResponseValue>);
             return;
         }
 

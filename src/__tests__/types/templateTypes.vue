@@ -46,6 +46,9 @@ const users: User[] = [];
     <!-- Form events carry typed payloads. -->
     <VqForm action="users" @success="(r) => r.getMessage()" @error="(r) => r.getErrors()" />
     <VqForm action="users" @invalid="(c) => c.errors" @request-error="(e) => e.message" />
+    <VqForm action="users" @error="(r, error) => error.response?.status === 409 && r.getError()" />
+    <!-- @vue-expect-error error's second argument is the AxiosError -->
+    <VqForm action="users" @error="(_, error) => error.nope" />
     <!-- @vue-expect-error invalid gets vee-validate's context -->
     <VqForm action="users" @invalid="(c) => c.nope" />
     <!-- @vue-expect-error request-error gets an Error -->

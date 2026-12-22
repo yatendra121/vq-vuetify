@@ -119,6 +119,33 @@ describe("VqDataTableItemAction", () => {
         wrapper.unmount();
     });
 
+    it("shows its tooltip, calls the app's click listener, and doesn't click its row", async () => {
+        const onClick = vi.fn();
+        const onRowClick = vi.fn();
+        const wrapper = mount(
+            () => (
+                <div onClick={onRowClick}>
+                    <VqDataTableItemAction action="users" itemId="7" {...{ onClick }} />
+                </div>
+            ),
+            { global: { plugins: [vuetify, pinia] }, attachTo: document.body }
+        );
+        const button = wrapper.find(".v-btn");
+        expect(button.attributes("aria-haspopup")).toBe("dialog");
+        await button.trigger("mouseenter");
+        await vi.waitFor(() =>
+            expect(document.querySelector(".v-tooltip .v-overlay__content")?.textContent).toBe(
+                "Delete"
+            )
+        );
+        await button.trigger("click");
+        await flushPromises();
+        expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(onRowClick).not.toHaveBeenCalled();
+        wrapper.unmount();
+    });
+
     it("requests `${action}/${itemId}` with the configured method on confirm", async () => {
         vi.mocked(useAsyncAxios).mockResolvedValue({ message: "Deleted" } as never);
 

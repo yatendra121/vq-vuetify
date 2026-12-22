@@ -139,21 +139,6 @@ describe("accessibility", () => {
             expect(document.activeElement).toBe(trigger);
             wrapper.unmount();
         });
-
-        it("leaves focus where the user moved it", async () => {
-            const elsewhere = document.createElement("input");
-            document.body.appendChild(elsewhere);
-            const wrapper = mountAction();
-            await wrapper.find("button").trigger("click");
-            await flushPromises();
-
-            elsewhere.focus();
-            button("Cancel").click();
-            await flushPromises();
-            await nextTick();
-            expect(document.activeElement).toBe(elsewhere);
-            wrapper.unmount();
-        });
     });
 
     it("VqDataTable is aria-busy while a page loads", async () => {

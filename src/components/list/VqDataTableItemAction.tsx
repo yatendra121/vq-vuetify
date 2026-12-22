@@ -2,12 +2,10 @@ import {
     computed,
     defineComponent,
     inject,
-    nextTick,
     onBeforeUnmount,
     PropType,
     ref,
     useId,
-    watch,
     type Component
 } from "vue";
 import {
@@ -39,6 +37,7 @@ type VBtnProps = ComponentInstance<typeof VBtn>["$props"];
 /** Vuetify's icon value, whose own type it doesn't export. */
 type Icon = string | (string | [path: string, opacity: number])[] | Component;
 type VDialogProps = ComponentInstance<typeof VDialog>["$props"];
+type ActivatorSlotProps = { props: Record<string, unknown> };
 
 // The mdiDelete path, inlined so the component doesn't need @mdi/js installed. `svg:` makes
 // Vuetify draw it as an SVG whatever icon set the app uses, such as the default mdi font.
@@ -125,22 +124,6 @@ const VqDataTableItemActionImpl = defineComponent({
         const ids = useId();
         const titleId = `${ids}-title`;
         const descriptionId = `${ids}-description`;
-        // The button that opened the dialog, from its click.
-        let opener: HTMLElement | undefined;
-
-        // VDialog gives focus back only to an activator; this one opens through v-model.
-        // Unless the user moved focus elsewhere (clicked another field), it goes back to
-        // the button, so a keyboard user carries on from the row they were on.
-        watch(dialog, (open) => {
-            if (open) return;
-            // Read before the dialog's content goes.
-            const content = document.getElementById(titleId)?.closest('[role="alertdialog"]');
-            nextTick(() => {
-                const active = document.activeElement;
-                const lost = !active || active === document.body || !!content?.contains(active);
-                if (lost && opener?.isConnected) opener.focus();
-            });
-        });
         let abortController: AbortController | undefined;
         onBeforeUnmount(() => abortController?.abort());
 
@@ -206,69 +189,65 @@ const VqDataTableItemActionImpl = defineComponent({
         };
 
         return () => (
-            <>
-                <VTooltip text={tooltipText.value}>
-                    {{
-                        activator: ({
-                            props: tooltipProps
-                        }: {
-                            props: Record<string, unknown>;
-                        }) => (
-                            <VBtn
-                                {...tooltipProps}
-                                {...defaults.value}
-                                icon={props.icon as VBtnProps["icon"]}
-                                aria-label={tooltipText.value}
-                                aria-haspopup="dialog"
-                                {...{
-                                    onClick: (event: MouseEvent) => {
-                                        opener = event.currentTarget as HTMLElement;
-                                        dialog.value = true;
+            <VDialog
+                v-model={dialog.value}
+                maxWidth={maxWidth()}
+                // A confirmation of a destructive action: read at once, named by its
+                // title and described by its text.
+                {...{
+                    role: "alertdialog",
+                    "aria-labelledby": titleId,
+                    "aria-describedby": descriptionId
+                }}
+                {...props.dialogProps}
+                persistent={loading.value || props.dialogProps?.persistent}
+            >
+                {{
+                    activator: ({ props: opensDialog }: ActivatorSlotProps) => (
+                        <VTooltip text={tooltipText.value}>
+                            {{
+                                activator: ({ props: showsTooltip }: ActivatorSlotProps) => (
+                                    <VBtn
+                                        {...opensDialog}
+                                        {...showsTooltip}
+                                        {...defaults.value}
+                                        icon={props.icon as VBtnProps["icon"]}
+                                        aria-label={tooltipText.value}
+                                        {...attrs}
+                                    />
+                                )
+                            }}
+                        </VTooltip>
+                    ),
+                    default: () => (
+                        <VCard>
+                            <VCardTitle {...({ id: titleId } as Record<string, unknown>)}>
+                                {dialogTitle.value}
+                            </VCardTitle>
+                            <VCardText {...({ id: descriptionId } as Record<string, unknown>)}>
+                                {dialogDescription.value}
+                            </VCardText>
+                            <VCardActions>
+                                <VSpacer />
+                                <VBtn
+                                    variant="text"
+                                    disabled={loading.value}
+                                    text={text("cancel")}
+                                    {...{ onClick: () => (dialog.value = false) }}
+                                />
+                                <VBtn
+                                    color={
+                                        (attrs.color as string | undefined) ?? defaults.value.color
                                     }
-                                }}
-                                {...attrs}
-                            />
-                        )
-                    }}
-                </VTooltip>
-                <VDialog
-                    v-model={dialog.value}
-                    maxWidth={maxWidth()}
-                    // A confirmation of a destructive action: read at once, named by its
-                    // title and described by its text.
-                    {...{
-                        role: "alertdialog",
-                        "aria-labelledby": titleId,
-                        "aria-describedby": descriptionId
-                    }}
-                    {...props.dialogProps}
-                    persistent={loading.value || props.dialogProps?.persistent}
-                >
-                    <VCard>
-                        <VCardTitle {...({ id: titleId } as Record<string, unknown>)}>
-                            {dialogTitle.value}
-                        </VCardTitle>
-                        <VCardText {...({ id: descriptionId } as Record<string, unknown>)}>
-                            {dialogDescription.value}
-                        </VCardText>
-                        <VCardActions>
-                            <VSpacer />
-                            <VBtn
-                                variant="text"
-                                disabled={loading.value}
-                                text={text("cancel")}
-                                {...{ onClick: () => (dialog.value = false) }}
-                            />
-                            <VBtn
-                                color={(attrs.color as string | undefined) ?? defaults.value.color}
-                                loading={loading.value}
-                                text={text("confirm")}
-                                {...{ onClick: onConfirm }}
-                            />
-                        </VCardActions>
-                    </VCard>
-                </VDialog>
-            </>
+                                    loading={loading.value}
+                                    text={text("confirm")}
+                                    {...{ onClick: onConfirm }}
+                                />
+                            </VCardActions>
+                        </VCard>
+                    )
+                }}
+            </VDialog>
         );
     }
 });

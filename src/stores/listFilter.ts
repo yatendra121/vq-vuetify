@@ -14,6 +14,12 @@ export interface ListFilter {
     removedIds: (string | number)[];
 }
 
+// A misspelled `id` would otherwise do nothing, without a word.
+const warnMissing = (key: string) =>
+    console.warn(
+        `[@qnx/vuetify] There is no VqDataTable, VqList or VqTableFilter with the id "${key.replace(/_filter$/, "")}" to reload.`
+    );
+
 export const useListFilterStore = /* @__PURE__ */ defineStore("form_filter_values_lib", {
     state: () => ({ filters: {} as Record<string, ListFilter> }),
     actions: {
@@ -31,6 +37,7 @@ export const useListFilterStore = /* @__PURE__ */ defineStore("form_filter_value
         },
         setReloadValue(key: string, val: boolean) {
             if (this.filters[key]) this.filters[key].reloadRequired = val;
+            else warnMissing(key);
         },
         /** Tells the list with this key that a row is gone, so it drops it from its selection. */
         markRemoved(key: string, itemId: string | number) {
@@ -38,6 +45,7 @@ export const useListFilterStore = /* @__PURE__ */ defineStore("form_filter_value
         },
         setResetValue(key: string, val: boolean) {
             if (this.filters[key]) this.filters[key].resetRequired = val;
+            else warnMissing(key);
         }
     }
 });

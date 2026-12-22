@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { useFormFilterRepository, useVqListControls } from "../useListControls";
 import { useListFilterStore } from "../../stores/listFilter";
@@ -28,7 +28,8 @@ describe("useFormFilterRepository", () => {
         expect(store.filters["users"].reloadRequired).toBe(false);
     });
 
-    it("is a no-op when the filter form has not been registered", () => {
+    it("only warns when the filter form has not been registered", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
         const store = useListFilterStore();
         const repo = useFormFilterRepository("missing");
 
@@ -37,6 +38,8 @@ describe("useFormFilterRepository", () => {
             repo.reset();
         }).not.toThrow();
         expect(store.filters["missing"]).toBeUndefined();
+        expect(warn).toHaveBeenCalledTimes(2);
+        warn.mockRestore();
     });
 });
 
@@ -54,5 +57,12 @@ describe("useVqListControls", () => {
         expect(store.filters["users_filter"].reloadRequired).toBe(true);
         reset();
         expect(store.filters["users_filter"].resetRequired).toBe(true);
+    });
+
+    it("warns when no table or list has that id", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        useVqListControls("usres").reload();
+        expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('the id "usres"'));
+        warn.mockRestore();
     });
 });

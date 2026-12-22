@@ -19,6 +19,7 @@ Fixes
 - `VqTableFilter` takes `validate-on`, as `VqForm` does. Before, it had no effect
 - `VqForm` / `useVqForm` with `method="GET"` sends its values as the query. Before, they were in the body, which browsers drop
 - `VqAutocomplete` says "Loading items..." while its options load, and so does a server-rendered `VqDataTable`, instead of "No data available"
+- `reload()` and `reset()` of `useVqListControls(id)`, and a `VqDataTableItemAction`, warn in the console when there is no table or list with that `id`. Before, they did nothing
 
 Performance
 

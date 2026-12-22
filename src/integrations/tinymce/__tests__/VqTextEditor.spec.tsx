@@ -126,6 +126,18 @@ describe("VqTextEditor", () => {
         });
     });
 
+    it("takes the message props of the other fields", async () => {
+        const wrapper = mountEditor({ hint: "Shown on the profile", disabled: true });
+        const editor = wrapper.findComponent({ name: "TinyEditorStub" });
+        expect(editor.props("disabled")).toBe(true);
+        expect(editor.attributes()).not.toHaveProperty("hint");
+        expect(wrapper.text()).not.toContain("Shown on the profile");
+        editor.vm.$emit("focus");
+        await flushPromises();
+        expect(wrapper.find(".v-input__details").text()).toBe("Shown on the profile");
+        expect(mountEditor({ hideDetails: true }).find(".v-input__details").exists()).toBe(false);
+    });
+
     it("marks its field touched when the editor loses focus", async () => {
         let touched: boolean | undefined;
         const wrapper = mount(VqForm, {
@@ -152,6 +164,8 @@ describe("VqTextEditor", () => {
             placeholder: "Write here",
             height: 400
         });
+        expect(init({ height: "60vh" })).toMatchObject({ height: "60vh" });
+        expect(init({ height: "300" })).toMatchObject({ height: 300 });
         expect(init({ height: 400, init: { height: "50vh" } })).toMatchObject({ height: "50vh" });
     });
 

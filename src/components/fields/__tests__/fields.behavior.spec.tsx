@@ -615,6 +615,35 @@ describe("field wrappers behaviour", () => {
             expect(hidden.find(".v-otp-input").attributes()).not.toHaveProperty("hide-details");
         });
 
+        it("takes the message props of the other fields, which VOtpInput lacks", async () => {
+            const wrapper = inForm(() => (
+                <VqOtpInput
+                    name="otp"
+                    hint="Sent by SMS"
+                    max-errors={2}
+                    error-messages={["Expired", "Ask for a new one"]}
+                    readonly
+                />
+            ));
+            const text = () => wrapper.find(".v-input__details").text();
+            expect(text()).toContain("Expired");
+            expect(text()).toContain("Ask for a new one");
+            expect(wrapper.find(".v-otp-input").attributes()).not.toHaveProperty("hint");
+            expect(wrapper.find(".v-otp-input__input").attributes()).toHaveProperty("readonly");
+        });
+
+        it("shows its hint while focused, or always with persistent-hint", async () => {
+            const wrapper = inForm(() => <VqOtpInput name="otp" hint="Sent by SMS" />);
+            expect(wrapper.text()).not.toContain("Sent by SMS");
+            wrapper.findComponent(VOtpInput).vm.$emit("update:focused", true);
+            await flushPromises();
+            expect(wrapper.find(".v-input__details").text()).toBe("Sent by SMS");
+            const persistent = inForm(() => (
+                <VqOtpInput name="otp" hint="Sent by SMS" persistent-hint />
+            ));
+            expect(persistent.text()).toContain("Sent by SMS");
+        });
+
         it("follows the form's disabled and readonly", async () => {
             const wrapper = inForm(() => <VqOtpInput name="otp" length={4} />, { disabled: true });
             expect(wrapper.findComponent(VOtpInput).props("disabled")).toBe(true);

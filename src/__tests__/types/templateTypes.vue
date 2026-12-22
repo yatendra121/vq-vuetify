@@ -14,6 +14,7 @@ import {
     VqForm,
     VqList,
     VqNumberInput,
+    VqOtpInput,
     VqRadioGroup,
     VqRangeSlider,
     VqSelect,
@@ -105,6 +106,12 @@ const users: User[] = [];
         </template>
     </VqSelect>
 
+    <!-- An input without messages of its own takes the message props of the other fields. -->
+    <VqOtpInput name="code" length="6" hint="Sent by SMS" persistent-hint readonly />
+    <VqTextEditor name="content" height="50vh" hide-details="auto" disabled />
+    <!-- @vue-expect-error hide-details is a boolean or "auto" -->
+    <VqOtpInput name="code" hide-details="never" />
+
     <!-- useVqForm's form component types its slot by the form's values. -->
     <Login action="login" v-slot="{ values, errors }">
         {{ values.email.toUpperCase() }} {{ errors.email }}
@@ -129,6 +136,9 @@ const users: User[] = [];
         </template>
     </UserList>
     <VqDataTable action="users" @error="(e) => e" />
+    <!-- Numbers can be attributes, and a sort item leave out its order, as in Vuetify. -->
+    <VqDataTable action="users" page="2" items-per-page="25" :sort-by="[{ key: 'name' }]" />
+    <VqList action="users" page-size="25" filter-debounce="300" />
     <!-- @vue-expect-error load errors are unknown until narrowed -->
     <VqList action="users" @error="(e) => e.message" />
 </template>

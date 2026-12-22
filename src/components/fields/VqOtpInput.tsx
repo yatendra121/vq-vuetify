@@ -7,14 +7,17 @@ import {
     vqFieldProps,
     type VqFieldComponent,
     type VqFieldInstance,
+    type VqFieldProps,
+    type VqInputProps,
     type VInputSlotProps
 } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 
 /**
  * A `v-otp-input` bound to the form field `name`: it shows the field's value and its
- * validation error. Takes every VOtpInput prop, event and slot, and `rules` and
- * `validate-on` as the other Vq* fields do.
+ * validation error. Takes every VOtpInput prop, event and slot, and as VOtpInput has no
+ * messages or `readonly` of its own, `hint`, `hide-details`, `readonly`, ... as the other
+ * Vq* fields do.
  */
 export const VqOtpInput = defineComponent({
     name: "VqOtpInput",
@@ -37,6 +40,7 @@ export const VqOtpInput = defineComponent({
                 <VInput
                     class="text-center"
                     errorMessages={messages}
+                    focused={field.focused.value}
                     {...split.input}
                     v-slots={{
                         default: ({ isDisabled, isReadonly, messagesId }: VInputSlotProps) => (
@@ -66,6 +70,6 @@ export const VqOtpInput = defineComponent({
             );
         };
     }
-}) as unknown as VqFieldComponent<typeof VOtpInput>;
+}) as unknown as VqFieldComponent<typeof VOtpInput, VqFieldProps & VqInputProps>;
 /** The instance a template ref to `VqOtpInput` holds. */
-export type VqOtpInput = VqFieldInstance;
+export type VqOtpInput = VqFieldInstance<VqFieldProps & VqInputProps>;

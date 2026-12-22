@@ -64,7 +64,7 @@ export const listProps = {
      * `filterDebounce` in the component's `createVuetify({ defaults })`.
      */
     filterDebounce: {
-        type: Number,
+        type: [Number, String] as PropType<number | string>,
         default: undefined
     },
     /**
@@ -166,7 +166,7 @@ export const useList = <TItem>(options: UseListOptions) => {
     /** For values the user types: waits for `filter-debounce`. */
     const startOverSoon = () => {
         stopWaiting();
-        const delay = props.filterDebounce ?? 0;
+        const delay = Number(props.filterDebounce ?? 0);
         if (isMounted && delay > 0) timer = setTimeout(startOver, delay);
         else startOver();
     };

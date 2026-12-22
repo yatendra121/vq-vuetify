@@ -1,9 +1,11 @@
 import {
+    camelize,
     computed,
     inject,
     mergeProps,
     nextTick,
     onScopeDispose,
+    ref,
     watch,
     type ComponentPublicInstance,
     type ExtractPublicPropTypes,
@@ -12,9 +14,10 @@ import {
     type VNode
 } from "vue";
 import { FormContextKey, useField } from "vee-validate";
+import type { VInput } from "vuetify/components";
 import { formValidateOnKey } from "./context";
 import { camelizeKeys } from "../utils/attrs";
-import type { TemplateComponent } from "../types";
+import type { ComponentInstance, TemplateComponent } from "../types";
 
 type RuleResult = string | boolean;
 /**
@@ -90,20 +93,35 @@ export const booleanAttr = (attrs: Record<string, unknown>, name: string) => {
     return value == null ? undefined : value !== false && value !== "false";
 };
 
+const vInputProps = [
+    "disabled",
+    "readonly",
+    "hideDetails",
+    "hint",
+    "persistentHint",
+    "messages",
+    "maxErrors"
+] as const;
+
 /**
- * Internal — for a field drawn inside a `VInput`: the VInput props the app set as attrs,
- * and the remaining attrs, for the input.
+ * Internal — the VInput props of a field whose input has no message area or form state of
+ * its own, so it is drawn inside a `VInput`. Vuetify's other inputs have them already.
  */
+export type VqInputProps = Pick<
+    ComponentInstance<typeof VInput>["$props"],
+    (typeof vInputProps)[number] | "errorMessages"
+>;
+
+/** Internal — for a field drawn inside a `VInput`: the attrs that go to it, and those for the input. */
 export const splitInputAttrs = (attrs: Record<string, unknown>) => {
-    const { hideDetails, "hide-details": hideDetailsKebab, ...rest } = attrs;
-    return {
-        input: {
-            disabled: booleanAttr(attrs, "disabled"),
-            readonly: booleanAttr(attrs, "readonly"),
-            hideDetails: (hideDetailsKebab ?? hideDetails) as boolean | "auto" | undefined
-        },
-        rest
-    };
+    const input: Record<string, unknown> = {};
+    const rest: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(attrs)) {
+        const key = camelize(name);
+        if ((vInputProps as readonly string[]).includes(key)) input[key] = value;
+        else rest[name] = value;
+    }
+    return { input: input as VqInputProps, rest };
 };
 
 /** Internal — what VInput's default slot gives the input drawn in it. */
@@ -161,6 +179,7 @@ const asList = (value: unknown): string[] =>
  *   includes `input`, or when the field already shows an error. Changes made by the form
  *   (`setFieldValue`, `reset`) don't validate, so a reset doesn't show errors.
  * - `onFocused(false)` marks the field touched, and validates for `validate-on="blur"`.
+ *   `focused` is whether it is in use.
  * - `errorMessages()` puts the validation error first and any `error-messages` the app
  *   passed after it; `inputAttrs()` are the other attrs, for the input, with `aria-invalid`
  *   while there is an error. Call both in render.
@@ -228,8 +247,10 @@ export const useVqField = <T = unknown>(
     const update = (value: unknown) =>
         field.handleChange(value, mode.value.includes("input") || !!field.errorMessage.value);
 
-    const onFocused = async (focused: boolean) => {
-        if (focused) return;
+    const focused = ref(false);
+    const onFocused = async (value: boolean) => {
+        focused.value = value;
+        if (value) return;
         // Some inputs store what was typed as they lose focus, after this event: VDateInput
         // and VTimeInput right away, a multiple VCombobox in a watcher. Validate that value.
         await Promise.resolve();
@@ -255,5 +276,5 @@ export const useVqField = <T = unknown>(
         return rest;
     };
 
-    return { ...field, update, onFocused, errorMessages, inputAttrs };
+    return { ...field, update, focused, onFocused, errorMessages, inputAttrs };
 };

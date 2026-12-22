@@ -628,11 +628,12 @@ Every other `VAutocomplete` prop and slot works (`item-title`, `item-value`, `mu
 </VqForm>
 ```
 
-**`VqOtpInput`** — Vuetify's `VOtpInput`, with a message area for its validation error. The value is a `string` (a number from the server is shown as one) and starts as `""`.
+**`VqOtpInput`** — Vuetify's `VOtpInput`, with a message area for its validation error. The value is a `string` (a number from the server is shown as one) and starts as `""`. The message props and `readonly` of the other fields (`hint`, `persistent-hint`, `max-errors`, `hide-details`…), which `VOtpInput` lacks, work too.
 
 ```vue
 <VqForm action="auth/verify">
-  <VqOtpInput name="code" length="6" :rules="[(v) => v.length === 6 || 'Enter all 6 digits']" />
+  <VqOtpInput name="code" length="6" hint="We sent it by SMS" persistent-hint
+    :rules="[(v) => v.length === 6 || 'Enter all 6 digits']" />
   <VqSubmitBtn text="Verify" />
 </VqForm>
 ```
@@ -662,13 +663,13 @@ Every other `VAutocomplete` prop and slot works (`item-title`, `item-value`, `mu
 </v-card-actions>
 ```
 
-**`VqTextEditor`** — a TinyMCE editor, from `@qnx/vuetify/integrations` (see [Rich text editor](#rich-text-editor-optional)). Its value is the editor's HTML `string`.
+**`VqTextEditor`** — a TinyMCE editor, from `@qnx/vuetify/integrations` (see [Rich text editor](#rich-text-editor-optional)). Its value is the editor's HTML `string`. Besides these props it takes `disabled`, `readonly` and the message props of the other fields (`hint`, `hide-details`…).
 
 | Prop          | Type      | Default                           | Description |
 | ------------- | --------- | --------------------------------- | ----------- |
 | `label`       | `string`  | `""`                              | Label above the editor |
 | `placeholder` | `string`  | `""`                              | Shown while the editor is empty |
-| `height`      | `number`  | `250`                             | Height in pixels |
+| `height`      | `number \| string` | `250`                    | Height in pixels, or a CSS length such as `"50vh"` |
 | `isDark`      | `boolean` | the Vuetify theme's               | Use TinyMCE's dark skin |
 | `baseUrl`     | `string`  | the one given to `setConfig`      | Base URL `filesPath` is resolved against |
 | `filesPath`   | `string`  | `"static/tinymce/tinymce.min.js"` | Path of the TinyMCE script |
@@ -710,9 +711,9 @@ const body = ref('<p>Hello</p>')
 | `id`           | `string`        | generated                         | Links a `VqTableFilter` or `useVqListControls` |
 | `action`       | `string`        | —                                 | Fetch endpoint *(required)*       |
 | `method`       | `string`        | `"GET"`                           | HTTP method                       |
-| `page`         | `number`        | `1`                               | Initial page                      |
-| `itemsPerPage` | `number`        | `10`                              | Rows per page                     |
-| `sortBy`       | `SortByValue[]` | `[]`                              | Initial sort, e.g. `[{ key: "name", order: "asc" }]`. With none, no `sortBy` is sent |
+| `page`         | `number \| string` | `1`                               | Initial page                      |
+| `itemsPerPage` | `number \| string` | `10`                              | Rows per page                     |
+| `sortBy`       | `SortItem[]`    | `[]`                              | Initial sort, as on `VDataTableServer`: `[{ key: "name", order: "desc" }]`, ascending without an `order`. With none, no `sortBy` is sent |
 | `search`       | `string`        | —                                 | Sent as `search`; a change refetches from page 1 |
 | `params`       | `object`        | —                                 | Extra query values; a change refetches from page 1 |
 | `filterDebounce` | `number`      | `0`                               | Delay (ms) before a filter or `search` change refetches. Also settable with `defaults: { VqDataTable: { filterDebounce } }` |
@@ -813,11 +814,11 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. It
 | `id`       | `string` | generated | Links a `VqTableFilter` or `useVqListControls` |
 | `action`   | `string` | —       | Fetch endpoint *(required)*          |
 | `method`   | `string` | `"GET"` | HTTP method                          |
-| `pageSize` | `number` | `10`    | Items per page                       |
+| `pageSize` | `number \| string` | `10`    | Items per page                       |
 | `search`   | `string` | —       | Sent as `search`; a change starts over from page 1 |
 | `params`   | `object` | —       | Extra query values; a change starts over from page 1 |
 | `filterDebounce` | `number` | `0` | Delay (ms) before a filter or `search` change refetches. Also settable with `defaults: { VqList: { filterDebounce } }` |
-| `selected` | `any` | — | VList's selected values, for `v-model:selected` with `selectable` |
+| `selected` | `array` | — | VList's selected values, for `v-model:selected` with `selectable` |
 | `keepSelection` | `boolean` | `false` | Keeps the selection when a filter, `search`, `params` or `action` changes the items |
 | `loadMoreBtn` | `boolean` | `true` | Shows a "Load more" button below the list |
 | `infinite` | `boolean` | `false` | Loads pages on scroll with `VInfiniteScroll` instead of the button |
@@ -825,7 +826,17 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. It
 
 A response without a `total` still pages: a page shorter than `page-size` is the last one.
 
-**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`. `no-data` replaces the "No data available" row; an empty one, `<template #no-data />`, hides it. When a page fails to load, the list shows `requestErrorMessage` and a Retry button where the load-more button goes (with `infinite`, at the end of the scroll); `error` replaces them, with `{ error, retry, props }` as on `VqDataTable`. The `default` and `load-more` slots also get `error`. The selection (`v-model:selected`) is cleared when a filter, `search`, `params` or `action` changes, unless `keep-selection` is set. `default` is the list's content; `load-more` replaces the button below the list. With `infinite`, `loading`, `empty` and `error` go to `VInfiniteScroll`. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails. A template ref has `reload()` (from the first page) and `loadMore()`.
+Without a `default` or `load-more` slot, `VList` renders the items itself, by `item-title` and `item-value`. Emits `error` when a fetch fails. The selection is cleared when a filter, `search`, `params` or `action` changes, unless `keep-selection` is set. A template ref has `reload()` (from the first page) and `loadMore()`.
+
+| Slot | Props | Description |
+| ---- | ----- | ----------- |
+| `default` | `{ items, loading, finished, error, loadMore }` | The list's content |
+| `load-more` | the same | Replaces the button below the list |
+| `no-data` | — | Replaces the "No data available" row. An empty one, `<template #no-data />`, hides it |
+| `error` | `{ error, retry, props }` | Replaces the message and Retry button shown when a page fails to load, as on `VqDataTable` |
+| `loading`, `empty` | `VInfiniteScroll`'s | With `infinite`, what shows at the end of the list while a page loads, and once all are loaded |
+
+Other `VList` slots, such as `prepend` and `append`, are forwarded.
 
 **`VqTableFilter`**
 
@@ -1005,7 +1016,7 @@ cd vq-vuetify
 pnpm install
 pnpm test:unit     # run the test suite
 pnpm lint          # lint & autofix
-pnpm build         # build the library
+pnpm build-force   # build the library, with its types
 ```
 
 Please keep changes focused and update tests as appropriate.

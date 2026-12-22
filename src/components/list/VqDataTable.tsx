@@ -14,25 +14,26 @@ const SERIAL_HEADER: DataTableHeader = {
     key: SERIAL_KEY,
     sortable: false
 };
-interface SortByValue {
+/** Vuetify's sort item, whose own type it doesn't export. */
+interface SortItem {
     key: string;
-    order: "asc" | "desc";
+    order?: boolean | "asc" | "desc";
 }
 
 const dataTableProps = {
     /** Page shown first; later changes move the table to that page. */
     page: {
-        type: Number,
+        type: [Number, String] as PropType<number | string>,
         default: 1
     },
     /** Rows per page. */
     itemsPerPage: {
-        type: Number,
+        type: [Number, String] as PropType<number | string>,
         default: 10
     },
     /** Initial sort, e.g. `[{ key: "name", order: "asc" }]`; the user can change it from the column headers. */
     sortBy: {
-        type: Array as PropType<SortByValue[]>,
+        type: Array as PropType<readonly SortItem[]>,
         default: () => []
     },
     /**
@@ -83,8 +84,8 @@ const VqDataTableImpl = defineComponent({
     setup(ownProps, { attrs, slots, emit, expose }) {
         const { props, defaults, given } = useVqDefaults(ownProps, "VqDataTable");
         // A `null` prop (`:sort-by="null"`) gets no default from Vue; it means the default here.
-        const pageProp = () => props.page ?? 1;
-        const itemsPerPageProp = () => props.itemsPerPage ?? 10;
+        const pageProp = () => Number(props.page ?? 1);
+        const itemsPerPageProp = () => Number(props.itemsPerPage ?? 10);
         const sortByProp = () => props.sortBy ?? [];
 
         const defaultOptions = reactive({
@@ -140,7 +141,12 @@ const VqDataTableImpl = defineComponent({
                         {
                             page,
                             itemsPerPage,
-                            sortBy: sortBy.map((item) => ({ [item.key]: item.order }))
+                            // As Vuetify reads them: ascending without an `order`.
+                            sortBy: sortBy
+                                .filter(({ order }) => order !== false)
+                                .map(({ key, order }) => ({
+                                    [key]: order === "desc" ? "desc" : "asc"
+                                }))
                         },
                         (res) => {
                             items.value = res.items;
@@ -191,7 +197,7 @@ const VqDataTableImpl = defineComponent({
                     itemsLength={total.value}
                     onUpdate:page={goToPage}
                     onUpdate:itemsPerPage={setItemsPerPage}
-                    onUpdate:sortBy={(val: SortByValue[]) => (defaultOptions.sortBy = val)}
+                    onUpdate:sortBy={(val: readonly SortItem[]) => (defaultOptions.sortBy = val)}
                     modelValue={selected.value}
                     onUpdate:modelValue={select}
                     v-slots={{ ...(serial ? serialSlot : {}), ...tableSlots, ...errorSlots }}

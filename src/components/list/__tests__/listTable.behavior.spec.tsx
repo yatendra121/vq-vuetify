@@ -241,6 +241,25 @@ describe("list & table behaviour", () => {
             ]);
         });
 
+        it("reads sortBy as Vuetify does: ascending without an order, unsorted with false", async () => {
+            mountTable({
+                sortBy: [{ key: "a" }, { key: "b", order: false }, { key: "c", order: "desc" }]
+            });
+            await flushPromises();
+            expect(decodeURIComponent(urls()[0])).toContain("sortBy[0][a]=asc&sortBy[1][c]=desc");
+            expect(urls()[0]).not.toContain("[b]");
+        });
+
+        it("takes page and items-per-page as attributes, as VDataTableServer does", async () => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+            const wrapper = mountTable({ page: "2", itemsPerPage: "25", filterDebounce: "0" });
+            await flushPromises();
+            expect(urls()[0]).toContain("page=2&itemsPerPage=25");
+            expect(wrapper.findComponent(VDataTableServer).props("page")).toBe(2);
+            expect(warn).not.toHaveBeenCalled();
+            warn.mockRestore();
+        });
+
         it("sends no sort by default", async () => {
             mountTable();
             await flushPromises();
@@ -408,6 +427,12 @@ describe("list & table behaviour", () => {
             loadMore();
             await flushPromises();
             expect(urls()).toHaveLength(1);
+        });
+
+        it("takes page-size as an attribute, as the table's items-per-page", async () => {
+            mountList({ pageSize: "5" });
+            await flushPromises();
+            expect(urls()[0]).toContain("itemsPerPage=5");
         });
 
         it("refetches from page 1 when pageSize changes", async () => {

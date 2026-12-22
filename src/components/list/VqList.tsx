@@ -22,7 +22,7 @@ import type { ComponentInstance, EmitsOf, OwnComponent, TemplateComponent } from
 const ownListProps = {
     /** Items fetched per page; changing it reloads from the first page. */
     pageSize: {
-        type: Number,
+        type: [Number, String] as PropType<number | string>,
         default: 10
     },
     /** VList's selected items' values, for `v-model:selected` with `selectable`. */
@@ -107,7 +107,7 @@ const VqListImpl = defineComponent({
         const { t } = useLocale();
 
         // A `null` prop gets no default from Vue; it means the default here.
-        const pageSizeProp = () => props.pageSize ?? 10;
+        const pageSizeProp = () => Number(props.pageSize ?? 10);
         const listOptions = reactive({
             page: 1,
             itemsPerPage: pageSizeProp()

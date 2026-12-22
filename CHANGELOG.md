@@ -49,6 +49,9 @@ Fixes
 - `VqAutocomplete` says "Loading items..." while its options load, and so does a server-rendered `VqDataTable`, instead of "No data available"
 - `useVqListControls(id)` and `VqDataTableItemAction` warn in the console when there is no mounted table or list with that `id`. Before, `reload()` and `reset()` did nothing, and `updateItem()` and `removeItem()` logged that the row was missing
 - Types: hovering a prop or event in an editor shows its description. Before, those of events and of every prop with a default, such as `method`, `serial-no` or `page-size`, were missing from the package
+- `VqOtpInput` and `VqTextEditor` take the message props of the other fields: `hint`, `persistent-hint`, `messages` and `max-errors`, and their types know `hide-details`, `error-messages`, `disabled` and `readonly`. Before, a hint ended up as an attribute in the HTML
+- `page` and `items-per-page` of `VqDataTable`, `page-size` of `VqList`, `filter-debounce` and `VqTextEditor`'s `height` can be written as attributes, `items-per-page="25"`, as on Vuetify's components. Before, that gave a type error and a warning
+- `VqDataTable`'s `sort-by` takes a sort item without an `order`, as `VDataTableServer` does, and requests it ascending. Before, the header showed the column as sorted but the request left it out
 
 Performance
 

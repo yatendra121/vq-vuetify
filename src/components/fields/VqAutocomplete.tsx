@@ -48,7 +48,7 @@ const autocompleteProps = {
     },
     /** Delay in ms before typed text is sent with `server-search`. */
     filterDebounce: {
-        type: Number,
+        type: [Number, String] as PropType<number | string>,
         default: 300
     }
 };
@@ -85,7 +85,7 @@ const VqAutocompleteImpl = defineComponent({
         });
         const search = useServerSearch({
             enabled: () => props.serverSearch && !!props.action,
-            delay: () => props.filterDebounce,
+            delay: () => Number(props.filterDebounce),
             value: () => field.value.value,
             options: () => options.value,
             givenItems: () => props.items ?? [],

@@ -8,10 +8,11 @@ import {
     useVqField,
     vqFieldEmits,
     vqFieldProps,
-    type VInputSlotProps
+    type VInputSlotProps,
+    type VqInputProps
 } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import type { ComponentInstance, OwnComponent } from "../../types";
+import type { ComponentInstance, OwnComponent, TemplateComponent } from "../../types";
 
 /**
  * TinyMCE options for `VqTextEditor`'s `init`. The common ones are typed; any other
@@ -54,9 +55,9 @@ const textEditorProps = {
         type: String,
         default: ""
     },
-    /** Height of the editor in pixels. */
+    /** Height of the editor: a number of pixels, or a CSS length such as `"50vh"`. */
     height: {
-        type: Number,
+        type: [Number, String] as PropType<number | string>,
         default: 250
     },
     /** Use TinyMCE's dark skin and content styles. Defaults to the current Vuetify theme's. */
@@ -86,11 +87,7 @@ interface TextEditorEvents {
     "onUpdate:modelValue"?: (value: string) => any;
 }
 
-/**
- * A TinyMCE rich-text editor bound to the form field `name`, showing its validation
- * error. Needs the TinyMCE script served at `baseUrl` + `filesPath`.
- */
-export const VqTextEditor = defineComponent({
+const VqTextEditorImpl = defineComponent({
     name: "VqTextEditor",
     // Attrs go to the editor, not to the label and VInput around it.
     inheritAttrs: false,
@@ -120,6 +117,7 @@ export const VqTextEditor = defineComponent({
             return (
                 <VInput
                     errorMessages={messages}
+                    focused={field.focused.value}
                     {...split.input}
                     v-slots={{
                         default: ({ isDisabled, isReadonly }: VInputSlotProps) => (
@@ -140,10 +138,12 @@ export const VqTextEditor = defineComponent({
                                     // tinymce-vue emits these but leaves them out of its prop types.
                                     {...{
                                         "onUpdate:modelValue": field.update,
+                                        onFocus: () => field.onFocused(true),
                                         onBlur: () => field.onFocused(false)
                                     }}
                                     init={{
-                                        height: props.height,
+                                        // TinyMCE ignores a number given as a string.
+                                        height: Number(props.height) || props.height,
                                         menubar: true,
                                         plugins: defaultPlugins,
                                         toolbar: defaultToolbar,
@@ -170,5 +170,13 @@ export const VqTextEditor = defineComponent({
     TextEditorEvents
 >;
 
+/**
+ * A TinyMCE rich-text editor bound to the form field `name`, showing its validation
+ * error. Needs the TinyMCE script served at `baseUrl` + `filesPath`.
+ * Also takes the message props of the other Vq* fields (`hint`, `hide-details`, ...),
+ * `disabled` and `readonly`.
+ */
+export const VqTextEditor = VqTextEditorImpl as typeof VqTextEditorImpl &
+    TemplateComponent<VqInputProps, Record<never, never>>;
 /** The instance a template ref to `VqTextEditor` holds. */
-export type VqTextEditor = ComponentInstance<typeof VqTextEditor>;
+export type VqTextEditor = ComponentInstance<typeof VqTextEditorImpl>;

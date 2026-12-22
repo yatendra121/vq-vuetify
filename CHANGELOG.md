@@ -77,6 +77,7 @@ Fixes
 - A `type="reset"` button in `VqForm` / `useVqForm` shows no error on the fields it resets. Before, a field with `validate-on="input"`, or one that showed an error, could say it was required with its starting value in it. Its `v-model` no longer becomes `null` in between either
 - `class` and `style` on `VqTextEditor` go on its outer element, as on the other fields. Before, they had no effect, as they were on the textarea that TinyMCE hides
 - `VqTextEditor` takes TinyMCE's `license_key` in `init`, as TinyMCE's evaluation notice says to. Before, only `license-key` on the editor worked, as TinyMCE's Vue component drops the one in `init`
+- With vee-validate rules as the form's `validation-schema`, such as `{ email: 'required' }`, a message names the field by its `label`: "Email is required". Before, it had the source of a function in place of the name
 - `defaults: { VqListLoadMoreBtn: { text } }` sets the button's text, as it does for `VqSubmitBtn`
 - Screen readers say the `label` of a `VqSlider` when its thumb gets the focus. Before, the thumb had no name, as Vuetify connects the label of a slider to nothing. An `aria-label` on the field still wins
 

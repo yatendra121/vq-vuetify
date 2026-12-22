@@ -156,6 +156,32 @@ describe("field binding", () => {
         });
     });
 
+    it("is named by its label in the messages of the form's schema, else by its name", async () => {
+        // A vee-validate rule, which gets the field's name for its message.
+        const filled = (v: unknown, { field }: { field: string }) => !!v || `${field} is required`;
+        const label = ref("Email");
+        const wrapper = mount(
+            () => (
+                <VqForm
+                    action="users"
+                    validationSchema={{ email: filled, terms: filled, city: filled }}
+                >
+                    <VqTextField name="email" label={label.value} />
+                    <VqCheckbox name="terms" label="Terms" />
+                    <VqTextField name="city" />
+                </VqForm>
+            ),
+            plugins()
+        );
+        const messages = () => wrapper.findAll(".v-messages").map((message) => message.text());
+        await submit(wrapper);
+        expect(messages()).toEqual(["Email is required", "Terms is required", "city is required"]);
+
+        label.value = "E-mail";
+        await submit(wrapper);
+        expect(messages()[0]).toBe("E-mail is required");
+    });
+
     describe("validate-on", () => {
         const mountName = (form: Record<string, unknown>, field: Record<string, unknown> = {}) =>
             mount(

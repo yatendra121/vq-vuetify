@@ -8,6 +8,7 @@ import {
     onScopeDispose,
     ref,
     shallowRef,
+    toRef,
     watch,
     type ExtractPublicPropTypes,
     type PropType,
@@ -227,7 +228,9 @@ export const useVqField = <T = unknown>(
     const field = useField<T>(() => props.name, validate, {
         validateOnValueUpdate: false,
         syncVModel: true,
-        label
+        // As a ref: vee-validate takes a function too, but puts its source text in the
+        // messages of a form's schema, where a label belongs.
+        label: toRef(label)
     });
 
     // Without resetting a value the form already has, such as one from `initialValues`.

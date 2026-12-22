@@ -36,7 +36,7 @@ const VqTimePickerImpl = defineComponent({
         const { props, defaults } = useVqDefaults(ownProps, "VqTimePicker", {
             prependIcon: "$clock"
         });
-        const field = useVqField<string | undefined>(props, attrs);
+        const field = useVqField<string | null | undefined>(props, attrs);
         const value = field.value;
         const menu = ref(false);
         const autoId = useId();
@@ -62,8 +62,9 @@ const VqTimePickerImpl = defineComponent({
             <VTextField
                 {...defaults.value}
                 modelValue={value.value}
-                // The field is read-only, so this is only its clear icon.
-                onUpdate:modelValue={(val: string | null) => field.update(val || undefined)}
+                // The field is read-only, so this is only its clear icon. It stores `null`, as
+                // Vuetify's inputs do: JSON would leave `undefined` out of an update.
+                onUpdate:modelValue={(val: string | null) => field.update(val || null)}
                 // Focus stays on the field while its menu is open; leaving both is a blur.
                 onUpdate:focused={(focused: boolean) => field.onFocused(focused || menu.value)}
                 errorMessages={field.errorMessages()}
@@ -94,7 +95,7 @@ const VqTimePickerImpl = defineComponent({
                 >
                     <VTimePicker
                         modelValue={value.value}
-                        onUpdate:modelValue={(val: string | null) => field.update(val ?? undefined)}
+                        onUpdate:modelValue={field.update}
                         {...props.pickerProps}
                     />
                 </VMenu>

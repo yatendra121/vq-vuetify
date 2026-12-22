@@ -50,8 +50,10 @@ const VqDatePickerImpl = defineComponent({
 
         const updateValue = (val: Value) =>
             field.update(
+                // Cleared: `null`, as Vuetify's inputs store. JSON leaves `undefined` out, so
+                // an update would keep the old date on the server.
                 val == null
-                    ? undefined
+                    ? null
                     : Array.isArray(val)
                       ? val.map(toStoredDate)
                       : toStoredDate(val)

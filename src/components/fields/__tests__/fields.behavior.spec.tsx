@@ -162,9 +162,10 @@ describe("field wrappers behaviour", () => {
                 expect(d).toEqual(["2024-01-15", "2024-01-16"]);
             });
 
-            it("clears the value when the input is cleared", async () => {
+            // Not `undefined`, which JSON leaves out: the server would keep the old date.
+            it("stores null when the input is cleared", async () => {
                 const { d } = await pick({}, null);
-                expect(d).toBeUndefined();
+                expect(d).toBeNull();
             });
         });
 
@@ -288,7 +289,7 @@ describe("field wrappers behaviour", () => {
             expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ t: "09:30" });
         });
 
-        it("clears the value with the clear icon", async () => {
+        it("stores null when cleared with the clear icon", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
             const wrapper = inForm(() => <VqTimePicker name="t" clearable />, {
                 initialValues: { t: "10:30" }
@@ -299,7 +300,7 @@ describe("field wrappers behaviour", () => {
             expect(wrapper.find("input").element.value).toBe("");
             await wrapper.find("form").trigger("submit");
             await settle();
-            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({});
+            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toStrictEqual({ t: null });
         });
     });
 

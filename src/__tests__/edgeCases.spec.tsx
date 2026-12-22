@@ -151,7 +151,7 @@ describe("edge cases", () => {
             wrapper.findComponent(VTimePicker).vm.$emit("update:modelValue", null);
             await settle();
             await submit(wrapper);
-            expect(sentData()).toEqual({ t: undefined });
+            expect(sentData()).toStrictEqual({ t: null });
         });
 
         it.each([

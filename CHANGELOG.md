@@ -1,5 +1,9 @@
 ## 1.0.0-beta.2 (unreleased)
 
+Changes in behaviour
+
+- Clearing a `VqDatePicker` or `VqTimePicker` stores `null`, like the other fields, instead of `undefined`. JSON leaves `undefined` out, so an update kept the old date on the server. An optional date in a yup schema needs `.nullable()`, as a clearable text field's does: `string().nullable()`
+
 Fixes
 
 - An `action` that already has a query, such as `users?role=admin`, works on `VqDataTable`, `VqList`, `VqAutocomplete` and `VqDataTableItemAction`. Before, a table requested `users?role=admin?page=1`, and a row action put the id after the query

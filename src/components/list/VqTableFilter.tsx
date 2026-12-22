@@ -16,7 +16,9 @@ import {
     useFormValues,
     type SubmissionHandler
 } from "vee-validate";
+import { provideFormValidateOn } from "../../composables/context";
 import { useVqDefaults } from "../../composables/useVqDefaults";
+import type { VqValidateOn } from "../../composables/useVqField";
 import { useListFilterStore } from "../../stores/listFilter";
 import { copyData, isSameData } from "../../utils/equal";
 import type { Form as VeeFormType } from "vee-validate";
@@ -106,12 +108,21 @@ const VqTableFilterImpl = defineComponent({
         validOnly: {
             type: Boolean,
             default: false
+        },
+        /**
+         * When its fields validate: `"input"` (every change), `"blur"`, or `"submit"` (the
+         * default), as on `VqForm`. A field's own `validate-on` wins.
+         */
+        validateOn: {
+            type: String as PropType<VqValidateOn>,
+            default: undefined
         }
     },
     setup(ownProps, { attrs, slots, expose }) {
         const { props, defaults } = useVqDefaults(ownProps, "VqTableFilter");
         const filterKey = computed(() => `${props.id}_filter`);
         const form = ref<{ resetForm: () => void }>();
+        provideFormValidateOn(computed(() => props.validateOn));
 
         // Without an onSubmit, vee-validate falls back to a native form.submit(),
         // so pressing Enter in a filter field would reload the page.

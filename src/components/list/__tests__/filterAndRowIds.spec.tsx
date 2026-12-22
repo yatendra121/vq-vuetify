@@ -212,6 +212,26 @@ describe("VqTableFilter", () => {
         }
     );
 
+    it.each([
+        ["input", true],
+        ["blur", false]
+    ] as const)("validates its fields on %s with validate-on", async (validateOn, shown) => {
+        const wrapper = render(() => (
+            <VqTableFilter id="users" validateOn={validateOn}>
+                <VqTextField name="name" rules={min3} />
+            </VqTableFilter>
+        ));
+        expect(wrapper.find("form").attributes("validateon")).toBeUndefined();
+        const input = wrapper.find("input");
+        await input.trigger("focus");
+        await input.setValue("ab");
+        await settle();
+        expect(wrapper.text().includes("Too short")).toBe(shown);
+        await input.trigger("blur");
+        await settle();
+        expect(wrapper.text()).toContain("Too short");
+    });
+
     it("valid-only sends the starting values though they are invalid, first and on reset", async () => {
         const { filter, input } = filtered({ initialValues: { search: "a", active: false } }, true, {
             VqTableFilter: { validOnly: true }

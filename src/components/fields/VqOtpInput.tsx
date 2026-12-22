@@ -26,7 +26,7 @@ export const VqOtpInput = defineComponent({
     props: vqFieldProps,
     emits: vqFieldEmits,
     setup(ownProps, { attrs, slots }) {
-        const { props, defaults } = useVqDefaults(ownProps, "VqOtpInput");
+        const { props, defaults } = useVqDefaults(ownProps);
         // Starts empty, without discarding a value from the form's initialValues.
         const field = useVqField<string | undefined>(props, attrs, { emptyValue: () => "" });
 

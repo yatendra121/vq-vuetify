@@ -117,7 +117,7 @@ const VqTableFilterImpl = defineComponent({
     inheritAttrs: false,
     props: tableFilterProps,
     setup(ownProps, { attrs, slots, expose }) {
-        const { props, defaults } = useVqDefaults(ownProps, "VqTableFilter");
+        const { props, defaults } = useVqDefaults(ownProps);
         const form = ref<{ resetForm: () => void }>();
         provide(
             formValidateOnKey,

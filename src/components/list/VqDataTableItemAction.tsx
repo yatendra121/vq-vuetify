@@ -123,7 +123,7 @@ const VqDataTableItemActionImpl = defineComponent({
         const store = useListStore();
         const enclosingListId = inject(tableListIdKey, undefined);
         const text = useVqText();
-        const { props, defaults, inner } = useVqDefaults(ownProps, "VqDataTableItemAction", {
+        const { props, defaults, inner } = useVqDefaults(ownProps, {
             color: "primary",
             variant: "text",
             // 36px, so it fits a compact table row without making it taller.

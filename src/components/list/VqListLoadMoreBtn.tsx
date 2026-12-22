@@ -17,7 +17,7 @@ const defineLoadMoreBtn = (builtIn: boolean) =>
             if (vqList && !builtIn) onBeforeUnmount(vqList.addLoadMoreBtn());
 
             const text = useVqText();
-            const { defaults } = useVqDefaults(ownProps, "VqListLoadMoreBtn", {
+            const { defaults } = useVqDefaults(ownProps, {
                 color: "primary"
             });
 

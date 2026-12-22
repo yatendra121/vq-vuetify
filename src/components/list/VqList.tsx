@@ -71,7 +71,7 @@ const VqListImpl = defineComponent({
     props: { ...listProps, ...ownListProps },
     emits: listEmits,
     setup(ownProps, { attrs, slots, emit, expose }) {
-        const { props, defaults, given } = useVqDefaults(ownProps, "VqList");
+        const { props, defaults, given } = useVqDefaults(ownProps);
         const itemValue = () => given("VList", "itemValue");
         const finished = ref(false);
         const { items, loading, error, fetchRows, selected, select, load, reload } =

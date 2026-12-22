@@ -92,7 +92,7 @@ const VqTextEditorImpl = defineComponent({
     props: { ...vqFieldProps, ...textEditorProps },
     emits: vqFieldEmits,
     setup(ownProps, { attrs }) {
-        const { props, defaults } = useVqDefaults(ownProps, "VqTextEditor");
+        const { props, defaults } = useVqDefaults(ownProps);
         const field = useVqField<string | undefined>(props, attrs, {
             label: () => props.label || undefined
         });

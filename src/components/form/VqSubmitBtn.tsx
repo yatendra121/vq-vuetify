@@ -27,7 +27,7 @@ const VqSubmitBtnImpl = defineComponent({
     setup(ownProps, { attrs, slots }) {
         const formStore = useFormStore();
         const text = useVqText();
-        const { props, defaults } = useVqDefaults(ownProps, "VqSubmitBtn", { color: "primary" });
+        const { props, defaults } = useVqDefaults(ownProps, { color: "primary" });
 
         const injectedFormId = inject(formIdKey, undefined);
 

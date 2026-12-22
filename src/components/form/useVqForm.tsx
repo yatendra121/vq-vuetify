@@ -20,13 +20,14 @@ const defineFormWrapper = <TValues extends GenericObject>(
     form: FormContext<TValues>
 ) =>
     defineComponent({
+        // The same form as VqForm, so the same defaults.
+        name: "VqForm",
         inheritAttrs: false,
         props: submitProps,
         emits: submitEmits,
         slots: Object as VqFormSlots<TValues>,
-        // The same form as VqForm, so the same defaults.
         setup: (ownProps, context) =>
-            useFormSubmit(() => formId, form, useVqDefaults(ownProps, "VqForm"), context)
+            useFormSubmit(() => formId, form, useVqDefaults(ownProps), context)
     }) as VqFormWrapper<TValues>;
 
 /**

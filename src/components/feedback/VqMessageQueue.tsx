@@ -12,7 +12,7 @@ const VqMessageQueueImpl = defineComponent({
     setup(ownProps, { attrs, slots }) {
         const store = useMessageStore();
         const text = useVqText();
-        const { defaults, given } = useVqDefaults(ownProps, "VqMessageQueue");
+        const { defaults, given } = useVqDefaults(ownProps);
         const set = (prop: string) => given("VSnackbarQueue", prop);
 
         // VSnackbar styles the button in its actions slot, and VSnackbarQueue gives it the

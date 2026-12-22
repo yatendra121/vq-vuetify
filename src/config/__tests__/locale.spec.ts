@@ -53,6 +53,20 @@ describe("VqLocale", () => {
         expect(mountApp(vuetify)().loadMore).toBe("More please");
     });
 
+    // The way to add languages in Vuetify: the strings follow its `current` locale.
+    it("translates a string that is a key of Vuetify's messages", async () => {
+        const vuetify = createVuetify({
+            locale: {
+                messages: { en: { vq: { submit: "Save" } }, fr: { vq: { submit: "Enregistrer" } } }
+            }
+        });
+        const texts = mountApp(vuetify, [VqVuetify, { locale: { submit: "$vuetify.vq.submit" } }]);
+        expect(texts().submit).toBe("Save");
+        vuetify.locale.current.value = "fr";
+        await nextTick();
+        expect(texts().submit).toBe("Enregistrer");
+    });
+
     it("setVqLocale changes only the keys passed, in every mounted app", async () => {
         const apps = [mountApp(), mountApp()];
         setVqLocale({ submit: "Enviar", loadMore: "Cargar más" });

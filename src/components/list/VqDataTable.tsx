@@ -83,7 +83,7 @@ const VqDataTableImpl = defineComponent({
     props: { ...listProps, ...dataTableProps },
     emits: dataTableEmits,
     setup(ownProps, { attrs, slots, emit, expose }) {
-        const { props, defaults, given } = useVqDefaults(ownProps, "VqDataTable");
+        const { props, defaults, given } = useVqDefaults(ownProps);
         // A `null` prop (`:sort-by="null"`) gets no default from Vue; it means the default here.
         const pageProp = () => Number(props.page ?? 1);
         const itemsPerPageProp = () => Number(props.itemsPerPage ?? 10);

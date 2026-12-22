@@ -1,6 +1,6 @@
 import { mount, flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createVuetify } from "vuetify";
+import { createRulesPlugin, createVuetify } from "vuetify";
 import { createPinia, setActivePinia } from "pinia";
 import { ref } from "vue";
 import { VTextField } from "vuetify/components";
@@ -99,6 +99,44 @@ describe("field binding", () => {
             await submit(wrapper);
             expect(wrapper.text()).toContain("Always wrong");
             expect(useAsyncAxios).not.toHaveBeenCalled();
+        });
+
+        it("are found by name with Vuetify's rules plugin, as its inputs do", async () => {
+            const vuetify = createVuetify();
+            const even = () => (v: unknown) => Number(v) % 2 === 0 || "Not even";
+            const aliases = { even };
+            const wrapper = mount(
+                () => (
+                    <VqForm action="users">
+                        <VqTextField
+                            name="name"
+                            validateOn="input"
+                            rules={["required", ["minLength", 3, "Too short"], "$even"]}
+                        />
+                    </VqForm>
+                ),
+                {
+                    global: {
+                        plugins: [
+                            vuetify,
+                            createPinia(),
+                            createRulesPlugin({ aliases }, vuetify.locale)
+                        ]
+                    }
+                }
+            );
+            const message = () => wrapper.find(".v-messages").text();
+            await submit(wrapper);
+            // Vuetify's own message, in its locale.
+            expect(message()).toBe("This field is required");
+            await type(wrapper, "12");
+            expect(message()).toBe("Too short");
+            await type(wrapper, "123");
+            expect(message()).toBe("Not even");
+            await type(wrapper, "124");
+            expect(wrapper.find("input").attributes("aria-invalid")).toBeUndefined();
+            await submit(wrapper);
+            expect(sent()).toEqual([{ name: "124" }]);
         });
 
         it("are ignored, with a warning, when the form has a validation-schema", async () => {

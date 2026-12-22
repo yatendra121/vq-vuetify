@@ -89,10 +89,12 @@ const users: User[] = [];
     <!-- @vue-expect-error no name -->
     <VqTimePicker label="Starts at" />
 
-    <!-- Rules are functions, and validate-on has the form's modes, not all of Vuetify's. -->
+    <!-- Rules are functions or the names of Vuetify's rules plugin, and validate-on has the
+         form's modes, not all of Vuetify's. -->
     <VqSelect name="role" :rules="[(v: unknown) => !!v || 'Pick one']" validate-on="blur" />
-    <!-- @vue-expect-error Vuetify's rule aliases don't reach a field -->
-    <VqSelect name="role" :rules="[['required', 1]]" />
+    <VqSelect name="role" :rules="['required', ['minLength', 3, 'Too short']]" />
+    <!-- @vue-expect-error not a rule -->
+    <VqSelect name="role" :rules="[1]" />
     <!-- @vue-expect-error not a mode of the form -->
     <VqCheckbox name="agree" validate-on="eager" />
     <!-- @vue-expect-error not a mode of the form -->

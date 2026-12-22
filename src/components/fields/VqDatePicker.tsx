@@ -45,7 +45,7 @@ export const VqDatePicker = defineComponent({
     props: { ...vqFieldProps, ...datePickerProps },
     emits: vqFieldEmits,
     setup(ownProps, { attrs, slots }) {
-        const { props, defaults } = useVqDefaults(ownProps, "VqDatePicker");
+        const { props, defaults } = useVqDefaults(ownProps);
         const field = useVqField<Value>(props, attrs);
         const value = field.value;
         const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, defaults, attrs);

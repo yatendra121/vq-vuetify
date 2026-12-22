@@ -6,7 +6,8 @@ import { useLocale } from "vuetify";
  * with `setVqLocale({...})` to translate or rephrase any of them.
  *
  * The optional ones default to Vuetify's own translation, so they follow the locale
- * set in `createVuetify({ locale })` until overridden here.
+ * set in `createVuetify({ locale })` until overridden here. Any of them can be a key of
+ * Vuetify's messages too, such as `"$vuetify.vq.submit"`, to follow it the same way.
  */
 export interface VqLocale {
     /** Default text on `<VqSubmitBtn>` when no slot/prop is provided. */
@@ -38,23 +39,19 @@ export interface VqLocale {
     next: string;
 }
 
-const defaults: Partial<VqLocale> = {
+const defaults: Required<VqLocale> = {
     submit: "Submit",
+    loadMore: "$vuetify.infiniteScroll.loadMore",
     confirmTitle: "Confirmation",
     confirmDeleteDescription: "Are you sure you want to delete this record?",
     confirm: "Confirm",
+    cancel: "$vuetify.confirmEdit.cancel",
     deleteTooltip: "Delete",
     submitErrorMessage: "Please check input values.",
     requestErrorMessage: "Something went wrong. Please try again.",
     retry: "Retry",
+    close: "$vuetify.close",
     next: "Next"
-};
-
-// Strings Vuetify already translates.
-const vuetifyKeys: Partial<Record<keyof VqLocale, string>> = {
-    loadMore: "$vuetify.infiniteScroll.loadMore",
-    cancel: "$vuetify.confirmEdit.cancel",
-    close: "$vuetify.close"
 };
 
 // What `setVqLocale` set, for every app on the page.
@@ -85,18 +82,14 @@ export const provideVqLocale = (app: App, locale: Partial<VqLocale>) => {
 
 /**
  * Internal — returns `text(key)`: the string set with `setVqLocale`, else the app's own,
- * else Vuetify's translation for the keys it has, else the English default. Call in setup;
- * `text` itself is reactive in render.
+ * else the default, with Vuetify's translation of a `$vuetify.` key. Call in setup; `text`
+ * itself is reactive in render.
  */
 export const useVqText = () => {
     const { t } = useLocale();
     const appLocale = inject(AppLocaleKey, {});
     return (key: keyof VqLocale): string => {
-        const vuetifyKey = vuetifyKeys[key];
-        return (
-            overrides[key] ??
-            appLocale[key] ??
-            (vuetifyKey ? t(vuetifyKey) : (defaults[key] as string))
-        );
+        const value = overrides[key] ?? appLocale[key] ?? defaults[key];
+        return value.startsWith("$vuetify.") ? t(value) : value;
     };
 };

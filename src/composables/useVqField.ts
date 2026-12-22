@@ -14,6 +14,7 @@ import {
     type VNode
 } from "vue";
 import { FormContextKey, useField } from "vee-validate";
+import { useRules } from "vuetify";
 import type { VInput } from "vuetify/components";
 import { formResettingKey, formValidateOnKey } from "./context";
 import { camelizeKeys } from "../utils/attrs";
@@ -22,10 +23,14 @@ import type { ComponentInstance, TemplateComponent } from "../types";
 type RuleResult = string | boolean;
 /**
  * A validation rule, as Vuetify's inputs take it: `(value) => true | "message"` (or a
- * Promise of one), or a fixed result.
+ * Promise of one), or a fixed result. With Vuetify's `createRulesPlugin` in the app, a
+ * string is the name of a rule instead: `"required"` or `["minLength", 8, "Too short"]`.
  */
 export type VqFieldRule =
-    RuleResult | PromiseLike<RuleResult> | ((value: any) => RuleResult | PromiseLike<RuleResult>);
+    | RuleResult
+    | PromiseLike<RuleResult>
+    | ((value: any) => RuleResult | PromiseLike<RuleResult>)
+    | [name: string, options: any, message?: string];
 /** When a field validates: on every change (`input`), when it loses focus (`blur`), or on submit. */
 export type VqValidateOn = "input" | "blur" | "submit";
 
@@ -47,7 +52,7 @@ export const vqFieldProps = {
      * vee-validate ignores field rules then; put the rule in the schema instead.
      */
     rules: {
-        type: Array as PropType<VqFieldRule[]>,
+        type: Array as PropType<readonly VqFieldRule[]>,
         default: undefined
     },
     /**
@@ -207,8 +212,11 @@ export const useVqField = <T = unknown>(
     // would make vee-validate re-validate whenever it changes, and an inline
     // `:rules="[v => ...]"` is a new array on every render, so that would never settle.
     // A rule is a function or a fixed result, as in Vuetify; the first failure wins.
+    // Vuetify looks up the named ones, when the app has its rules plugin.
+    // Its type wants a rule to be either sync or async; one here may be both.
+    const rules = useRules(() => (props.rules ?? []) as []) as Ref<VqFieldRule[]>;
     const validate = async (value: unknown) => {
-        for (const rule of props.rules ?? []) {
+        for (const rule of rules.value) {
             const result = await (typeof rule === "function" ? rule(value) : rule);
             if (result !== true) return result;
         }

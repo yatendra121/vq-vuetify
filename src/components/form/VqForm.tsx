@@ -59,7 +59,7 @@ export const VqForm = defineComponent({
     emits: submitEmits,
     slots: Object as VqFormSlots,
     setup(ownProps, context) {
-        const given = useVqDefaults(ownProps, "VqForm");
+        const given = useVqDefaults(ownProps);
         const { props } = given;
         const autoId = useAutoId("vq-form");
         const formId = computed(() => props.id ?? autoId);

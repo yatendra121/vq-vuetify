@@ -31,7 +31,7 @@ export const VqTimePicker = defineComponent({
     props: vqFieldProps,
     emits: vqFieldEmits,
     setup(ownProps, { attrs, slots }) {
-        const { props, defaults } = useVqDefaults(ownProps, "VqTimePicker");
+        const { props, defaults } = useVqDefaults(ownProps);
         const field = useVqField<Value>(props, attrs);
         // VTimeInput's picker throws on a value that isn't a time.
         const time = computed(() => parseTime(field.value.value));

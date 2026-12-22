@@ -475,6 +475,8 @@ createVuetify({
 
 Fields (`VqTextField`, `VqAutocomplete`, …) render the Vuetify field directly, so `defaults.VTextField`, `defaults.VAutocomplete` and so on apply to them too, while `defaults.VqTextField` applies to `VqTextField` only.
 
+Vuetify's `aliases` work too, for a variant with a name and defaults of its own: `aliases: { SearchField: VqTextField }` with `defaults: { SearchField: { variant: 'solo' } }`.
+
 ## 📘 API Reference
 
 ### Form Components
@@ -506,7 +508,7 @@ Use inside a `VqForm` / `useVqForm` wrapper — they bind to form state and disp
 
 Every field takes `name` (its path in the form's values) and the props of the Vuetify input it wraps. On top of that:
 
-- **`rules`** work as on Vuetify's inputs, `:rules="[v => !!v || 'Required']"`, and block the submit like a schema does. Use either `rules` or the form's `validation-schema`: with a schema, field rules are ignored (with a console warning), as in vee-validate.
+- **`rules`** work as on Vuetify's inputs, `:rules="[v => !!v || 'Required']"`, and block the submit like a schema does. Use either `rules` or the form's `validation-schema`: with a schema, field rules are ignored (with a console warning), as in vee-validate. In an app with Vuetify's [`createRulesPlugin`](https://vuetifyjs.com/en/features/rules/), rules can be named too: `:rules="['required', ['minLength', 8]]"`.
 - **`validate-on`**: `submit` (default), `input` or `blur`, on a field or on the `VqForm` for all of its fields. Once a field shows an error, it re-validates as its value changes, so the message clears when corrected. A reset or `setFieldValue` never shows errors.
 - **`v-model`** follows the form's value both ways, without a ref to the form.
 - **`error-messages`** you pass are shown after the validation error (Vuetify shows `max-errors` of them, 1 by default), for example a message from your own check.
@@ -970,6 +972,21 @@ The response types (`ApiResponse`, `ApiErrorCode`…) come from `@qnx/client`; s
 Override any built-in string (`"Submit"`, dialog labels…) with the plugin's `locale` option or `setVqLocale`. It accepts a partial — omitted keys keep the English default. The option applies to that app only, so use it when rendering on a server, where every request has its own app; `setVqLocale` applies to all of them and wins over it, for changing the language later. `resetVqLocale()` takes back what `setVqLocale` set.
 
 `loadMore`, `cancel` and `close` default to Vuetify's own translations (`$vuetify.infiniteScroll.loadMore`, `$vuetify.confirmEdit.cancel`, `$vuetify.close`), so they already follow the locale you set in `createVuetify({ locale })`. Set them here only to change the wording.
+
+In an app with several languages, add the strings to Vuetify's messages and pass their keys. They then change with `locale.current`, like Vuetify's own:
+
+```ts
+import { en, fr } from 'vuetify/locale'
+
+const vuetify = createVuetify({
+  locale: {
+    messages: { en: { ...en, vq: { submit: 'Save' } }, fr: { ...fr, vq: { submit: 'Enregistrer' } } }
+  }
+})
+app.use(vuetify).use(VqVuetify, { locale: { submit: '$vuetify.vq.submit' } })
+```
+
+Or set the strings yourself with `setVqLocale`:
 
 ```ts
 import { setVqLocale } from '@qnx/vuetify'

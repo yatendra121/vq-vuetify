@@ -52,7 +52,7 @@ export const defineVqField = <Input extends Component>(
         props: vqFieldProps,
         emits: vqFieldEmits,
         setup(ownProps, { attrs, slots }) {
-            const { props, defaults } = useVqDefaults(ownProps, componentName);
+            const { props, defaults } = useVqDefaults(ownProps);
             const field = useVqField(props, attrs, {
                 emptyValue:
                     options.emptyValue &&

@@ -1,6 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
-import { defineComponent, h, type Component } from "vue";
+import { defineComponent, h, resolveComponent, type Component } from "vue";
 import { createVuetify } from "vuetify";
 import { VSnackbarQueue } from "vuetify/components";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
@@ -32,8 +32,9 @@ describe("Vuetify defaults", () => {
             let out: Record<string, unknown> = {};
             mount(
                 defineComponent({
+                    name: "VqThing",
                     setup() {
-                        const { defaults: resolved } = useVqDefaults({}, "VqThing", fallback);
+                        const { defaults: resolved } = useVqDefaults({}, fallback);
                         return () => {
                             out = resolved.value;
                             return h("div");
@@ -107,6 +108,23 @@ describe("Vuetify defaults", () => {
             mount(component, plugins({ [name]: { text: "Mine" } })).text();
         expect(text(VqSubmitBtn, "VqSubmitBtn")).toBe("Mine");
         expect(text(VqListLoadMoreBtn, "VqListLoadMoreBtn")).toBe("Mine");
+    });
+
+    // Vuetify's `aliases` give a component a second name with defaults of its own.
+    it("a Vq component in Vuetify's aliases takes the defaults of its alias", () => {
+        const vuetify = createVuetify({
+            aliases: { SearchField: VqTextField },
+            defaults: {
+                SearchField: { variant: "solo", label: "Search" },
+                VqTextField: { variant: "outlined" }
+            }
+        });
+        const wrapper = mount(
+            { render: () => h(resolveComponent("SearchField"), { name: "q" }) },
+            { global: { plugins: [vuetify, pinia] } }
+        );
+        expect(wrapper.find(".v-field").classes()).toContain("v-field--variant-solo");
+        expect(wrapper.find(".v-label").text()).toBe("Search");
     });
 
     describe("fields", () => {

@@ -71,7 +71,7 @@ const VqAutocompleteImpl = defineComponent({
     props: { ...vqFieldProps, ...autocompleteProps },
     emits: autocompleteEmits,
     setup(ownProps, { attrs, slots, emit }) {
-        const { props, defaults, given } = useVqDefaults(ownProps, "VqAutocomplete");
+        const { props, defaults, given } = useVqDefaults(ownProps);
         const field = useVqField(props, attrs);
         const text = useVqText();
         const fetchedItems = shallowRef<unknown[]>();

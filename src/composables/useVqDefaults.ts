@@ -15,6 +15,8 @@ const DefaultsKey = Symbol.for("vuetify:defaults");
  * })
  * ```
  *
+ * `name` below is the component's own, or the one it has in Vuetify's `aliases`.
+ *
  * - `props` are the component's own props. One the app leaves unset comes from
  *   `defaults[name]`, else `defaults.global`, else its declared default. Use them instead
  *   of the ones `setup` gets.
@@ -32,7 +34,6 @@ const DefaultsKey = Symbol.for("vuetify:defaults");
 // whose own prop types check them there.
 export const useVqDefaults = <T extends object>(
     ownProps: T,
-    name: string,
     fallback: Record<string, unknown> = {}
 ): {
     props: T;
@@ -41,13 +42,17 @@ export const useVqDefaults = <T extends object>(
     given: (component: string, prop: string) => any;
 } => {
     const attrs = useAttrs();
-    const own = new Set(Object.keys((getCurrentInstance()?.type as any)?.props ?? {}));
+    const { name, props: declared } = getCurrentInstance()!.type as {
+        name: string;
+        props?: object;
+    };
+    const own = new Set(Object.keys(declared ?? {}));
     const provided = inject<Ref<Record<string, any> | undefined> | undefined>(
         DefaultsKey,
         undefined
     );
     // Also provides the nested defaults, such as `defaults.VqSubmitBtn.VBtn`.
-    const props = useDefaults(ownProps, name) as T & Record<string, unknown>;
+    const props = useDefaults(ownProps) as T & Record<string, unknown>;
 
     const defaults = computed(() => {
         const result: Record<string, unknown> = {};

@@ -52,7 +52,7 @@ Fixes
 - `VqList` no longer skips a row after `useVqListControls(id).removeItem()`. When the row is gone from the server too, the next ones move up a place, so loading more now reads the last loaded page again first, for the row that moved into it
 - `useVqListControls(id).reload()`, and the reload of a `VqDataTableItemAction`, during `filter-debounce` goes to page 1 and clears the selection, as the waiting filter change would have. Before, a table showed the new filter's rows on its old page and kept the selection
 - `VqForm` / `useVqForm` log a failed submit when nothing listens for `error` and it isn't fully shown on the fields: an error body without field errors, such as a 403 with an `errorCode`, or an error for a name no field has, such as `tags.0`. Before, the submit seemed to do nothing
-- Types: `VqSelect`, `VqCombobox`, `VqCheckbox`, `VqSwitch`, `VqRadioGroup` and `VqDatePicker` report a missing `name`, an unsupported `validate-on` and Vuetify's rule aliases (`['required', 1]`) in templates, as the other fields do, and `VqDatePicker` accepts its own `date-only`
+- Types: `VqSelect`, `VqCombobox`, `VqCheckbox`, `VqSwitch`, `VqRadioGroup` and `VqDatePicker` report a missing `name` and an unsupported `validate-on` in templates, as the other fields do, and `VqDatePicker` accepts its own `date-only`
 - `VqMessageQueue` follows `closable` and `close-text`, set on it or in Vuetify's `defaults`, and the app's `defaults: { VSnackbarQueue }`. Before, its button was always shown with the library's text, and its `location` and `transition` won over those defaults
 - A `default` slot on `VqTimePicker` shows next to its menu, as in `VDateInput`. Before, it replaced the menu, so the picker didn't open
 - `VqDataTableItemAction`'s Confirm button has the `color` set on the component, such as `color="error"`, and its `icon` takes every kind of icon Vuetify does, a component included. Before, Confirm stayed `primary`, and an icon that isn't a string gave a warning
@@ -70,6 +70,12 @@ Fixes
 - A `type="reset"` button in `VqForm` / `useVqForm` shows no error on the fields it resets. Before, a field with `validate-on="input"`, or one that showed an error, could say it was required with its starting value in it. Its `v-model` no longer becomes `null` in between either
 - `class` and `style` on `VqTextEditor` go on its outer element, as on the other fields. Before, they had no effect, as they were on the textarea that TinyMCE hides
 - `defaults: { VqListLoadMoreBtn: { text } }` sets the button's text, as it does for `VqSubmitBtn`
+
+Works with more of Vuetify
+
+- Named `rules`, for an app with Vuetify's `createRulesPlugin`: `:rules="['required', ['minLength', 8]]"`. As in Vuetify, a string is then always a name, so a rule that is a message itself, such as `[taken ? 'Name is taken' : true]`, needs to be a function: `[() => !taken || 'Name is taken']`
+- Locale strings can be keys of Vuetify's messages: `app.use(VqVuetify, { locale: { submit: '$vuetify.vq.submit' } })`. They change with Vuetify's `locale.current`, so an app with several languages doesn't need to call `setVqLocale` for each
+- A Vq component in Vuetify's `aliases` takes every prop from the defaults of its alias. Before, only its own props, such as `name`, not those of the Vuetify component, such as `variant`
 
 Performance
 

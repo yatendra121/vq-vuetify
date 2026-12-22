@@ -5,6 +5,7 @@ import { createPinia, setActivePinia, type Pinia } from "pinia";
 
 import { VqMessageQueue } from "../VqMessageQueue";
 import { useMessageStore } from "../../../stores/message";
+import { resetVqLocale, setVqLocale } from "../../../config/locale";
 
 // VqMessageQueue feeds the message store to Vuetify's VSnackbarQueue, which shows one
 // message at a time. Snackbar content teleports to document.body.
@@ -19,9 +20,11 @@ describe("VqMessageQueue", () => {
 
     afterEach(() => {
         document.body.innerHTML = "";
+        resetVqLocale();
     });
 
-    const mountQueue = () => mount(VqMessageQueue, { global: { plugins: [vuetify, pinia] } });
+    const mountQueue = (attrs: Record<string, unknown> = {}, plugin = vuetify) =>
+        mount(VqMessageQueue, { attrs, global: { plugins: [plugin, pinia] } });
     const actionButton = () =>
         Array.from(document.body.querySelectorAll<HTMLElement>(".v-btn")).find((b) =>
             /Close|Next/.test(b.textContent ?? "")
@@ -55,6 +58,57 @@ describe("VqMessageQueue", () => {
         expect(document.body.textContent).toContain("first");
         expect(document.body.textContent).not.toContain("second");
         expect(actionButton()?.textContent).toContain("Next (2)");
+    });
+
+    it.each([
+        ["close-text", { "close-text": "Got it" }, vuetify],
+        ["closeText", { closeText: "Got it" }, vuetify],
+        [
+            "defaults.VqMessageQueue",
+            {},
+            createVuetify({ defaults: { VqMessageQueue: { closeText: "Got it" } } })
+        ],
+        [
+            "defaults.VSnackbarQueue",
+            {},
+            createVuetify({ defaults: { VSnackbarQueue: { closeText: "Got it" } } })
+        ]
+    ])("labels the last message's action from %s, over the locale's", async (_, attrs, plugin) => {
+        setVqLocale({ close: "Dismiss" });
+        mountQueue(attrs, plugin);
+        const store = useMessageStore();
+        store.addMessage({ message: "first", color: "success" });
+        await flushPromises();
+        const labels = () =>
+            Array.from(document.body.querySelectorAll(".v-btn"), (button) => button.textContent);
+        expect(labels()).toEqual(["Got it"]);
+
+        store.addMessage({ message: "second", color: "success" });
+        await flushPromises();
+        expect(labels()).toEqual(["Next (1)"]);
+    });
+
+    it("labels it with the locale's `close`", async () => {
+        setVqLocale({ close: "Dismiss" });
+        mountQueue();
+        useMessageStore().addMessage({ message: "only", color: "success" });
+        await flushPromises();
+        expect(document.body.querySelector(".v-btn")?.textContent).toBe("Dismiss");
+    });
+
+    it.each([
+        ["the closable attr", { closable: false }, vuetify],
+        [
+            "its defaults",
+            {},
+            createVuetify({ defaults: { VqMessageQueue: { closable: false } } })
+        ]
+    ])("has no action with closable false in %s", async (_, attrs, plugin) => {
+        mountQueue(attrs, plugin);
+        useMessageStore().addMessage({ message: "Saved", color: "success" });
+        await flushPromises();
+        expect(document.body.textContent).toContain("Saved");
+        expect(document.body.querySelector(".v-btn")).toBeNull();
     });
 
     it("takes a shown message out of the store", async () => {

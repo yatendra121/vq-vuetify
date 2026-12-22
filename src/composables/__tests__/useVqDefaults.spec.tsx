@@ -137,5 +137,14 @@ describe("Vuetify defaults", () => {
             const q = queue(undefined, { location: "bottom end", color: "surface" });
             expect(q.props()).toMatchObject({ location: "bottom end", color: "surface" });
         });
+
+        // Like VDialog's defaults for the row action's dialog.
+        it("takes snackbar props from defaults.VSnackbarQueue, over the library's", () => {
+            const VSnackbarQueue = { location: "bottom", transition: "fade", closable: false };
+            expect(queue({ VSnackbarQueue }).props()).toMatchObject(VSnackbarQueue);
+            expect(
+                queue({ VSnackbarQueue, VqMessageQueue: { location: "top end" } }).props("location")
+            ).toBe("top end");
+        });
     });
 });

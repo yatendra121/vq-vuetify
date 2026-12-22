@@ -1,9 +1,7 @@
-import { camelize, defineComponent, h, mergeProps, type Component } from "vue";
+import { defineComponent, h, mergeProps, type Component } from "vue";
 import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-
-const camelizeKeys = (attrs: Record<string, unknown>) =>
-    Object.fromEntries(Object.entries(attrs).map(([key, value]) => [camelize(key), value]));
+import { camelizeKeys } from "../../utils/attrs";
 
 interface VqFieldOptions {
     /**

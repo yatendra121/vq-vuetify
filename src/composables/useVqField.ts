@@ -1,6 +1,16 @@
-import { computed, inject, nextTick, onScopeDispose, watch, type PropType } from "vue";
+import {
+    computed,
+    inject,
+    nextTick,
+    onScopeDispose,
+    watch,
+    type ComponentPublicInstance,
+    type ExtractPublicPropTypes,
+    type PropType
+} from "vue";
 import { FormContextKey, useField } from "vee-validate";
 import { injectFormValidateOn } from "./context";
+import type { TemplateComponent } from "../types";
 
 type RuleResult = string | boolean;
 /**
@@ -50,12 +60,22 @@ export const vqFieldEmits = {
     "update:modelValue": (_value: unknown) => true
 };
 
-interface VqFieldProps {
-    name: string;
-    modelValue?: unknown;
-    rules?: VqFieldRule[];
-    validateOn?: VqValidateOn;
-}
+/**
+ * Internal — the props a Vq* field adds to its Vuetify input. `modelValue` is left out:
+ * typed for every input at once, it would widen the type of the input's own.
+ */
+export type VqFieldProps = Omit<ExtractPublicPropTypes<typeof vqFieldProps>, "modelValue">;
+
+/**
+ * Internal — the template type of a Vq* field: the Vuetify input it renders, so its props,
+ * events and slots are suggested and `v-model` keeps its value type, plus the field's own
+ * props.
+ */
+export type VqFieldComponent<Input, OwnProps = VqFieldProps> = Input &
+    TemplateComponent<OwnProps, Record<never, never>>;
+
+/** Internal — what a template ref to a Vq* field holds. */
+export type VqFieldInstance<OwnProps = VqFieldProps> = ComponentPublicInstance<OwnProps>;
 
 /**
  * Internal — a boolean attr as the app set it: `disabled` and `disabled=""` are `true`,

@@ -1,33 +1,46 @@
-import { computed, defineComponent, PropType } from "vue";
+import { computed, defineComponent, type ExtractPublicPropTypes, type PropType } from "vue";
 import { VDateInput } from "vuetify/components";
-import type { ComponentInstance, VqFieldComponent } from "../../types";
-import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
+import {
+    useVqField,
+    vqFieldEmits,
+    vqFieldProps,
+    type VqFieldComponent,
+    type VqFieldInstance,
+    type VqFieldProps
+} from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { formatDate, parseDate, type DateValue } from "../../utils/date";
 
 type Value = DateValue | DateValue[] | null | undefined;
 
-const VqDatePickerImpl = defineComponent({
+const datePickerProps = {
+    /** Pick several dates (`true`), a range (`"range"`), or up to that many dates (a number). */
+    multiple: {
+        type: [Boolean, String, Number] as PropType<boolean | "range" | number | string>,
+        default: false
+    },
+    /**
+     * Store `YYYY-MM-DD` strings, the same in every time zone. Set it to `false` to store
+     * Date objects at local midnight instead, which JSON turns into the previous day
+     * anywhere east of Greenwich.
+     */
+    dateOnly: {
+        type: Boolean,
+        default: true
+    }
+};
+type VqDatePickerProps = VqFieldProps & ExtractPublicPropTypes<typeof datePickerProps>;
+
+/**
+ * A `v-date-input` (a text field with a date picker menu) bound to the form field `name`,
+ * showing its validation error. Takes every VDateInput prop, event and slot: text field
+ * props such as `label` and `variant`, and picker props such as `min` and `max`.
+ */
+export const VqDatePicker = defineComponent({
     name: "VqDatePicker",
     // Attrs are spread by hand onto the inner component, after the bindings.
     inheritAttrs: false,
-    props: {
-        ...vqFieldProps,
-        /** Pick several dates (`true`), a range (`"range"`), or up to that many dates (a number). */
-        multiple: {
-            type: [Boolean, String, Number] as PropType<boolean | "range" | number | string>,
-            default: false
-        },
-        /**
-         * Store `YYYY-MM-DD` strings, the same in every time zone. Set it to `false` to store
-         * Date objects at local midnight instead, which JSON turns into the previous day
-         * anywhere east of Greenwich.
-         */
-        dateOnly: {
-            type: Boolean,
-            default: true
-        }
-    },
+    props: { ...vqFieldProps, ...datePickerProps },
     emits: vqFieldEmits,
     setup(ownProps, { attrs, slots }) {
         const { props, defaults } = useVqDefaults(ownProps, "VqDatePicker");
@@ -52,11 +65,7 @@ const VqDatePickerImpl = defineComponent({
             field.update(
                 // Cleared: `null`, as Vuetify's inputs store. JSON leaves `undefined` out, so
                 // an update would keep the old date on the server.
-                val == null
-                    ? null
-                    : Array.isArray(val)
-                      ? val.map(toStoredDate)
-                      : toStoredDate(val)
+                val == null ? null : Array.isArray(val) ? val.map(toStoredDate) : toStoredDate(val)
             );
 
         return () => (
@@ -72,16 +81,6 @@ const VqDatePickerImpl = defineComponent({
             />
         );
     }
-});
-
-/**
- * A `v-date-input` (a text field with a date picker menu) bound to the form field `name`,
- * showing its validation error. Takes every VDateInput prop, event and slot: text field
- * props such as `label` and `variant`, and picker props such as `min` and `max`.
- */
-export const VqDatePicker = VqDatePickerImpl as unknown as VqFieldComponent<
-    typeof VqDatePickerImpl,
-    typeof VDateInput
->;
+}) as unknown as VqFieldComponent<typeof VDateInput, VqDatePickerProps>;
 /** The instance a template ref to `VqDatePicker` holds. */
-export type VqDatePicker = ComponentInstance<typeof VqDatePickerImpl>;
+export type VqDatePicker = VqFieldInstance<VqDatePickerProps>;

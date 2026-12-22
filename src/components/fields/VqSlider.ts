@@ -1,10 +1,6 @@
 import { VSlider } from "vuetify/components";
 import { defineVqField, numberAttr } from "./defineVqField";
-import type { ComponentInstance, VqFieldComponent } from "../../types";
-
-const VqSliderImpl = /* @__PURE__ */ defineVqField("VqSlider", VSlider, {
-    emptyValue: (attrs) => numberAttr(attrs, "min", 0)
-});
+import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqField";
 
 /**
  * A `v-slider` bound to the form field `name`: it shows the field's value and its
@@ -12,9 +8,12 @@ const VqSliderImpl = /* @__PURE__ */ defineVqField("VqSlider", VSlider, {
  * and `thumb-label`. It starts at `min` (else 0) when the form has no value for it, as
  * Vuetify shows it, so an untouched slider is submitted too.
  */
-export const VqSlider = VqSliderImpl as unknown as VqFieldComponent<
-    typeof VqSliderImpl,
-    typeof VSlider
->;
+export const VqSlider: VqFieldComponent<typeof VSlider> = /* @__PURE__ */ defineVqField(
+    "VqSlider",
+    VSlider,
+    {
+        emptyValue: (attrs) => numberAttr(attrs, "min", 0)
+    }
+);
 /** The instance a template ref to `VqSlider` holds. */
-export type VqSlider = ComponentInstance<typeof VqSliderImpl>;
+export type VqSlider = VqFieldInstance;

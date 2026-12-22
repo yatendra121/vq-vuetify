@@ -4,10 +4,11 @@ import {
     splitInputAttrs,
     useVqField,
     vqFieldEmits,
-    vqFieldProps
+    vqFieldProps,
+    type VqFieldComponent,
+    type VqFieldInstance
 } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import type { ComponentInstance, VqFieldComponent } from "../../types";
 
 interface VInputSlotProps {
     isDisabled: Readonly<Ref<boolean>>;
@@ -16,7 +17,12 @@ interface VInputSlotProps {
     messagesId: Readonly<Ref<string | undefined>>;
 }
 
-const VqOtpInputImpl = defineComponent({
+/**
+ * A `v-otp-input` bound to the form field `name`: it shows the field's value and its
+ * validation error. Takes every VOtpInput prop, event and slot, and `rules` and
+ * `validate-on` as the other Vq* fields do.
+ */
+export const VqOtpInput = defineComponent({
     name: "VqOtpInput",
     // Attrs go to the OTP input, not to the VInput around it.
     inheritAttrs: false,
@@ -66,16 +72,6 @@ const VqOtpInputImpl = defineComponent({
             );
         };
     }
-});
-
-/**
- * A `v-otp-input` bound to the form field `name`: it shows the field's value and its
- * validation error. Takes every VOtpInput prop, event and slot, and `rules` and
- * `validate-on` as the other Vq* fields do.
- */
-export const VqOtpInput = VqOtpInputImpl as unknown as VqFieldComponent<
-    typeof VqOtpInputImpl,
-    typeof VOtpInput
->;
+}) as unknown as VqFieldComponent<typeof VOtpInput>;
 /** The instance a template ref to `VqOtpInput` holds. */
-export type VqOtpInput = ComponentInstance<typeof VqOtpInputImpl>;
+export type VqOtpInput = VqFieldInstance;

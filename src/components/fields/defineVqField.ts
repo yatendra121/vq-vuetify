@@ -1,5 +1,10 @@
 import { defineComponent, h, mergeProps, type Component } from "vue";
-import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
+import {
+    useVqField,
+    vqFieldEmits,
+    vqFieldProps,
+    type VqFieldComponent
+} from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { camelizeKeys } from "../../utils/attrs";
 
@@ -37,9 +42,9 @@ export const numberAttr = (attrs: Record<string, unknown>, name: string, fallbac
  *
  * Mark each call `/* @__PURE__ *\/`, so a bundler can drop a field the app doesn't import.
  */
-export const defineVqField = (
+export const defineVqField = <Input extends Component>(
     componentName: string,
-    Field: Component,
+    Field: Input,
     options: VqFieldOptions = {}
 ) =>
     defineComponent({
@@ -74,4 +79,4 @@ export const defineVqField = (
                     slots
                 );
         }
-    });
+    }) as unknown as VqFieldComponent<Input>;

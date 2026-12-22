@@ -1,7 +1,12 @@
 import { computed, defineComponent } from "vue";
 import { VTimeInput } from "vuetify/components";
-import type { ComponentInstance, VqFieldComponent } from "../../types";
-import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
+import {
+    useVqField,
+    vqFieldEmits,
+    vqFieldProps,
+    type VqFieldComponent,
+    type VqFieldInstance
+} from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 
 type Value = string | null | undefined;
@@ -12,7 +17,13 @@ const parseTime = (value: Value) => {
     return match && `${match[1].padStart(2, "0")}:${match[2]}:${match[3] ?? "00"}`;
 };
 
-const VqTimePickerImpl = defineComponent({
+/**
+ * A `v-time-input` (a text field with a time picker menu) bound to the form field `name`,
+ * showing its validation error. Stores `HH:mm`, or `HH:mm:ss` with `use-seconds`, and `null`
+ * once cleared. Takes every VTimeInput prop, event and slot: text field props such as
+ * `label` and `variant`, and picker props such as `format`, `min` and `max`.
+ */
+export const VqTimePicker = defineComponent({
     name: "VqTimePicker",
     // Attrs are spread by hand onto the inner component, after the bindings.
     inheritAttrs: false,
@@ -57,17 +68,6 @@ const VqTimePickerImpl = defineComponent({
             />
         );
     }
-});
-
-/**
- * A `v-time-input` (a text field with a time picker menu) bound to the form field `name`,
- * showing its validation error. Stores `HH:mm`, or `HH:mm:ss` with `use-seconds`, and `null`
- * once cleared. Takes every VTimeInput prop, event and slot: text field props such as
- * `label` and `variant`, and picker props such as `format`, `min` and `max`.
- */
-export const VqTimePicker = VqTimePickerImpl as unknown as VqFieldComponent<
-    typeof VqTimePickerImpl,
-    typeof VTimeInput
->;
+}) as unknown as VqFieldComponent<typeof VTimeInput>;
 /** The instance a template ref to `VqTimePicker` holds. */
-export type VqTimePicker = ComponentInstance<typeof VqTimePickerImpl>;
+export type VqTimePicker = VqFieldInstance;

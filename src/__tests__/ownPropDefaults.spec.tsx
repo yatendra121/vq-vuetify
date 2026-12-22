@@ -2,7 +2,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, ref } from "vue";
 import { createVuetify } from "vuetify";
-import { VDateInput, VDialog, VForm, VInput, VMenu } from "vuetify/components";
+import { VDateInput, VDialog, VForm, VInput } from "vuetify/components";
 import { createPinia, setActivePinia } from "pinia";
 
 vi.mock("@qnx/composables", async (importOriginal) => ({
@@ -196,13 +196,15 @@ describe("defaults for the components' own props", () => {
         expect(wrapper.text()).toBe("Save");
     });
 
-    it("keeps VqTimePicker's menu closed for a disabled default, unless the field says so", () => {
+    it("disables VqTimePicker for a disabled default, unless the field says so", () => {
         const wrapper = render({ VqTimePicker: { disabled: true } }, () => [
             <VqTimePicker name="a" />,
             <VqTimePicker name="b" disabled={false} />
         ]);
-        const menus = wrapper.findAllComponents(VMenu);
-        expect(menus.map((menu) => menu.props("disabled"))).toEqual([true, false]);
+        expect(wrapper.findAll("input").map((input) => input.element.disabled)).toEqual([
+            true,
+            false
+        ]);
     });
 
     it("gives hide-details to the VInput around VqOtpInput", () => {

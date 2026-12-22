@@ -1,5 +1,16 @@
 ## 1.0.0-beta.2 (unreleased)
 
+Breaking
+
+- Vuetify 4.4 or later is required (`^4.4.0`, was `^4.3.0`), the first version with `VTimeInput`
+- `VqTimePicker` is Vuetify's `VTimeInput` bound to the form. A time can be typed as well as picked, and is shown in the format of Vuetify's locale, `09:30 AM` in English. It still stores `HH:mm`. To update an app:
+    - Move `format`, `min`, `max`, `use-seconds` and the `allowed-*` props from `picker-props` to the field. In `picker-props` they reach only the menu, not a typed time. `:picker-props="{ format: '24hr' }"` becomes `format="24hr"`
+    - On desktop the menu has boxes for the hour and minute instead of the clock. `:picker-props="{ variant: 'dial' }"` brings the clock back
+    - Space no longer opens the menu, ArrowDown still does. Enter opens it as well as submitting the form, as in `VqDatePicker`
+    - The input is a text box, not a `combobox`: a test that finds it with `getByRole("combobox")` needs `"textbox"`
+    - Its `v-model` is typed `string | null` instead of `string`, as a cleared time is `null`
+    - An initial value that isn't a time, such as `9:30 AM`, shows an empty field. It stays in the form's values until the user enters a time
+
 Changes in behaviour
 
 - Clearing a `VqDatePicker` or `VqTimePicker` stores `null`, like the other fields, instead of `undefined`. JSON leaves `undefined` out, so an update kept the old date on the server. An optional date in a yup schema needs `.nullable()`, as a clearable text field's does: `string().nullable()`

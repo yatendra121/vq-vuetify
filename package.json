@@ -111,7 +111,7 @@
         "vitest": "^5.0.5",
         "vue": "^3.5.44",
         "vue-tsc": "^3.3.14",
-        "vuetify": "^4.3.1",
+        "vuetify": "^4.4.1",
         "yup": "^1.7.1"
     },
     "peerDependencies": {
@@ -121,7 +121,7 @@
         "pinia": "3.x || 4.x",
         "vee-validate": "^4.13.0",
         "vue": "^3.5.2",
-        "vuetify": "^4.3.0"
+        "vuetify": "^4.4.0"
     },
     "peerDependenciesMeta": {
         "@tinymce/tinymce-vue": {

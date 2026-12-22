@@ -72,7 +72,7 @@ jobs:
             - name: Install the lowest supported versions
               run: >
                   pnpm add --save-dev --save-exact --ignore-scripts
-                  vue@3.5.2 vuetify@4.3.0 vee-validate@4.13.0 pinia@3.0.0
+                  vue@3.5.2 vuetify@4.4.0 vee-validate@4.13.0 pinia@3.0.0
                   @qnx/composables@1.0.0-beta.2 @tinymce/tinymce-vue@6.2.0
 
             - name: Typecheck

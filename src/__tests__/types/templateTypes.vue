@@ -19,6 +19,7 @@ import {
     VqSelect,
     VqSwitch,
     VqTextField,
+    VqTimePicker,
     useVqDataTable,
     useVqForm,
     useVqList
@@ -33,6 +34,7 @@ const UserTable = useVqDataTable<User>();
 const UserList = useVqList<User>();
 const { wrapper: Login } = useVqForm<{ email: string }>();
 const text = ref("");
+const time = ref<string | null>(null);
 const count = ref(0);
 const files = ref<File | File[]>([]);
 const ids = ref<number[]>([]);
@@ -80,6 +82,8 @@ const users: User[] = [];
     <VqCombobox label="Tags" />
     <!-- @vue-expect-error no name -->
     <VqDatePicker label="Birthday" />
+    <!-- @vue-expect-error no name -->
+    <VqTimePicker label="Starts at" />
 
     <!-- Rules are functions, and validate-on has the form's modes, not all of Vuetify's. -->
     <VqSelect name="role" :rules="[(v: unknown) => !!v || 'Pick one']" validate-on="blur" />
@@ -92,6 +96,7 @@ const users: User[] = [];
 
     <!-- The wrapper's own props sit next to the input's, and slots keep their item type. -->
     <VqDatePicker name="birthday" date-only min="2024-01-01" />
+    <VqTimePicker name="at" v-model="time" format="24hr" :picker-props="{ variant: 'dial' }" />
     <VqSelect name="users" v-model="ids" :items="users" item-value="id" multiple>
         <template #item="{ item, props }">
             <span v-bind="props">{{ item.name }}</span>

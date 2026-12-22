@@ -31,8 +31,10 @@ import { VqAutocomplete } from "../VqAutocomplete";
 import { VqColorPicker } from "../VqColorPicker";
 import { VqTimePicker } from "../VqTimePicker";
 import { VqSubmitBtn } from "../../form/VqSubmitBtn";
+import type { VqFormExposed } from "../../../composables/useFormSubmit";
 import { useFormStore } from "../../../stores/form";
 import { httpError } from "../../../__tests__/httpError";
+import { typeKeys } from "../../../__tests__/typeKeys";
 
 // vee-validate debounces schema validation by 5ms, past what flushPromises waits.
 // A 422 rejection from axios, which the real readErrorResponse reads.
@@ -193,100 +195,113 @@ describe("field wrappers behaviour", () => {
     });
 
     describe("VqTimePicker", () => {
-        it.each([" ", "ArrowDown"])("opens on %j", async (key) => {
-            const wrapper = inForm(() => <VqTimePicker name="t" />);
-            await wrapper.find("input").trigger("keydown", { key });
-            await flushPromises();
-            expect(wrapper.findComponent(VMenu).props("modelValue")).toBe(true);
+        const mountTime = async (attrs: object = {}, formProps: Record<string, unknown> = {}) => {
+            const wrapper = mount(VqForm, {
+                props: { action: "x", ...formProps },
+                slots: { default: () => <VqTimePicker name="t" {...attrs} /> },
+                global: { plugins: [vuetify, pinia] },
+                attachTo: document.body
+            });
+            await settle();
+            const form = wrapper.vm as unknown as VqFormExposed;
+            return { wrapper, form, input: wrapper.find("input").element };
+        };
+        const leave = async (input: HTMLInputElement) => {
+            input.blur();
+            await settle();
+        };
+
+        it.each([
+            ["0930p", {}, "09:30 PM", "21:30"],
+            ["2130", { format: "24hr" }, "21:30", "21:30"],
+            ["213015", { format: "24hr", useSeconds: true }, "21:30:15", "21:30:15"]
+        ])("stores %s typed with %o", async (keys, attrs, shown, stored) => {
+            const { wrapper, form, input } = await mountTime(attrs);
+            input.focus();
+            await typeKeys(input, keys);
+            await leave(input);
+            expect(input.value).toBe(shown);
+            expect(form.values).toEqual({ t: stored });
+            wrapper.unmount();
         });
 
-        it.each([{ disabled: true }, { readonly: true }])(
-            "doesn't open in a form with %o",
-            async (formProps) => {
-                const wrapper = inForm(() => <VqTimePicker name="t" />, formProps);
-                await wrapper.find("input").trigger("keydown", { key: "ArrowDown" });
-                await flushPromises();
-                expect(wrapper.findComponent(VMenu).props("modelValue")).toBe(false);
-                expect(wrapper.findComponent(VMenu).props("disabled")).toBe(true);
+        // VTimeInput writes its text back on every blur, and its picker the time it opens with.
+        it.each([undefined, null, "", "9:30", "09:30", "09:30:15", "9:30 AM", "25:00"])(
+            "leaves %j as it is when the user only passes through the field",
+            async (t) => {
+                for (const attrs of [{}, { useSeconds: true }]) {
+                    const { wrapper, form, input } = await mountTime(attrs, {
+                        initialValues: { t }
+                    });
+                    input.focus();
+                    await settle();
+                    await leave(input);
+                    expect(form.values).toEqual({ t });
+                    expect(form.meta).toMatchObject({ dirty: false, touched: true });
+                    wrapper.unmount();
+                }
             }
         );
 
-        it("lets its own readonly=false win over the form's", () => {
-            const wrapper = inForm(() => <VqTimePicker name="t" readonly={false} />, {
-                readonly: true
-            });
-            expect(wrapper.findComponent(VMenu).props("disabled")).toBe(false);
+        it("shows a time as a database sends it, in the format of Vuetify's locale", async () => {
+            const { wrapper, input } = await mountTime({}, { initialValues: { t: "21:30:00" } });
+            expect(input.value).toBe("09:30 PM");
+            wrapper.unmount();
         });
 
-        it("shows a clock icon, like VDateInput's calendar", () => {
-            const wrapper = inForm(() => <VqTimePicker name="t" />);
-            expect(wrapper.findComponent(VTextField).props("prependIcon")).toBe("$clock");
+        it("stores the time picked in its menu", async () => {
+            const { wrapper, form, input } = await mountTime();
+            await wrapper.find("input").trigger("click");
+            wrapper.findComponent(VTimePicker).vm.$emit("update:modelValue", "09:30");
+            await settle();
+            expect(input.value).toBe("09:30 AM");
+            expect(form.values).toEqual({ t: "09:30" });
+            wrapper.unmount();
         });
 
-        it("leaves Enter and other keys alone", async () => {
-            const wrapper = inForm(() => <VqTimePicker name="t" />);
-            await wrapper.find("input").trigger("keydown", { key: "Enter" });
-            await wrapper.find("input").trigger("keydown", { key: "a" });
-            await flushPromises();
-            expect(wrapper.findComponent(VMenu).props("modelValue")).toBe(false);
+        it("isn't left while the user picks a time in its menu", async () => {
+            const { wrapper, form, input } = await mountTime(
+                { rules: [(v: unknown) => !!v || "Required"] },
+                { validateOn: "blur" }
+            );
+            input.focus();
+            await wrapper.find("input").trigger("click");
+            const hour = document.querySelector<HTMLInputElement>(".v-time-picker input")!;
+            hour.focus();
+            await settle();
+            expect(document.activeElement).toBe(hour);
+            expect(form.meta.touched).toBe(false);
+            expect(wrapper.text()).not.toContain("Required");
+
+            wrapper.findComponent(VMenu).vm.$emit("update:modelValue", false);
+            await settle();
+            expect(form.meta.touched).toBe(true);
+            expect(wrapper.text()).toContain("Required");
+            wrapper.unmount();
         });
 
-        it("sends attrs to the text field and picker-props to the picker", async () => {
+        it("sends attrs to the text field, and menu-props and picker-props where they say", async () => {
             const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-            const wrapper = inForm(() => (
-                <VqTimePicker
-                    id="at"
-                    name="t"
-                    label="Starts at"
-                    variant="outlined"
-                    pickerProps={{ format: "24hr" }}
-                />
-            ));
-            expect(wrapper.find("input").attributes("id")).toBe("at");
+            const { wrapper, input } = await mountTime({
+                id: "at",
+                label: "Starts at",
+                variant: "outlined",
+                format: "24hr",
+                menuProps: { location: "top" },
+                pickerProps: { variant: "dial" }
+            });
+            expect(input.id).toBe("at");
             expect(wrapper.findComponent(VTextField).props("variant")).toBe("outlined");
+            expect(wrapper.findComponent(VMenu).props("location")).toBe("top");
 
-            wrapper.findComponent(VMenu).vm.$emit("update:modelValue", true);
-            await flushPromises();
-            expect(wrapper.findComponent(VTimePicker).props("format")).toBe("24hr");
+            await wrapper.find("input").trigger("click");
+            expect(wrapper.findComponent(VTimePicker).props()).toMatchObject({
+                format: "24hr",
+                variant: "dial"
+            });
             expect(warn.mock.calls.flat().join(" ")).not.toContain("Extraneous");
             warn.mockRestore();
-        });
-
-        it("opens from the keyboard with Space or ArrowDown, but not in a locked form", async () => {
-            const open = inForm(() => <VqTimePicker name="t" />);
-            await open.find("input").trigger("keydown", { key: " " });
-            expect(open.find("input").attributes("aria-expanded")).toBe("true");
-
-            for (const props of [{ disabled: true }, { readonly: true }]) {
-                const locked = inForm(() => <VqTimePicker name="t" />, props);
-                await locked.find("input").trigger("keydown", { key: "ArrowDown" });
-                expect(locked.find("input").attributes("aria-expanded")).toBe("false");
-            }
-        });
-
-        it("passes menu-props to its VMenu, over its own defaults", () => {
-            const wrapper = inForm(() => (
-                <VqTimePicker name="t" menuProps={{ location: "top", minWidth: 320 }} />
-            ));
-            expect(wrapper.findComponent(VMenu).props()).toMatchObject({
-                location: "top",
-                minWidth: 320,
-                closeOnContentClick: false
-            });
-        });
-
-        it("stores the picked time", async () => {
-            vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
-            const wrapper = inForm(() => <VqTimePicker name="t" />);
-            wrapper.findComponent(VMenu).vm.$emit("update:modelValue", true);
-            await flushPromises();
-            wrapper.findComponent(VTimePicker).vm.$emit("update:modelValue", "09:30");
-            await flushPromises();
-
-            expect(wrapper.find("input").element.value).toBe("09:30");
-            await wrapper.find("form").trigger("submit");
-            await settle();
-            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ t: "09:30" });
+            wrapper.unmount();
         });
 
         it("keeps its menu next to a default slot, as VDateInput does", async () => {
@@ -294,8 +309,19 @@ describe("field wrappers behaviour", () => {
                 <VqTimePicker name="t">{{ default: () => <i class="hint">24h</i> }}</VqTimePicker>
             ));
             expect(wrapper.find(".v-field .hint").text()).toBe("24h");
-            await wrapper.find("input").trigger("keydown", { key: "ArrowDown" });
+            await wrapper.find("input").trigger("click");
             expect(wrapper.findComponent(VTimePicker).exists()).toBe(true);
+        });
+
+        it("follows a read-only form, unless it says otherwise", async () => {
+            for (const [attrs, readOnly] of [
+                [{}, true],
+                [{ readonly: false }, false]
+            ] as const) {
+                const { wrapper, input } = await mountTime(attrs, { readonly: true });
+                expect(input.readOnly).toBe(readOnly);
+                wrapper.unmount();
+            }
         });
 
         it("stores null when cleared with the clear icon", async () => {
@@ -310,6 +336,19 @@ describe("field wrappers behaviour", () => {
             await wrapper.find("form").trigger("submit");
             await settle();
             expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toStrictEqual({ t: null });
+        });
+
+        it("stores null when its text is deleted", async () => {
+            const { wrapper, form, input } = await mountTime({}, { initialValues: { t: "10:30" } });
+            input.focus();
+            input.select();
+            const init = { inputType: "deleteContentBackward", bubbles: true };
+            input.dispatchEvent(new InputEvent("beforeinput", { ...init, cancelable: true }));
+            input.value = "";
+            input.dispatchEvent(new InputEvent("input", init));
+            await leave(input);
+            expect(form.values).toEqual({ t: null });
+            wrapper.unmount();
         });
     });
 

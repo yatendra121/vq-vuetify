@@ -62,7 +62,7 @@
 | ----------- | -------------------------------- |
 | Node.js     | `^20.19` · `>=22.12`             |
 | Vue         | `^3.5.2`                         |
-| Vuetify     | `^4.3`                           |
+| Vuetify     | `^4.4`                           |
 | vee-validate | `^4.13`                         |
 
 ### 1. Install
@@ -84,7 +84,7 @@ bun add @qnx/vuetify
 Install the peer dependencies:
 
 ```bash
-npm install vuetify@^4.3.0 pinia vee-validate axios @qnx/composables@next @qnx/client@next
+npm install vuetify@^4.4.0 pinia vee-validate axios @qnx/composables@next @qnx/client@next
 ```
 
 `@qnx/composables` and `@qnx/client` 1.0 are published under the `next` tag until their stable release. `@qnx/client` holds the typed response classes the form events give (`ApiResponse`, `isApiErrorResponse`…). `@qnx/composables` depends on it and re-exports them, but with pnpm you can only import from `@qnx/client` when it's in your own `package.json`. See [API responses](#api-responses).
@@ -499,7 +499,7 @@ Use inside a `VqForm` / `useVqForm` wrapper — they bind to form state and disp
 | `VqSlider`       | `VSlider` bound to form state                       |
 | `VqRangeSlider`  | `VRangeSlider`, stores a `[start, end]` pair        |
 | `VqDatePicker`   | `VDateInput` bound to form state                    |
-| `VqTimePicker`   | Text field with a `VTimePicker` menu                |
+| `VqTimePicker`   | `VTimeInput` bound to form state                    |
 | `VqColorPicker`  | `VColorInput` bound to form state                   |
 | `VqOtpInput`     | OTP input bound to form state                       |
 | `VqFileInput`    | File input bound to form state                      |
@@ -544,9 +544,11 @@ Every field takes `name` (its path in the form's values) and the props of the Vu
 
 For options loaded from the server, use `VqAutocomplete` with `action`; `VqSelect` and `VqCombobox` take their `items` from the app.
 
-`VqDatePicker` and `VqColorPicker` are Vuetify's `VDateInput` and `VColorInput` bound to the form, so they take those components' props: text field props (`label`, `variant`, ...), picker props (`min`, `max`, `allowed-dates`, `mode`, ...), `menu-props` and `picker-props`. `VqDatePicker` shows the date in the format of Vuetify's locale (set `display-format` to change it) and lets the user type one. `VqTimePicker` follows the same shape: attrs go to its read-only text field, `picker-props` (e.g. `{ format: '24hr' }`) to the `VTimePicker`, `menu-props` to the menu; Space or ArrowDown opens it, Enter still submits the form.
+`VqDatePicker`, `VqTimePicker` and `VqColorPicker` are Vuetify's `VDateInput`, `VTimeInput` and `VColorInput` bound to the form, so they take those components' props: text field props (`label`, `variant`, ...), picker props (`min`, `max`, `allowed-dates`, `mode`, ...), `menu-props` and `picker-props`. A date or time can be typed as well as picked, and is shown in the format of Vuetify's locale. To change that, set `display-format` on `VqDatePicker` and `format="24hr"` on `VqTimePicker`.
 
 > **`VqDatePicker` values.** Picking a date stores a `YYYY-MM-DD` string, the same day in every time zone. Initial values can be `YYYY-MM-DD`, a date at UTC midnight such as Laravel's `2024-01-15T00:00:00.000000Z`, or a `Date`. Set `:date-only="false"` to store a `Date` at local midnight instead, which JSON serializes to the previous day anywhere east of Greenwich.
+
+> **`VqTimePicker` values.** A time is stored as `HH:mm`, or `HH:mm:ss` with `use-seconds`, whatever format it is shown in. An initial value can be either, and stays as it is until the user changes the time. Set `format`, `min`, `max` and the `allowed-*` props on the field: in `picker-props` they reach only the menu, not a typed time. A time outside `min` and `max`, an initial one too, becomes the nearest limit when the user leaves the field.
 
 > **`VqFileInput` values.** The file is stored at `name` like any other field, so a schema on `avatar` validates it and it is submitted as `avatar` (use `form-data` to send files). To keep the 0.x key, set `name="avatar[file]"`.
 

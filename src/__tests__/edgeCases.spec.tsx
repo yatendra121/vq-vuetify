@@ -1,14 +1,7 @@
 import { mount, flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
-import {
-    VAutocomplete,
-    VDataTableServer,
-    VMenu,
-    VOtpInput,
-    VTextField,
-    VTimePicker
-} from "vuetify/components";
+import { VAutocomplete, VDataTableServer, VOtpInput } from "vuetify/components";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { createApp, defineComponent, h, inject, ref } from "vue";
 
@@ -27,7 +20,6 @@ import {
     VqOtpInput,
     VqTableFilter,
     VqTextField,
-    VqTimePicker,
     useVqForm,
     useVqListControls
 } from "..";
@@ -119,55 +111,6 @@ describe("edge cases", () => {
                 initialValues: { otp: null }
             });
             expect(wrapper.findComponent(VOtpInput).props("modelValue")).toBe("");
-        });
-    });
-
-    describe("VqTimePicker", () => {
-        const touched = (wrapper: ReturnType<typeof inForm>) =>
-            (wrapper.vm as unknown as { meta: { touched: boolean } }).meta.touched;
-
-        it("stays untouched while focus moves into its open menu, and is touched once it closes", async () => {
-            const wrapper = inForm(() => <VqTimePicker name="t" />);
-            const menu = wrapper.findComponent(VMenu);
-            const field = wrapper.findComponent(VTextField);
-
-            menu.vm.$emit("update:modelValue", true);
-            field.vm.$emit("update:focused", false);
-            await flushPromises();
-            expect(touched(wrapper)).toBe(false);
-
-            menu.vm.$emit("update:modelValue", false);
-            await flushPromises();
-            expect(touched(wrapper)).toBe(true);
-        });
-
-        it("clears the time when the picker sends null", async () => {
-            const wrapper = inForm(() => <VqTimePicker name="t" />, {
-                initialValues: { t: "09:30" }
-            });
-            wrapper.findComponent(VMenu).vm.$emit("update:modelValue", true);
-            await flushPromises();
-            wrapper.findComponent(VTimePicker).vm.$emit("update:modelValue", null);
-            await settle();
-            await submit(wrapper);
-            expect(sentData()).toStrictEqual({ t: null });
-        });
-
-        it.each([
-            ['disabled=""', { disabled: "" }, true],
-            ['readonly="true"', { readonly: "true" }, true],
-            // The field's own attribute wins over a read-only form.
-            ['readonly="false" in a read-only form', { readonly: "false" }, false]
-        ])("reads %s as an HTML boolean attribute", async (name, attrs, locked) => {
-            // Vue warns about a string for VTextField's boolean prop; apps do write these.
-            vi.spyOn(console, "warn").mockImplementation(() => {});
-            const wrapper = inForm(() => <VqTimePicker name="t" {...(attrs as object)} />, {
-                readonly: name.includes("form")
-            });
-            await wrapper.find("input").trigger("keydown", { key: "ArrowDown" });
-            expect(wrapper.find("input").attributes("aria-expanded")).toBe(
-                locked ? "false" : "true"
-            );
         });
     });
 

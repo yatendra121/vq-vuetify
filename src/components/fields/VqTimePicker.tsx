@@ -1,122 +1,73 @@
-import { defineComponent, inject, ref, useId, type PropType, type Ref } from "vue";
-import { VMenu, VTextField, VTimePicker } from "vuetify/components";
+import { computed, defineComponent } from "vue";
+import { VTimeInput } from "vuetify/components";
 import type { ComponentInstance, VqFieldComponent } from "../../types";
-import { booleanAttr, useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
+import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 
-type VTimePickerProps = ComponentInstance<typeof VTimePicker>["$props"];
-type VMenuProps = ComponentInstance<typeof VMenu>["$props"];
+type Value = string | null | undefined;
 
-// What Vuetify's VForm provides to its inputs; `vuetify` doesn't export the key.
-const FormKey = Symbol.for("vuetify:form");
-interface VuetifyForm {
-    isDisabled: Readonly<Ref<boolean>>;
-    isReadonly: Readonly<Ref<boolean>>;
-}
+/** A stored time (`9:30`, `09:30`, `09:30:00`) as `HH:mm:ss`; `null` for anything else. */
+const parseTime = (value: Value) => {
+    const match = /^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(value ?? "");
+    return match && `${match[1].padStart(2, "0")}:${match[2]}:${match[3] ?? "00"}`;
+};
 
-// Vuetify core has no time input yet (VTimeInput is in labs), so this follows the
-// shape of VDateInput and VColorInput: a text field with the picker in a menu.
 const VqTimePickerImpl = defineComponent({
     name: "VqTimePicker",
-    // Attrs go to the text field by hand, after the bindings above them.
+    // Attrs are spread by hand onto the inner component, after the bindings.
     inheritAttrs: false,
-    props: {
-        ...vqFieldProps,
-        /** Props for the VTimePicker in the menu, e.g. `{ format: "24hr" }`. */
-        pickerProps: {
-            type: Object as PropType<VTimePickerProps>
-        },
-        /** Props for the VMenu. */
-        menuProps: {
-            type: Object as PropType<VMenuProps>
-        }
-    },
+    props: vqFieldProps,
     emits: vqFieldEmits,
     setup(ownProps, { attrs, slots }) {
-        const { props, defaults } = useVqDefaults(ownProps, "VqTimePicker", {
-            prependIcon: "$clock"
-        });
-        const field = useVqField<string | null | undefined>(props, attrs);
-        const value = field.value;
-        const menu = ref(false);
-        const autoId = useId();
-        const menuId = () => props.menuProps?.id ?? `vq-time-picker-${autoId}`;
-        const form = inject<VuetifyForm | null>(FormKey, null);
-        // The text field is always read-only, so whether the value can change is decided here:
-        // the field's own `disabled` / `readonly` first, else the form's, as in Vuetify.
-        const own = (name: string) =>
-            booleanAttr(attrs, name) ?? booleanAttr(defaults.value, name);
-        const locked = () =>
-            (own("disabled") ?? !!form?.isDisabled.value) ||
-            (own("readonly") ?? !!form?.isReadonly.value);
+        const { props, defaults } = useVqDefaults(ownProps, "VqTimePicker");
+        const field = useVqField<Value>(props, attrs);
+        // VTimeInput's picker throws on a value that isn't a time.
+        const time = computed(() => parseTime(field.value.value));
 
-        // The field is read-only, so the keyboard opens the menu; Enter still submits.
-        const onKeydown = (event: KeyboardEvent) => {
-            if (!locked() && (event.key === " " || event.key === "ArrowDown")) {
-                event.preventDefault();
-                menu.value = true;
-            }
+        // VTimeInput writes its text back when it loses focus, even if nobody edited it, such as
+        // `09:30` for a database's `09:30:00`. That is no change, or a Tab through the form
+        // would be one.
+        const updateValue = (val: string | null) => {
+            if (!val || !time.value?.startsWith(val)) field.update(val);
+        };
+
+        // The hour and minute are typed in the menu, so moving there isn't leaving the field:
+        // with `validate-on="blur"` it would show "Required" while the user picks a time.
+        let inText = false;
+        let inMenu = false;
+        const onTextFocused = (focused: boolean) => {
+            inText = focused;
+            field.onFocused(inText || inMenu);
+        };
+        const onMenuOpen = (open: boolean) => {
+            inMenu = open;
+            field.onFocused(inText || inMenu);
         };
 
         return () => (
-            <VTextField
+            <VTimeInput
                 {...defaults.value}
-                modelValue={value.value}
-                // The field is read-only, so this is only its clear icon. It stores `null`, as
-                // Vuetify's inputs do: JSON would leave `undefined` out of an update.
-                onUpdate:modelValue={(val: string | null) => field.update(val || null)}
-                // Focus stays on the field while its menu is open; leaving both is a blur.
-                onUpdate:focused={(focused: boolean) => field.onFocused(focused || menu.value)}
+                modelValue={time.value}
+                onUpdate:modelValue={updateValue}
+                onUpdate:focused={onTextFocused}
+                onUpdate:menu={onMenuOpen}
                 errorMessages={field.errorMessages()}
-                focused={menu.value || undefined}
-                readonly
-                // As VSelect; a plain text input may not have `aria-expanded`.
-                role="combobox"
-                // On the input, where focus is: VMenu marks only the wrapper it opens from.
-                aria-haspopup="dialog"
-                aria-expanded={menu.value ? "true" : "false"}
-                aria-controls={menu.value ? menuId() : undefined}
-                {...{ onKeydown }}
+                v-slots={slots}
                 {...field.inputAttrs()}
-                v-slots={{
-                    ...slots,
-                    // The app's own content goes next to the menu, as in VDateInput.
-                    default: () => [
-                        <VMenu
-                            modelValue={menu.value}
-                            onUpdate:modelValue={(open: boolean) => {
-                                menu.value = open;
-                                if (!open) field.onFocused(false);
-                            }}
-                            activator="parent"
-                            closeOnContentClick={false}
-                            disabled={locked()}
-                            minWidth={0}
-                            {...props.menuProps}
-                            id={menuId()}
-                        >
-                            <VTimePicker
-                                modelValue={value.value}
-                                onUpdate:modelValue={field.update}
-                                {...props.pickerProps}
-                            />
-                        </VMenu>,
-                        slots.default?.()
-                    ]
-                }}
             />
         );
     }
 });
 
 /**
- * A read-only text field with a `VTimePicker` in a menu, bound to the form field `name`
- * (an `HH:mm` string) and showing its validation error. Takes every VTextField prop, event
- * and slot; `picker-props` and `menu-props` go to the picker and its menu, as in VDateInput.
+ * A `v-time-input` (a text field with a time picker menu) bound to the form field `name`,
+ * showing its validation error. Stores `HH:mm`, or `HH:mm:ss` with `use-seconds`, and `null`
+ * once cleared. Takes every VTimeInput prop, event and slot: text field props such as
+ * `label` and `variant`, and picker props such as `format`, `min` and `max`.
  */
 export const VqTimePicker = VqTimePickerImpl as unknown as VqFieldComponent<
     typeof VqTimePickerImpl,
-    typeof VTextField
+    typeof VTimeInput
 >;
 /** The instance a template ref to `VqTimePicker` holds. */
 export type VqTimePicker = ComponentInstance<typeof VqTimePickerImpl>;

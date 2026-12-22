@@ -11,6 +11,8 @@ Breaking
     - Its `v-model` is typed `string | null` instead of `string`, as a cleared time is `null`
     - An initial value that isn't a time, such as `9:30 AM`, shows an empty field. It stays in the form's values until the user enters a time
 - `VqList` sends its page size as `itemsPerPage`, as `VqDataTable` does, instead of `page_size`, so one endpoint can serve both. An endpoint that reads only `page_size` falls back to its own page size, and the list may end too early. Read `itemsPerPage` there, or have the list send both with `:params="{ page_size: 10 }"`
+- `VqForm` / `useVqForm`: `success-response-handler` is removed, use `@success`. An app that still sets it gets no error, but its handler no longer runs. `@success` passes an `ApiResponse` instead of the body, so `body.data` is `response.getData()`, and `body.total` is `response.getField('total')`. Instead of the handler's second argument, use the form's template ref: `reset()` for `resetForm()`, and `setErrors()`
+- `VqList`: `hide-no-data` is removed. An empty `<template #no-data />` in the list does the same
 - The names deprecated in 1.0.0-beta.0 are removed. The replacements work in the earlier betas too, so an app can switch before it updates:
     - `VqDatatableItemAction`: `VqDataTableItemAction`
     - `useFormFilterRepository('users_filter')`: `useVqListControls('users')`
@@ -22,6 +24,7 @@ Changes in behaviour
 
 - Clearing a `VqDatePicker` or `VqTimePicker` stores `null`, like the other fields, instead of `undefined`. JSON leaves `undefined` out, so an update kept the old date on the server. An optional date in a yup schema needs `.nullable()`, as a clearable text field's does: `string().nullable()`
 - The `locale` option of `app.use(VqVuetify, { locale })` applies to that app only. Before, it set the strings of every app in the process, so server-rendered requests in different languages could mix. `setVqLocale` still applies to every app and wins over the option, and `resetVqLocale()` goes back to it
+- A click on `VqDataTableItemAction`'s button no longer reaches its table row, so it doesn't fire the table's `@click:row` as well. When its dialog closes, focus always goes back to the button. Before, it stayed on a field the user had moved to while the dialog was open
 - `VqDataTable` and `VqList` don't request again when a filter or `params` change leaves the query as it was, such as `null` becoming `""`, or a `VqTableFilter` without values leaving the page
 - A `VqTableFilter` with values that appears once its table or list has loaded, such as in a lazy tab, waits for `filter-debounce` like any filter change
 
@@ -41,6 +44,7 @@ Fixes
 - `VqDataTableItemAction`'s Confirm button has the `color` set on the component, such as `color="error"`, and its `icon` takes every kind of icon Vuetify does, a component included. Before, Confirm stayed `primary`, and an icon that isn't a string gave a warning
 - `VqTableFilter` takes `validate-on`, as `VqForm` does. Before, it had no effect
 - With `validate-on="blur"` and `rules`, a date typed into `VqDatePicker`, and the last entry typed into a `multiple` `VqCombobox`, are validated when the field loses focus. Before, the value from before the typing was, so a required field said it was required with the date in it
+- With `validate-on="blur"`, `VqColorPicker` isn't validated while the user picks a color in its menu. Before, a required field said it was required as soon as the picker was clicked
 - `VqForm` / `useVqForm` with `method="GET"` sends its values as the query. Before, they were in the body, which browsers drop
 - `VqAutocomplete` says "Loading items..." while its options load, and so does a server-rendered `VqDataTable`, instead of "No data available"
 - `useVqListControls(id)` and `VqDataTableItemAction` warn in the console when there is no mounted table or list with that `id`. Before, `reload()` and `reset()` did nothing, and `updateItem()` and `removeItem()` logged that the row was missing

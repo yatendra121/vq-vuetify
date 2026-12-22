@@ -272,16 +272,6 @@ describe("integration with @qnx/composables and @qnx/client", () => {
             expect(wrapper.emitted("success")).toHaveLength(1);
         });
 
-        it("passes the raw body to success-response-handler", async () => {
-            server.handler = () => ({ status: 200, data: { message: "Saved" } });
-            const handler = vi.fn();
-            const wrapper = mountForm({ successResponseHandler: handler });
-            await submit(wrapper);
-
-            expect(handler).toHaveBeenCalledWith({ message: "Saved" }, expect.anything());
-            expect(wrapper.emitted("success")).toBeUndefined();
-        });
-
         it("passes the AxiosError to error-response-handler", async () => {
             server.handler = () => ({ status: 422, data: { errorCode: "validation_failed" } });
             const handler = vi.fn();

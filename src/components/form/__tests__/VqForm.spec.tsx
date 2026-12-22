@@ -10,7 +10,7 @@ vi.mock("@qnx/composables", async (importOriginal) => ({
     useAsyncAxios: vi.fn()
 }));
 
-import { useAsyncAxios } from "@qnx/composables";
+import { useAsyncAxios, type ApiResponse } from "@qnx/composables";
 import { VqForm } from "../VqForm";
 import { VqTextField } from "../../fields/VqTextField";
 
@@ -51,13 +51,11 @@ describe("VqForm", () => {
         expect(wrapper.find(".probe").text()).toBe("create-user");
     });
 
-    it("posts via useAsyncAxios and calls the success handler with the response", async () => {
+    it("posts via useAsyncAxios and emits success with the response", async () => {
         const response = { data: { id: 1 }, ok: true };
         vi.mocked(useAsyncAxios).mockResolvedValue(response as never);
-        const successResponseHandler = vi.fn();
-
         const wrapper = mountForm(
-            { method: "POST", initialValues: { email: "a@b.c" }, successResponseHandler },
+            { method: "POST", initialValues: { email: "a@b.c" } },
             { default: () => <VqTextField name="email" /> }
         );
 
@@ -68,8 +66,8 @@ describe("VqForm", () => {
         const [calledAction, calledConfig] = vi.mocked(useAsyncAxios).mock.calls[0];
         expect(calledAction).toBe("users/create");
         expect(calledConfig).toMatchObject({ method: "POST", data: { email: "a@b.c" } });
-        expect(successResponseHandler).toHaveBeenCalledTimes(1);
-        expect(successResponseHandler.mock.calls[0][0]).toBe(response);
+        expect(wrapper.emitted("success")).toHaveLength(1);
+        expect((wrapper.emitted("success")![0][0] as ApiResponse).getData()).toEqual({ id: 1 });
     });
 
     it("routes rejections to the error handler", async () => {

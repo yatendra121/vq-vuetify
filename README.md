@@ -390,7 +390,7 @@ const onRequestError = (error: Error) => message.error(error.message)
 </template>
 ```
 
-`success-response-handler` gets the raw body instead; wrap it in `ApiSuccessResponse<T>` for typed data: `new ApiSuccessResponse<User>(body as { data: User }).getData()`. In an `error-response-handler`, `isApiErrorResponse(error.response?.data)` checks for an error body and `new ApiErrorResponse(body)` reads it.
+`response.getField('total')` reads a field the server put next to `data`. To clear the form after a save, call `reset()` on the form's template ref. In an `error-response-handler`, `isApiErrorResponse(error.response?.data)` checks for an error body and `new ApiErrorResponse(body)` reads it.
 
 **Loading a record to edit** with `useAxios` from `@qnx/composables`. The form resets to `initial-values` when they arrive:
 
@@ -568,7 +568,6 @@ For options loaded from the server, use `VqAutocomplete` with `action`; `VqSelec
 | `disabled`               | `boolean`  | `false`     | Disables every field and `VqSubmitBtn`, and blocks submitting |
 | `readonly`               | `boolean`  | `false`     | Makes every field read-only                      |
 | `formData`               | `boolean`  | `false`     | Submit as `multipart/form-data`                  |
-| `successResponseHandler` | `function` | —           | Custom success handler                           |
 | `errorResponseHandler`   | `function` | —           | Custom error handler                             |
 
 **Events**
@@ -818,7 +817,6 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. It
 | `search`   | `string` | —       | Sent as `search`; a change starts over from page 1 |
 | `params`   | `object` | —       | Extra query values; a change starts over from page 1 |
 | `filterDebounce` | `number` | `0` | Delay (ms) before a filter or `search` change refetches. Also settable with `defaults: { VqList: { filterDebounce } }` |
-| `hideNoData` | `boolean` | `false` | Hides the "No data available" row shown when nothing is loaded |
 | `selected` | `any` | — | VList's selected values, for `v-model:selected` with `selectable` |
 | `keepSelection` | `boolean` | `false` | Keeps the selection when a filter, `search`, `params` or `action` changes the items |
 | `loadMoreBtn` | `boolean` | `true` | Shows a "Load more" button below the list |
@@ -827,7 +825,7 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. It
 
 A response without a `total` still pages: a page shorter than `page-size` is the last one.
 
-**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`. `no-data` replaces the "No data available" row. When a page fails to load, the list shows `requestErrorMessage` and a Retry button where the load-more button goes (with `infinite`, at the end of the scroll); `error` replaces them, with `{ error, retry, props }` as on `VqDataTable`. The `default` and `load-more` slots also get `error`. The selection (`v-model:selected`) is cleared when a filter, `search`, `params` or `action` changes, unless `keep-selection` is set. `default` is the list's content; `load-more` replaces the button below the list. With `infinite`, `loading`, `empty` and `error` go to `VInfiniteScroll`. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails. A template ref has `reload()` (from the first page) and `loadMore()`.
+**Slots:** `default` and `load-more` both receive `{ items, loading, finished, loadMore }`. `no-data` replaces the "No data available" row; an empty one, `<template #no-data />`, hides it. When a page fails to load, the list shows `requestErrorMessage` and a Retry button where the load-more button goes (with `infinite`, at the end of the scroll); `error` replaces them, with `{ error, retry, props }` as on `VqDataTable`. The `default` and `load-more` slots also get `error`. The selection (`v-model:selected`) is cleared when a filter, `search`, `params` or `action` changes, unless `keep-selection` is set. `default` is the list's content; `load-more` replaces the button below the list. With `infinite`, `loading`, `empty` and `error` go to `VInfiniteScroll`. Other `VList` slots are forwarded. Without a `default` or `load-more` slot, `VList` renders `items` itself. Emits `error` when a fetch fails. A template ref has `reload()` (from the first page) and `loadMore()`.
 
 **`VqTableFilter`**
 

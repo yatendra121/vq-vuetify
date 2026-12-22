@@ -73,10 +73,6 @@ export const submitProps = {
         type: Boolean,
         default: false
     },
-    /** Handles a successful response instead of emitting `success`. */
-    successResponseHandler: {
-        type: Function as PropType<(response: ApiResponseValue, actions: SubmissionContext) => void>
-    },
     /**
      * Handles a failed request instead of the default: showing 422 field errors and
      * emitting `error` or `requestError`.
@@ -89,7 +85,7 @@ export const submitProps = {
 };
 
 export const submitEmits = {
-    /** The request succeeded (and no `successResponseHandler` is set). */
+    /** The request succeeded. */
     success: (_response: ApiResponse) => true,
     /**
      * The server answered with an error body: a 400 or 422, or a `@qnx/response` error (one
@@ -246,13 +242,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
             ...(!isGet && { data })
         })
             .then(
-                (response) => {
-                    if (props.successResponseHandler) {
-                        props.successResponseHandler(response, actions);
-                        return;
-                    }
-                    emit("success", toApiResponse(response));
-                },
+                (response) => emit("success", toApiResponse(response)),
                 (failure: unknown) => onFailure(failure, actions)
             )
             .finally(() => {

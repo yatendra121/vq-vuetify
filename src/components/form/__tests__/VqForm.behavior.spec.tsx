@@ -343,7 +343,7 @@ describe("VqForm behaviour", () => {
         expect(isBusy(wrapper)).toBe(false);
     });
 
-    it("does not report a throwing success handler as a failed request", async () => {
+    it("does not report a throwing success listener as a failed request", async () => {
         vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
         const rejections: unknown[] = [];
         const onRejection = (reason: unknown) => rejections.push(reason);
@@ -353,7 +353,7 @@ describe("VqForm behaviour", () => {
 
         const wrapper = mountForm({
             errorResponseHandler,
-            successResponseHandler: () => {
+            onSuccess: () => {
                 throw boom;
             }
         });

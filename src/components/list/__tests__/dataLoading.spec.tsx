@@ -301,7 +301,11 @@ describe("data loading", () => {
             expect(slotted.text()).toContain("Nothing yet");
             expect(slotted.text()).not.toContain("No data available");
 
-            const hidden = mount(() => <VqList action="posts" hideNoData />, plugins());
+            // An empty slot, `<template #no-data />`, hides the row.
+            const hidden = mount(
+                () => <VqList action="posts" v-slots={{ "no-data": () => [] }} />,
+                plugins()
+            );
             await settle();
             expect(hidden.text()).not.toContain("No data available");
         });

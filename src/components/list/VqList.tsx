@@ -30,14 +30,6 @@ const VqListImpl = defineComponent({
             type: Number as PropType<number>,
             default: 10
         },
-        /**
-         * Hides the "No data available" row shown when the list loaded no items. The
-         * `no-data` slot replaces that row.
-         */
-        hideNoData: {
-            type: Boolean,
-            default: false
-        },
         /** VList's selected items' values, for `v-model:selected` with `selectable`. */
         selected: {
             type: Array as PropType<unknown[]>,
@@ -224,7 +216,7 @@ const VqListImpl = defineComponent({
 
             // Loaded, and nothing came back.
             const noData =
-                finished.value && !loading.value && items.value.length === 0 && !props.hideNoData
+                finished.value && !loading.value && items.value.length === 0
                     ? (noDataSlot?.() ?? <VListItem title={t("$vuetify.noDataText")} />)
                     : undefined;
 

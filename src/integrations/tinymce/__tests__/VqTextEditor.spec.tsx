@@ -50,6 +50,14 @@ describe("VqTextEditor", () => {
         expect(editor().props()).toMatchObject({ disabled: false, readonly: true });
     });
 
+    // On the editor they would style the textarea that TinyMCE hides.
+    it("puts class and style on its root, as Vuetify's fields do", () => {
+        const wrapper = mountEditor({ class: "mb-4", style: "max-width: 600px" });
+        expect(wrapper.classes()).toEqual(expect.arrayContaining(["v-input", "mb-4"]));
+        expect(wrapper.attributes("style")).toContain("max-width: 600px");
+        expect(wrapper.find("textarea.tiny-stub").classes()).toEqual(["tiny-stub"]);
+    });
+
     it("shows its error like the other fields: red label, message row", async () => {
         const wrapper = mountEditor({ label: "Body", errorMessages: ["Too short"] });
         expect(wrapper.find(".v-input").classes()).toContain("v-input--error");

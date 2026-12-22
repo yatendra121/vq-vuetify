@@ -27,8 +27,8 @@ const defineLoadMoreBtn = (builtIn: boolean) =>
                     // A click while loading waits for that page instead of asking for another.
                     <VBtn
                         loading={vqList?.loading.value}
-                        {...defaults.value}
                         text={text("loadMore")}
+                        {...defaults.value}
                         {...{ onClick: () => vqList?.loadMore() }}
                         v-slots={slots}
                         {...attrs}

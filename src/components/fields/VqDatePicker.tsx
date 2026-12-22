@@ -1,4 +1,5 @@
 import { computed, defineComponent, type ExtractPublicPropTypes, type PropType } from "vue";
+import { useDate } from "vuetify";
 import { VDateInput } from "vuetify/components";
 import {
     useMenuFocus,
@@ -49,21 +50,28 @@ export const VqDatePicker = defineComponent({
         const value = field.value;
         const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, defaults, attrs);
 
-        // VDateInput works with Date objects; a stored calendar day becomes local midnight.
+        // VDateInput works with the dates of Vuetify's date adapter: Date objects, or those of
+        // the date library the app set. A stored calendar day becomes local midnight.
+        const adapter = useDate();
         const dates = computed(() => {
             const current = value.value;
             if (!current) return [];
             const list = Array.isArray(current) ? current : [current];
-            return list.map(parseDate).filter((date): date is Date => !!date);
+            return list
+                .map(parseDate)
+                .filter((date) => !!date)
+                .map((date) => adapter.date(date));
         });
         const inputValue = computed(() =>
             props.multiple ? dates.value : (dates.value[0] ?? null)
         );
 
-        const toStoredDate = (val: DateValue) =>
-            props.dateOnly && val instanceof Date ? formatDate(val) : val;
+        const toStoredDate = (val: unknown) => {
+            const date = adapter.toJsDate(val);
+            return props.dateOnly ? formatDate(date) : date;
+        };
 
-        const updateValue = (val: Value) =>
+        const updateValue = (val: unknown) =>
             field.update(
                 // Cleared: `null`, as Vuetify's inputs store. JSON leaves `undefined` out, so
                 // an update would keep the old date on the server.

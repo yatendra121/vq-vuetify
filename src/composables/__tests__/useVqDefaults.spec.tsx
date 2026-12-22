@@ -1,6 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
-import { defineComponent, h } from "vue";
+import { defineComponent, h, type Component } from "vue";
 import { createVuetify } from "vuetify";
 import { VSnackbarQueue } from "vuetify/components";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
@@ -9,6 +9,7 @@ import { useVqDefaults } from "../useVqDefaults";
 import { VqSubmitBtn } from "../../components/form/VqSubmitBtn";
 import { VqMessageQueue } from "../../components/feedback/VqMessageQueue";
 import { VqTextField } from "../../components/fields/VqTextField";
+import { VqListLoadMoreBtn } from "../../components/list/VqListLoadMoreBtn";
 
 type DefaultsOptions = NonNullable<NonNullable<Parameters<typeof createVuetify>[0]>["defaults"]>;
 
@@ -99,6 +100,13 @@ describe("Vuetify defaults", () => {
         it("keeps the app's defaults.VBtn", () => {
             expect(btn({ VBtn: { rounded: "xl" } })).toContain("rounded-xl");
         });
+    });
+
+    it("VqListLoadMoreBtn takes its text from the defaults, as VqSubmitBtn does", () => {
+        const text = (component: Component, name: string) =>
+            mount(component, plugins({ [name]: { text: "Mine" } })).text();
+        expect(text(VqSubmitBtn, "VqSubmitBtn")).toBe("Mine");
+        expect(text(VqListLoadMoreBtn, "VqListLoadMoreBtn")).toBe("Mine");
     });
 
     describe("fields", () => {

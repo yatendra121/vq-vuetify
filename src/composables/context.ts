@@ -25,6 +25,8 @@ export type VqListLoadStatus = "ok" | "empty" | "error";
 const key = <T>(name: string) => name as unknown as InjectionKey<T>;
 /** The form's `validate-on`, for its fields. */
 export const formValidateOnKey = key<Readonly<Ref<string | undefined>>>("vqFormValidateOn");
+/** Whether a `reset` event of the form is being handled, such as from a `type="reset"` button. */
+export const formResettingKey = key<() => boolean>("vqFormResetting");
 /** The id of the enclosing form. */
 export const formIdKey = key<Readonly<Ref<string | undefined>>>("formId");
 /** The id of the enclosing VqDataTable or VqList. */

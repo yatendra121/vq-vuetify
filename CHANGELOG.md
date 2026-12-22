@@ -66,6 +66,10 @@ Fixes
 - `VqOtpInput` and `VqTextEditor` take the message props of the other fields: `hint`, `persistent-hint`, `messages` and `max-errors`, and their types know `hide-details`, `error-messages`, `disabled` and `readonly`. Before, a hint ended up as an attribute in the HTML
 - `page`, `items-per-page`, `filter-debounce` and `VqTextEditor`'s `height` can be written as attributes, `items-per-page="25"`, as on Vuetify's components. Before, that gave a type error and a warning
 - `VqDataTable`'s `sort-by` takes a sort item without an `order`, as `VDataTableServer` does, and requests it ascending. Before, the header showed the column as sorted but the request left it out
+- `VqDatePicker` works with a date library set in Vuetify's `date: { adapter }`, such as Dayjs or Luxon. Before, it threw an error once it had a value
+- A `type="reset"` button in `VqForm` / `useVqForm` shows no error on the fields it resets. Before, a field with `validate-on="input"`, or one that showed an error, could say it was required with its starting value in it. Its `v-model` no longer becomes `null` in between either
+- `class` and `style` on `VqTextEditor` go on its outer element, as on the other fields. Before, they had no effect, as they were on the textarea that TinyMCE hides
+- `defaults: { VqListLoadMoreBtn: { text } }` sets the button's text, as it does for `VqSubmitBtn`
 
 Performance
 

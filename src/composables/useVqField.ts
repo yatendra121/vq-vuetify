@@ -15,7 +15,7 @@ import {
 } from "vue";
 import { FormContextKey, useField } from "vee-validate";
 import type { VInput } from "vuetify/components";
-import { formValidateOnKey } from "./context";
+import { formResettingKey, formValidateOnKey } from "./context";
 import { camelizeKeys } from "../utils/attrs";
 import type { ComponentInstance, TemplateComponent } from "../types";
 
@@ -199,6 +199,7 @@ export const useVqField = <T = unknown>(
     } = {}
 ) => {
     const formValidateOn = inject(formValidateOnKey, undefined);
+    const formResetting = inject(formResettingKey, undefined);
     const form = inject(FormContextKey, undefined);
     const label = options.label ?? (() => attrs.label as string | undefined);
 
@@ -244,8 +245,12 @@ export const useVqField = <T = unknown>(
 
     const mode = computed(() => props.validateOn ?? formValidateOn?.value ?? "submit");
 
-    const update = (value: unknown) =>
+    const update = (value: unknown) => {
+        // VForm empties its inputs before the form gets its starting values back. Validating
+        // the empty value would end after the reset, and show its error next to a valid one.
+        if (formResetting?.()) return;
         field.handleChange(value, mode.value.includes("input") || !!field.errorMessage.value);
+    };
 
     const focused = ref(false);
     const onFocused = async (value: boolean) => {

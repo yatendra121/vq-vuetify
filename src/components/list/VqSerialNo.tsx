@@ -4,9 +4,9 @@ import { rowNumberKey } from "../../composables/context";
 import type { ComponentInstance } from "../../types";
 
 /**
- * Prepends the `#` column that `VqSerialNo` renders, as the table's `serial-no` does. Each header is a Vuetify
- * `DataTableHeader`, so its options (`title`, `key`, `align`, `sortable`, ...) are
- * suggested and checked.
+ * Prepends the `#` column that `VqSerialNo` renders, as the table's `serial-no` does. Each
+ * header is a Vuetify `DataTableHeader`, so its options (`title`, `key`, `align`,
+ * `sortable`, ...) are suggested and checked.
  *
  * @example
  * const headers = collectVqHeaders([{ title: "Name", key: "name", align: "start" }]);

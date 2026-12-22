@@ -2,6 +2,7 @@ import { mount, flushPromises, type VueWrapper } from "@vue/test-utils";
 import { h, ref, type Component } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
+import { VuetifyDateAdapter } from "vuetify/date/adapters/vuetify";
 import {
     VAutocomplete,
     VColorInput,
@@ -170,6 +171,39 @@ describe("field wrappers behaviour", () => {
                 const { d } = await pick({}, null);
                 expect(d).toBeNull();
             });
+        });
+
+        // Such as Dayjs or Luxon, set with `createVuetify({ date: { adapter } })`.
+        it("works with the dates of the app's date library", async () => {
+            class LibraryDate {
+                constructor(readonly native: Date) {}
+            }
+            const wrap = (value: unknown) =>
+                value instanceof Date ? new LibraryDate(value) : value;
+            const unwrap = (value: unknown) =>
+                value instanceof LibraryDate ? value.native : value;
+            /** Vuetify's own adapter, but the dates it gives and takes are LibraryDates. */
+            const adapter = new Proxy(new VuetifyDateAdapter({ locale: "en-US" }) as any, {
+                get: (own, key) =>
+                    key === "toJsDate"
+                        ? (date: LibraryDate) => date.native
+                        : typeof own[key] !== "function"
+                          ? own[key]
+                          : (...args: unknown[]) => wrap(own[key](...args.map(unwrap)))
+            });
+            const wrapper = mount(VqForm, {
+                props: { action: "x", initialValues: { d: "2024-01-15" } },
+                slots: { default: () => <VqDatePicker name="d" /> },
+                global: { plugins: [createVuetify({ date: { adapter } }), pinia] }
+            });
+            const text = () => wrapper.find("input").element.value;
+            expect(text()).toBe("01/15/2024");
+
+            const picked = new LibraryDate(new Date(2024, 0, 20));
+            wrapper.findComponent(VDateInput).vm.$emit("update:modelValue", picked);
+            await settle();
+            expect(text()).toBe("01/20/2024");
+            expect((wrapper.vm as unknown as VqForm).values).toEqual({ d: "2024-01-20" });
         });
 
         it("passes VDateInput's own props through", () => {

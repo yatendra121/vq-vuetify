@@ -314,6 +314,51 @@ describe("field binding", () => {
         expect(wrapper.text()).not.toContain("Name is required");
     });
 
+    // VForm empties its inputs on reset, which must not validate them as empty.
+    it("a reset button shows no error next to the starting value", async () => {
+        const changes: unknown[] = [];
+        const wrapper = mount(
+            () => (
+                <VqForm action="users" validateOn="input" initialValues={{ name: "Ann" }}>
+                    <VqTextField
+                        name="name"
+                        rules={[required]}
+                        onUpdate:modelValue={(value: unknown) => changes.push(value)}
+                    />
+                </VqForm>
+            ),
+            plugins()
+        );
+        for (const typed of ["Bob", ""]) {
+            await type(wrapper, typed);
+            await wrapper.find("form").trigger("reset");
+            await settle();
+            expect(wrapper.find("input").element.value).toBe("Ann");
+            expect(wrapper.find("input").attributes("aria-invalid")).toBeUndefined();
+        }
+        expect(changes).toEqual(["Bob", "Ann", "", "Ann"]);
+        // And the field takes changes again.
+        await type(wrapper, "");
+        expect(wrapper.find(".v-messages").text()).toBe("Name is required");
+    });
+
+    it("keeps taking changes after a reset the app cancels", async () => {
+        const cancel = { onResetCapture: (e: Event) => e.stopImmediatePropagation() };
+        const wrapper = mount(
+            () => (
+                <VqForm action="users" {...cancel}>
+                    <VqTextField name="name" />
+                </VqForm>
+            ),
+            plugins()
+        );
+        await type(wrapper, "Ann");
+        await wrapper.find("form").trigger("reset");
+        await type(wrapper, "Bob");
+        await submit(wrapper);
+        expect(sent()).toEqual([{ name: "Bob" }]);
+    });
+
     describe("VqCheckbox default", () => {
         it("submits false when left unchecked, and the false-value if set", async () => {
             const wrapper = mount(

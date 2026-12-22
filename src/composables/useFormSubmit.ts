@@ -21,7 +21,7 @@ import { isResponseBody, toApiResponse } from "../utils/apiResponse";
 import { withQuery } from "../utils/query";
 import { useReportError } from "../utils/reportError";
 import { useFormStore } from "../stores/form";
-import { formIdKey, formValidateOnKey } from "./context";
+import { formIdKey, formResettingKey, formValidateOnKey } from "./context";
 import type { VqValidateOn } from "./useVqField";
 
 import type {
@@ -184,6 +184,9 @@ export const useFormSubmit = <TValues extends GenericObject>(
         formValidateOnKey,
         computed(() => props.validateOn)
     );
+    // The event knows when it is over (phase 0), also when a listener of the app stops it.
+    let resetEvent: Event | undefined;
+    provide(formResettingKey, () => !!resetEvent?.eventPhase);
     const state = reactive({ busy: loading, disabled: computed(() => props.disabled) });
     onMounted(() => (forms[getFormId()] = state));
     watch(getFormId, (id, oldId) => {
@@ -299,8 +302,8 @@ export const useFormSubmit = <TValues extends GenericObject>(
     });
 
     // A Vuetify VForm, so `disabled` and `readonly` reach every Vuetify input inside it.
-    // VForm's own reset empties its inputs; resetting the vee-validate form afterwards
-    // restores the initial values instead.
+    // VForm's own reset empties its inputs, which the Vq* ones ignore; resetting the
+    // vee-validate form afterwards restores their initial values.
     return () =>
         h(
             VForm,
@@ -310,6 +313,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
                     disabled: props.disabled,
                     readonly: props.readonly,
                     onSubmit: submit,
+                    onResetCapture: (event: Event) => (resetEvent = event),
                     onReset: () => form.resetForm()
                 },
                 defaults.value,

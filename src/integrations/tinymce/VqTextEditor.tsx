@@ -1,4 +1,4 @@
-import { computed, defineComponent, mergeProps, PropType } from "vue";
+import { computed, defineComponent, mergeProps, type HTMLAttributes, type PropType } from "vue";
 import TinyEditor from "@tinymce/tinymce-vue";
 import { useTheme } from "vuetify";
 import { VInput, VLabel } from "vuetify/components";
@@ -106,8 +106,12 @@ const VqTextEditorImpl = defineComponent({
         return () => {
             const messages = field.errorMessages();
             const split = splitInputAttrs(mergeProps(defaults.value, field.inputAttrs()));
+            // On the root, as on Vuetify's fields: TinyMCE hides the element it gets.
+            const { class: className, style, ...editorAttrs } = split.rest as HTMLAttributes;
             return (
                 <VInput
+                    class={className}
+                    style={style}
                     errorMessages={messages}
                     focused={field.focused.value}
                     {...split.input}
@@ -148,7 +152,7 @@ const VqTextEditorImpl = defineComponent({
                                         ...props.init
                                     }}
                                     tinymce-script-src={props.tinymceScriptSrc}
-                                    {...split.rest}
+                                    {...editorAttrs}
                                 ></TinyEditor>
                             </div>
                         )

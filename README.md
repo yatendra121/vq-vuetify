@@ -200,7 +200,7 @@ createVuetify({
 
 Import it where you use it, `import { VqTextEditor } from '@qnx/vuetify/integrations'`, or register it for the whole app with `app.use(VqIntegrations)`, that entry's default export.
 
-The editor switches to TinyMCE's dark skin when the current Vuetify theme is dark; pass `is-dark` to force one or the other. Its label and error use Vuetify's `VLabel` and `VMessages`.
+The editor switches to TinyMCE's dark skin when the current Vuetify theme is dark; pass `is-dark` to force one or the other. TinyMCE's skins are stylesheets for the whole page, so don't show a light and a dark editor together: both get the skin that loaded last. Its label and error use Vuetify's `VLabel` and `VMessages`.
 
 ### Bundle size
 
@@ -442,6 +442,8 @@ const archive = async (user: User) => {
 `@qnx/composables` re-exports everything from `@qnx/client`, and also has `objectToQueryString` and `objectToFormData` for building a query or a multipart body yourself.
 
 ### Theming with Vuetify defaults
+
+The package has no CSS of its own. Its components are Vuetify's, in the colours of the active theme, so dark mode, custom themes and `<v-theme-provider>` work as they do in Vuetify. A few of them are laid out with Vuetify's utility classes, which are part of `vuetify/styles`. An app that imports only `vuetify/styles/core` needs `vuetify/styles/utilities` too.
 
 Vq components read their look from `createVuetify({ defaults })` under their own name, just like Vuetify's components, so you can restyle them once for the whole app. Any prop of the Vuetify component they render can be set there, `class` and `style` too, and a prop set on the component still wins:
 

@@ -99,6 +99,16 @@ describe("VqForm behaviour", () => {
         expect(disabled()).toEqual([false, false]);
     });
 
+    it("keeps its submit button loading when its id changes during the request", async () => {
+        vi.mocked(useAsyncAxios).mockReturnValue(new Promise(() => {}) as never);
+        const wrapper = mountForm();
+        await wrapper.find("form").trigger("submit");
+        await flushPromises();
+        await wrapper.setProps({ id: "g" });
+        await flushPromises();
+        expect(isBusy(wrapper)).toBe(true);
+    });
+
     // An inline `:initial-values="{ ... }"` is a new object on every parent render.
     const mountWithInlineValues = () => {
         const email = ref("a@b.c");

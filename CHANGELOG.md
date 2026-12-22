@@ -51,7 +51,7 @@ Performance
 
 Internal
 
-- Less code behind the same exports: the JavaScript is 7% smaller gzipped and the main type file 29% smaller. A table or list keeps its own rows instead of storing them in Pinia, so they no longer show in the Pinia devtools
+- Less code and smaller type files behind the same exports. A table or list keeps its own rows instead of storing them in Pinia, so they no longer show in the Pinia devtools
 
 ## 1.0.0-beta.1 (2026-12-21)
 

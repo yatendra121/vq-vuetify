@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onScopeDispose, watch } from "vue";
+import { computed, onBeforeUnmount, watch } from "vue";
 import { useListFilterStore } from "../stores/listFilter";
 import { buildListQuery } from "../utils/query";
 
@@ -7,10 +7,8 @@ interface UseListFilterOptions {
     onChange: () => void;
     /** `reload()` was requested through useFormFilterRepository. */
     onReload: () => void;
-    /** `reset()` was requested through useFormFilterRepository. */
+    /** `reset()` was requested, or a filter registered with values after the list did. */
     onReset: () => void;
-    /** Delay in ms before `onChange` runs; `0` runs it straight away. */
-    debounce: () => number;
     /** Rows with these ids were deleted or removed. */
     onRemoved: (itemIds: (string | number)[]) => void;
 }
@@ -42,16 +40,11 @@ export const useListFilter = (getFilterId: () => string, options: UseListFilterO
 
     const values = computed(() => entry()?.values);
 
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const clearTimer = () => clearTimeout(timer);
-
     watch(
         () => entry()?.reloadRequired,
         (required) => {
             if (!required) return;
             store.setReloadValue(getFilterId(), false);
-            // The reload fetches the current filter values, so a pending change is covered.
-            clearTimer();
             options.onReload();
         }
     );
@@ -61,7 +54,6 @@ export const useListFilter = (getFilterId: () => string, options: UseListFilterO
         (required) => {
             if (!required) return;
             store.setResetValue(getFilterId(), false);
-            clearTimer();
             options.onReset();
         }
     );
@@ -82,21 +74,13 @@ export const useListFilter = (getFilterId: () => string, options: UseListFilterO
             if (oldVal === undefined) {
                 // A filter placed after the list registers once the list has already
                 // asked for its first page. Refetch only if its values change the query.
-                if (newVal && buildListQuery(newVal)) {
-                    clearTimer();
-                    options.onChange();
-                }
+                if (newVal && buildListQuery(newVal)) options.onReset();
                 return;
             }
-            clearTimer();
-            const delay = options.debounce();
-            if (delay > 0) timer = setTimeout(options.onChange, delay);
-            else options.onChange();
+            options.onChange();
         },
         { deep: true }
     );
-
-    onScopeDispose(clearTimer);
 
     onBeforeUnmount(() => {
         stopKeepingEntry();

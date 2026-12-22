@@ -2,7 +2,7 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import { createPinia, setActivePinia } from "pinia";
-import { reactive } from "vue";
+import { nextTick, reactive, ref } from "vue";
 import { CanceledError } from "axios";
 import { VDataTableServer, VList } from "vuetify/components";
 
@@ -18,6 +18,8 @@ import {
     VqDataTableItemAction,
     VqForm,
     VqList,
+    VqTableFilter,
+    VqTextField,
     useVqListControls
 } from "../../..";
 
@@ -251,5 +253,63 @@ describe("VqList after removeItem()", () => {
         await more;
         expect(pages()).toEqual([2, 1]);
         expect(shown()).toEqual(ids(1, 5));
+    });
+});
+
+describe("reload() while a change waits for filter-debounce", () => {
+    const mountFiltered = async (search = ref("")) => {
+        const selected = ref([1, 2]);
+        const wrapper = mount(
+            () => [
+                <VqTableFilter id="users">
+                    <VqTextField name="name" />
+                </VqTableFilter>,
+                <VqDataTable
+                    id="users"
+                    action="users"
+                    headers={headers}
+                    page={3}
+                    search={search.value}
+                    filterDebounce={40}
+                    showSelect
+                    modelValue={selected.value}
+                    onUpdate:modelValue={(value: any) => (selected.value = value)}
+                />
+            ],
+            plugins()
+        );
+        await flushPromises();
+        request.mockClear();
+        const reload = async () => {
+            useVqListControls("users").reload();
+            await flushPromises();
+            await new Promise((resolve) => setTimeout(resolve, 80));
+            await flushPromises();
+        };
+        return { wrapper, selected, reload };
+    };
+
+    it("goes to page 1 without the selection, once, for a filter", async () => {
+        const { wrapper, selected, reload } = await mountFiltered();
+        await wrapper.find("input").setValue("ann");
+        await reload();
+        expect(urls()).toEqual(["users?name=ann&page=1&itemsPerPage=10"]);
+        expect(selected.value).toEqual([]);
+
+        // Nothing waits any more: the next one stays on its page.
+        selected.value = [4];
+        await reload();
+        expect(urls()).toHaveLength(2);
+        expect(selected.value).toEqual([4]);
+    });
+
+    it("goes to page 1 without the selection, once, for search", async () => {
+        const search = ref("");
+        const { selected, reload } = await mountFiltered(search);
+        search.value = "ann";
+        await nextTick();
+        await reload();
+        expect(urls()).toEqual(["users?search=ann&page=1&itemsPerPage=10"]);
+        expect(selected.value).toEqual([]);
     });
 });

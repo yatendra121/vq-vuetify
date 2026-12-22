@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref, toRaw, watch } from "vue";
+import { onScopeDispose, ref, toRaw, watch } from "vue";
 import { useListFilter } from "./useListFilter";
 import { watchParams } from "./useListFetch";
 import { withoutIds } from "../utils/selection";
@@ -33,7 +33,6 @@ interface UseListSourceOptions {
  */
 export const useListSource = (options: UseListSourceOptions) => {
     const { props } = options;
-    const debounce = () => props.filterDebounce ?? 0;
 
     const selected = ref(options.selection());
     watch(options.selection, (value) => (selected.value = value));
@@ -42,37 +41,41 @@ export const useListSource = (options: UseListSourceOptions) => {
         options.onSelect(value);
     };
 
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const clearTimer = () => {
+        clearTimeout(timer);
+        timer = undefined;
+    };
+    onScopeDispose(clearTimer);
     const startOver = () => {
+        // Whatever starts it over reads the current values, so a waiting change is covered.
+        clearTimer();
         if (options.isMounted() && !props.keepSelection && selected.value?.length) select([]);
         return options.reloadFromFirstPage();
     };
+    /** For values the user types: waits for `filter-debounce`. */
+    const startOverSoon = () => {
+        clearTimer();
+        const delay = props.filterDebounce ?? 0;
+        if (delay > 0) timer = setTimeout(startOver, delay);
+        else startOver();
+    };
 
     const { values: filterValues } = useListFilter(options.filterId, {
-        onChange: startOver,
-        onReload: options.onReload,
+        onChange: startOverSoon,
+        // With a change waiting, the reload would show its rows on the old page.
+        onReload: () => (timer === undefined ? options.onReload() : startOver()),
         onReset: startOver,
         onRemoved: (ids) => {
             if (!Array.isArray(selected.value)) return;
             const kept = withoutIds(selected.value, ids, options.itemValue());
             if (kept.length !== selected.value.length) select(kept);
-        },
-        debounce
+        }
     });
 
     watch([() => props.action, () => props.method], startOver);
     watchParams(() => props.params, startOver);
-
-    let searchTimer: ReturnType<typeof setTimeout> | undefined;
-    onBeforeUnmount(() => clearTimeout(searchTimer));
-    watch(
-        () => props.search,
-        () => {
-            clearTimeout(searchTimer);
-            const delay = debounce();
-            if (delay > 0) searchTimer = setTimeout(startOver, delay);
-            else startOver();
-        }
-    );
+    watch(() => props.search, startOverSoon);
 
     /** The query values of a request, before paging and sorting. */
     const query = (): Record<string, unknown> => ({

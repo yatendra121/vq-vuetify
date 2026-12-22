@@ -13,6 +13,10 @@ Fixes
 - `VqForm` / `useVqForm` log a failed submit when nothing listens for `error` and it isn't fully shown on the fields: an error body without field errors, such as a 403 with an `errorCode`, or an error for a name no field has, such as `tags.0`. Before, the submit seemed to do nothing
 - Types: `VqSelect`, `VqCombobox`, `VqCheckbox`, `VqSwitch`, `VqRadioGroup` and `VqDatePicker` report a missing `name`, an unsupported `validate-on` and Vuetify's rule aliases (`['required', 1]`) in templates, as the other fields do, and `VqDatePicker` accepts its own `date-only`
 
+Performance
+
+- Typing in a field of `VqForm` / `useVqForm` no longer renders the form's whole slot again, and with it every field that has inline `rules`, `items` or a slot. The slot renders again only for the slot props it uses: `values`, `errors`, `meta` or `loading`
+
 ## 1.0.0-beta.1 (2026-12-21)
 
 New components

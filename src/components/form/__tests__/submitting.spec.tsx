@@ -9,7 +9,7 @@ vi.mock("@qnx/composables", async (importOriginal) => ({
 }));
 
 import { useAsyncAxios } from "@qnx/composables";
-import { VqForm, VqSelect, VqTextField } from "../../..";
+import { VqForm, VqSelect, VqTextField, type VqFormSlotProps } from "../../..";
 import { httpError } from "../../../__tests__/httpError";
 
 const request = vi.mocked(useAsyncAxios);
@@ -71,5 +71,72 @@ describe("an error the fields don't show", () => {
         await submit({ onError });
         expect(onError).toHaveBeenCalledOnce();
         expect(log).not.toHaveBeenCalled();
+    });
+});
+
+describe("the form's slot", () => {
+    const mountCounted = (Content: (form: VqFormSlotProps) => unknown) => {
+        const pinia = createPinia();
+        setActivePinia(pinia);
+        const updates: string[] = [];
+        const wrapper = mount(
+            () => <VqForm action="users">{{ default: (form: VqFormSlotProps) => Content(form) }}</VqForm>,
+            {
+                global: {
+                    plugins: [createVuetify(), pinia],
+                    mixins: [
+                        {
+                            beforeUpdate(this: { $options: { name?: string }; name?: string }) {
+                                if (this.$options.name === "VqTextField") updates.push(this.name!);
+                            }
+                        }
+                    ]
+                }
+            }
+        );
+        return { wrapper, updates };
+    };
+    // Rules written inline are a new array, and so an update of the field, on every render.
+    const fields = () =>
+        ["a", "b", "c"].map((name) => <VqTextField name={name} rules={[(v) => v !== "bad"]} />);
+
+    it("isn't rendered again while the user types, only the field is", async () => {
+        const { wrapper, updates } = mountCounted(fields);
+        await settle();
+        updates.length = 0;
+
+        await wrapper.find("input").setValue("x");
+        await settle();
+        expect(new Set(updates)).toEqual(new Set(["a"]));
+    });
+
+    it("still follows every slot prop it reads", async () => {
+        let finish = (_value: unknown) => {};
+        request.mockReturnValue(new Promise((resolve) => (finish = resolve)) as never);
+        const { wrapper } = mountCounted((form) => [
+            fields(),
+            <output>
+                {[form.values.a, form.errors.a, form.meta.dirty, form.loading].map(String).join()}
+            </output>
+        ]);
+        const output = () => wrapper.find("output").text();
+        await settle();
+        expect(output()).toBe("undefined,undefined,false,false");
+
+        await wrapper.find("input").setValue("x");
+        await settle();
+        expect(output()).toBe("x,undefined,true,false");
+
+        await wrapper.find("form").trigger("submit");
+        await settle();
+        expect(output()).toBe("x,undefined,true,true");
+        finish({ data: {} });
+        await settle();
+        expect(output()).toBe("x,undefined,true,false");
+
+        const form = wrapper.findComponent({ name: "VqForm" }).vm as unknown as VqForm;
+        form.setErrors({ a: "Taken." });
+        await settle();
+        expect(output()).toBe("x,Taken.,true,false");
     });
 });

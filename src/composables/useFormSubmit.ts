@@ -268,11 +268,19 @@ export const useFormSubmit = <TValues extends GenericObject>(
         emit("invalid", context);
     });
 
+    // Getters, so the slot depends only on what it reads: `meta` and `errors` change with
+    // nearly every keystroke, and reading them here would render the whole slot each time.
     const slotProps = (): VqFormSlotProps<TValues> => ({
         values: form.values,
-        errors: form.errors.value,
-        meta: form.meta.value,
-        loading: loading.value
+        get errors() {
+            return form.errors.value;
+        },
+        get meta() {
+            return form.meta.value;
+        },
+        get loading() {
+            return loading.value;
+        }
     });
 
     // Refs here are unwrapped on the template ref, like a component's own state. Its

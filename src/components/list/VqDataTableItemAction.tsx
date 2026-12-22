@@ -51,7 +51,7 @@ const VqDataTableItemActionImpl = defineComponent({
             type: String as PropType<string>,
             default: undefined
         },
-        /** URL of the request; `/{itemId}` is appended. */
+        /** URL of the request; `/{itemId}` is appended to its path. */
         action: {
             type: String as PropType<string>,
             required: true
@@ -154,7 +154,9 @@ const VqDataTableItemActionImpl = defineComponent({
             loading.value = true;
             abortController = new AbortController();
             // Encoded: an id such as `a/b` or `x?y` is one path segment.
-            const url = `${props.action}/${encodeURIComponent(String(props.itemId))}`;
+            // It goes at the end of the path, before a query the action may have.
+            const id = encodeURIComponent(String(props.itemId));
+            const url = props.action.replace(/(?=\?|$)/, `/${id}`);
             useAsyncAxios<ApiResponseValue>(url, {
                 method: props.method,
                 signal: abortController.signal

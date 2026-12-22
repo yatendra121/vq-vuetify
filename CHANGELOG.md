@@ -1,3 +1,9 @@
+## 1.0.0-beta.2 (unreleased)
+
+Fixes
+
+- An `action` that already has a query, such as `users?role=admin`, works on `VqDataTable`, `VqList`, `VqAutocomplete` and `VqDataTableItemAction`. Before, a table requested `users?role=admin?page=1`, and a row action put the id after the query
+
 ## 1.0.0-beta.1 (2026-12-21)
 
 New components

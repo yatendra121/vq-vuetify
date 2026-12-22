@@ -1,6 +1,6 @@
 import { nextTick, onBeforeUnmount, onMounted, watch, type Ref } from "vue";
 import { useAsyncAxios } from "@qnx/composables";
-import { buildListQuery } from "../utils/query";
+import { buildListQuery, withQuery } from "../utils/query";
 import { readListPage, type ListPage } from "../utils/listPage";
 import { isAbortError } from "../utils/abort";
 import { useReportError } from "../utils/reportError";
@@ -31,10 +31,9 @@ export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) =>
         current = controller;
 
         const { action, params = {}, method } = request;
-        const query = buildListQuery(params);
         loading.value = true;
         try {
-            const body = await useAsyncAxios(query ? `${action}?${query}` : action, {
+            const body = await useAsyncAxios(withQuery(action, buildListQuery(params)), {
                 method,
                 signal: controller.signal
             });

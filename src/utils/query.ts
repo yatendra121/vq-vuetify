@@ -6,3 +6,10 @@ import { objectToQueryString } from "@qnx/composables";
  * are left out, as `objectToQueryString` does.
  */
 export const buildListQuery = (params: Record<string, unknown>) => objectToQueryString(params);
+
+/**
+ * Internal — `url` with `query` added, after the query it may already have:
+ * `users?role=admin` becomes `users?role=admin&page=1`.
+ */
+export const withQuery = (url: string, query: string) =>
+    query ? `${url}${url.includes("?") ? "&" : "?"}${query}` : url;

@@ -22,6 +22,7 @@ import {
     VqTextField,
     useVqListControls
 } from "../../..";
+import { fakeTimers, wait } from "../../../__tests__/timers";
 
 const request = vi.mocked(useAsyncAxios);
 const urls = () => request.mock.calls.map(([url]) => decodeURIComponent(String(url)));
@@ -355,6 +356,7 @@ describe("what starts the rows over", () => {
 
 describe("reload() while a change waits for filter-debounce", () => {
     const mountFiltered = async (search = ref("")) => {
+        fakeTimers();
         const selected = ref([1, 2]);
         const wrapper = mount(
             () => [
@@ -380,7 +382,7 @@ describe("reload() while a change waits for filter-debounce", () => {
         const reload = async () => {
             useVqListControls("users").reload();
             await flushPromises();
-            await new Promise((resolve) => setTimeout(resolve, 80));
+            await wait(80);
             await flushPromises();
         };
         return { wrapper, selected, reload };

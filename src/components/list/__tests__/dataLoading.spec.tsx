@@ -11,10 +11,11 @@ vi.mock("@qnx/composables", async (importOriginal) => ({
 
 import { useAsyncAxios } from "@qnx/composables";
 import { VqDataTable, VqList, VqListLoadMoreBtn, VqTableFilter, VqTextField } from "../../..";
+import { fakeTimers, wait } from "../../../__tests__/timers";
 
 const settle = async (ms = 30) => {
     await flushPromises();
-    await new Promise((r) => setTimeout(r, ms));
+    await wait(ms);
     await flushPromises();
 };
 const urls = () =>
@@ -62,6 +63,7 @@ describe("data loading", () => {
         });
 
         it("waits filter-debounce before sending search", async () => {
+            fakeTimers();
             const search = ref("");
             mount(
                 () => (
@@ -69,7 +71,6 @@ describe("data loading", () => {
                         action="users"
                         headers={headers}
                         search={search.value}
-                        // Wide enough that a slow, loaded test run still checks inside it.
                         filterDebounce={400}
                     />
                 ),
@@ -90,9 +91,9 @@ describe("data loading", () => {
         });
 
         it("takes filter-debounce from Vuetify defaults", async () => {
+            fakeTimers();
             const search = ref("");
             const vuetify = createVuetify({
-                // Wide enough that a slow, loaded test run still checks inside it.
                 defaults: { VqDataTable: { filterDebounce: 300 } }
             });
             mount(
@@ -101,9 +102,9 @@ describe("data loading", () => {
             );
             await settle();
             search.value = "a";
-            await settle(10);
+            await settle(299);
             expect(urls()).toHaveLength(1);
-            await settle(400);
+            await settle(1);
             expect(urls()).toHaveLength(2);
         });
 

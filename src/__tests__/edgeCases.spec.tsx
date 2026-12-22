@@ -26,11 +26,12 @@ import VqIntegrations from "../integrations";
 import { config as editorConfig, setConfig } from "../integrations/tinymce/config";
 import { useAutoId } from "../composables/context";
 import { httpError } from "./httpError";
+import { fakeTimers, wait } from "./timers";
 
 // vee-validate debounces schema validation by 5ms.
 const settle = async (ms = 20) => {
     await flushPromises();
-    await new Promise((r) => setTimeout(r, ms));
+    await wait(ms);
     await flushPromises();
 };
 const urls = () => vi.mocked(useAsyncAxios).mock.calls.map(([url]) => decodeURIComponent(url));
@@ -186,6 +187,7 @@ describe("edge cases", () => {
         });
 
         it("waits filter-debounce before sending search", async () => {
+            fakeTimers();
             vi.mocked(useAsyncAxios).mockResolvedValue(page(items(1)) as never);
             const search = ref("");
             mount(

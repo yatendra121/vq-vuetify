@@ -17,6 +17,7 @@ import { VqTableFilter } from "../VqTableFilter";
 import { VqTextField } from "../../fields/VqTextField";
 import { VqDataTableItemAction } from "../VqDataTableItemAction";
 import { useVqListControls } from "../../../composables/useListControls";
+import { fakeTimers, wait } from "../../../__tests__/timers";
 
 const page = (items: unknown[], total: number) => ({ data: { data: items, total } });
 const urls = () => vi.mocked(useAsyncAxios).mock.calls.map(([url]) => decodeURIComponent(url));
@@ -519,6 +520,7 @@ describe("list & table behaviour", () => {
         });
 
         it("debounces filter changes when filterDebounce is set", async () => {
+            fakeTimers();
             const wrapper = mount(Pair, { props: { debounce: 30 }, ...plugins() });
             await flushPromises();
             const before = urls().length;
@@ -529,7 +531,7 @@ describe("list & table behaviour", () => {
             await flushPromises();
             expect(urls().length).toBe(before);
 
-            await new Promise((r) => setTimeout(r, 60));
+            await wait(60);
             await flushPromises();
 
             expect(urls().length).toBe(before + 1);
@@ -537,6 +539,7 @@ describe("list & table behaviour", () => {
         });
 
         it("drops a pending debounced change when reset() refetches first", async () => {
+            fakeTimers();
             const wrapper = mount(Pair, { props: { debounce: 30 }, ...plugins() });
             await flushPromises();
             const before = urls().length;
@@ -544,7 +547,7 @@ describe("list & table behaviour", () => {
             await wrapper.find("input").setValue("a");
             useVqListControls("l").reset();
             await flushPromises();
-            await new Promise((r) => setTimeout(r, 60));
+            await wait(60);
             await flushPromises();
 
             expect(urls().length).toBe(before + 1);

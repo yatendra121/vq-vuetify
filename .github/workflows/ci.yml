@@ -45,6 +45,10 @@ jobs:
             - name: Lint
               run: pnpm exec eslint .
 
+            # `pnpm format` fixes what this finds.
+            - name: Format
+              run: pnpm exec prettier --check .
+
             # Fails below the coverage thresholds in vitest.config.ts.
             - name: Test
               run: pnpm test:coverage

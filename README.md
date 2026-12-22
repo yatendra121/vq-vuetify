@@ -560,7 +560,7 @@ For options loaded from the server, use `VqAutocomplete` with `action`; `VqSelec
 | ------------------------ | ---------- | ----------- | ------------------------------------------------ |
 | `id`                     | `string`   | generated   | Form id, needed only for a `VqSubmitBtn` outside the form (`form="id"`) |
 | `action`                 | `string`   | —           | API endpoint for submission *(required)*         |
-| `method`                 | `string`   | `"POST"`    | HTTP method                                      |
+| `method`                 | `string`   | `"POST"`    | HTTP method; `GET` sends the values as the query |
 | `initialValues`          | `object`   | `undefined` | Initial values — form resets when this changes   |
 | `validationSchema`       | `object`   | `undefined` | Yup validation schema. It can be swapped later, but vee-validate ignores one first set after the form is created; change the form's `key` to recreate it |
 | `valuesSchema`           | `object`   | `undefined` | Maps nested response fields to flat form fields  |

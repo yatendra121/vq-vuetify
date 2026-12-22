@@ -12,6 +12,7 @@ import {
 import { VForm } from "vuetify/components";
 import { ApiResponse, objectToFormData, readErrorResponse, useAsyncAxios } from "@qnx/composables";
 import { isResponseBody, toApiResponse } from "../utils/apiResponse";
+import { buildListQuery, withQuery } from "../utils/query";
 import { useReportError } from "../utils/reportError";
 import { useFormStore } from "../stores/form";
 import { provideFormId, provideFormValidateOn } from "./context";
@@ -35,7 +36,7 @@ export const submitProps = {
         type: String as PropType<string>,
         required: true as const
     },
-    /** HTTP method of the request. */
+    /** HTTP method of the request. `GET` sends the values as the query. */
     method: {
         type: String as PropType<HttpMethod>,
         default: "POST"
@@ -241,13 +242,16 @@ export const useFormSubmit = <TValues extends GenericObject>(
         // button shows its loading state.
         if (formStore.forms[formId]?.busy || props.disabled) return;
 
-        const postData = props.formData ? objectToFormData(values) : values;
+        // Browsers drop the body of a GET, so its values go in the query, as a list's do.
+        const isGet = /^get$/i.test(props.method);
+        const url = isGet ? withQuery(props.action, buildListQuery(values)) : props.action;
+        const data = props.formData ? objectToFormData(values) : values;
 
         formStore.changeBusy(formId, true);
 
-        return useAsyncAxios<ApiResponseValue>(props.action, {
+        return useAsyncAxios<ApiResponseValue>(url, {
             method: props.method,
-            data: postData
+            ...(!isGet && { data })
         })
             .then(
                 (response) => {

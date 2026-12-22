@@ -140,3 +140,18 @@ describe("the form's slot", () => {
         expect(output()).toBe("x,Taken.,true,false");
     });
 });
+
+describe("method GET", () => {
+    // A browser drops the body of a GET, and the values with it.
+    it.each(["GET", "get"])("sends the values as the query: %s", async (method) => {
+        request.mockResolvedValue({ data: {} } as never);
+        await submit({
+            method,
+            action: "users?draft=1",
+            initialValues: { email: "a@b.c", tags: ["a", "b"] }
+        });
+        const [url, config] = request.mock.calls[0]!;
+        expect(decodeURIComponent(url)).toBe("users?draft=1&email=a@b.c&tags[0]=a&tags[1]=b");
+        expect(config).toEqual({ method });
+    });
+});

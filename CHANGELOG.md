@@ -17,6 +17,7 @@ Fixes
 - A `default` slot on `VqTimePicker` shows next to its menu, as in `VDateInput`. Before, it replaced the menu, so the picker didn't open
 - `VqDataTableItemAction`'s Confirm button has the `color` set on the component, such as `color="error"`, and its `icon` takes every kind of icon Vuetify does, a component included. Before, Confirm stayed `primary`, and an icon that isn't a string gave a warning
 - `VqTableFilter` takes `validate-on`, as `VqForm` does. Before, it had no effect
+- `VqForm` / `useVqForm` with `method="GET"` sends its values as the query. Before, they were in the body, which browsers drop
 
 Performance
 

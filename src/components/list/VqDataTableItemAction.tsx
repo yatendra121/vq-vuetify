@@ -256,10 +256,9 @@ const VqDataTableItemActionImpl = defineComponent({
                             <VBtn
                                 color={(attrs.color as string | undefined) ?? defaults.value.color}
                                 loading={loading.value}
+                                text={text("confirm")}
                                 {...{ onClick: onConfirm }}
-                            >
-                                {text("confirm")}
-                            </VBtn>
+                            />
                         </VCardActions>
                     </VCard>
                 </VDialog>

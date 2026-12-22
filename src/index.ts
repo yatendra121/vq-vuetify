@@ -1,7 +1,7 @@
 import { createPinia } from "pinia";
 import * as components from "./components";
 import { createVqPlugin } from "./plugin";
-import { setVqLocale, type VqLocale } from "./config/locale";
+import { provideVqLocale, type VqLocale } from "./config/locale";
 
 // Components, all registered by the plugin
 export * from "./components";
@@ -35,7 +35,7 @@ export type { VqFieldRule, VqValidateOn } from "./composables/useVqField";
 
 /** Options of `app.use(VqVuetify, options)`. */
 interface VqPluginOptions {
-    /** Locale strings to override, as `setVqLocale` takes them. */
+    /** Locale strings of this app. `setVqLocale` wins over them, to change one later. */
     locale?: Partial<VqLocale>;
 }
 
@@ -48,5 +48,5 @@ interface VqPluginOptions {
  */
 export default createVqPlugin<VqPluginOptions>(components, (app, options) => {
     if (!app.config.globalProperties.$pinia) app.use(createPinia());
-    if (options?.locale) setVqLocale(options.locale);
+    if (options?.locale) provideVqLocale(app, options.locale);
 });

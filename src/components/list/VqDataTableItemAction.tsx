@@ -24,7 +24,7 @@ import { injectTableListId } from "../../composables/context";
 import { useListFilterStore } from "../../stores/listFilter";
 import { isAbortError } from "../../utils/abort";
 import { isResponseBody, toApiResponse } from "../../utils/apiResponse";
-import { useVqLocale, useVqText } from "../../config/locale";
+import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
 
@@ -104,7 +104,6 @@ const VqDataTableItemActionImpl = defineComponent({
         const useMessage = useMessageInstance();
         // Resolved in setup: once the request returns, the active Pinia may belong to another app.
         const filterStore = useListFilterStore();
-        const locale = useVqLocale();
         const enclosingListId = injectTableListId();
         const text = useVqText();
         const { props, defaults, inner } = useVqDefaults(ownProps, "VqDataTableItemAction", {
@@ -138,11 +137,11 @@ const VqDataTableItemActionImpl = defineComponent({
         let abortController: AbortController | undefined;
         onBeforeUnmount(() => abortController?.abort());
 
-        const dialogTitle = computed(() => props.title ?? locale.confirmTitle);
+        const dialogTitle = computed(() => props.title ?? text("confirmTitle"));
         const dialogDescription = computed(
-            () => props.description ?? locale.confirmDeleteDescription
+            () => props.description ?? text("confirmDeleteDescription")
         );
-        const tooltipText = computed(() => props.tooltip ?? locale.deleteTooltip);
+        const tooltipText = computed(() => props.tooltip ?? text("deleteTooltip"));
 
         // 400px, unless the app sizes its dialogs with `defaults: { VDialog }`.
         const maxWidth = () => {
@@ -187,12 +186,12 @@ const VqDataTableItemActionImpl = defineComponent({
                         if (isResponseBody(data)) {
                             const body = toApiResponse(data);
                             message =
-                                body.getError() || body.getMessage() || locale.submitErrorMessage;
+                                body.getError() || body.getMessage() || text("submitErrorMessage");
                         }
                     } catch {
                         // No error body to read, such as a network error or a 5xx page.
                     }
-                    useMessage.error(message || locale.requestErrorMessage);
+                    useMessage.error(message || text("requestErrorMessage"));
                     emit("error", err);
                 })
                 .finally(() => {
@@ -259,7 +258,7 @@ const VqDataTableItemActionImpl = defineComponent({
                                 loading={loading.value}
                                 {...{ onClick: onConfirm }}
                             >
-                                {locale.confirm}
+                                {text("confirm")}
                             </VBtn>
                         </VCardActions>
                     </VCard>

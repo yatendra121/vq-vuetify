@@ -1,4 +1,4 @@
-import { reactive } from "vue";
+import { inject, reactive, type App, type InjectionKey } from "vue";
 import { useLocale } from "vuetify";
 
 /**
@@ -38,59 +38,65 @@ export interface VqLocale {
     next: string;
 }
 
-const defaults: VqLocale = {
+const defaults: Partial<VqLocale> = {
     submit: "Submit",
-    loadMore: undefined,
     confirmTitle: "Confirmation",
     confirmDeleteDescription: "Are you sure you want to delete this record?",
     confirm: "Confirm",
-    cancel: undefined,
     deleteTooltip: "Delete",
     submitErrorMessage: "Please check input values.",
     requestErrorMessage: "Something went wrong. Please try again.",
     retry: "Retry",
-    close: undefined,
     next: "Next"
 };
 
-const locale = /* @__PURE__ */ reactive<VqLocale>({ ...defaults });
+// Strings Vuetify already translates.
+const vuetifyKeys: Partial<Record<keyof VqLocale, string>> = {
+    loadMore: "$vuetify.infiniteScroll.loadMore",
+    cancel: "$vuetify.confirmEdit.cancel",
+    close: "$vuetify.close"
+};
+
+// What `setVqLocale` set, for every app on the page.
+const overrides = /* @__PURE__ */ reactive<Partial<VqLocale>>({});
+const AppLocaleKey: InjectionKey<Partial<VqLocale>> = /* @__PURE__ */ Symbol("vq-locale");
 
 /**
  * Override one or more locale strings. Reactively flows through every
  * mounted Vq* component (text recomputes when called). A key set to `undefined` goes back
  * to its default.
+ *
+ * It applies to every app that runs this code. On a server, where each request has an app
+ * of its own, use the plugin's `locale` option, which applies to that app only.
  */
-export const setVqLocale = (overrides: Partial<VqLocale>) => {
-    for (const [key, value] of Object.entries(overrides) as [keyof VqLocale, unknown][]) {
-        // `undefined` would leave a required string, such as the submit button's, empty.
-        (locale as Record<string, unknown>)[key] = value ?? defaults[key];
-    }
+export const setVqLocale = (locale: Partial<VqLocale>) => {
+    Object.assign(overrides, locale);
 };
 
-/** Restore the bundled English defaults. */
+/** Takes back every string set with `setVqLocale`. */
 export const resetVqLocale = () => {
-    Object.assign(locale, defaults);
+    for (const key of Object.keys(overrides)) delete overrides[key as keyof VqLocale];
 };
 
-/** Internal — components read locale via this. */
-export const useVqLocale = () => locale;
-
-// Strings Vuetify already translates, used until the app sets its own.
-const vuetifyKeys = {
-    loadMore: "$vuetify.infiniteScroll.loadMore",
-    cancel: "$vuetify.confirmEdit.cancel",
-    close: "$vuetify.close"
-} as const;
+/** Internal — the strings of one app, from the plugin's `locale` option. */
+export const provideVqLocale = (app: App, locale: Partial<VqLocale>) => {
+    app.provide(AppLocaleKey, locale);
+};
 
 /**
- * Internal — returns `text(key)`: the string set with `setVqLocale`, else Vuetify's
- * translation for the keys it has. Call in setup; `text` itself is reactive in render.
+ * Internal — returns `text(key)`: the string set with `setVqLocale`, else the app's own,
+ * else Vuetify's translation for the keys it has, else the English default. Call in setup;
+ * `text` itself is reactive in render.
  */
 export const useVqText = () => {
     const { t } = useLocale();
+    const appLocale = inject(AppLocaleKey, {});
     return (key: keyof VqLocale): string => {
-        const own = locale[key];
-        if (own !== undefined) return own;
-        return key in vuetifyKeys ? t(vuetifyKeys[key as keyof typeof vuetifyKeys]) : "";
+        const vuetifyKey = vuetifyKeys[key];
+        return (
+            overrides[key] ??
+            appLocale[key] ??
+            (vuetifyKey ? t(vuetifyKey) : (defaults[key] as string))
+        );
     };
 };

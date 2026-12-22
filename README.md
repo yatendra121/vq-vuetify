@@ -975,7 +975,7 @@ The response types (`ApiResponse`, `ApiErrorCode`…) come from `@qnx/client`; s
 
 ### Localization
 
-Override any built-in string (`"Submit"`, dialog labels…) with the plugin's `locale` option or `setVqLocale`. It accepts a partial — omitted keys keep the English default. `resetVqLocale()` restores defaults.
+Override any built-in string (`"Submit"`, dialog labels…) with the plugin's `locale` option or `setVqLocale`. It accepts a partial — omitted keys keep the English default. The option applies to that app only, so use it when rendering on a server, where every request has its own app; `setVqLocale` applies to all of them and wins over it, for changing the language later. `resetVqLocale()` takes back what `setVqLocale` set.
 
 `loadMore`, `cancel` and `close` default to Vuetify's own translations (`$vuetify.infiniteScroll.loadMore`, `$vuetify.confirmEdit.cancel`, `$vuetify.close`), so they already follow the locale you set in `createVuetify({ locale })`. Set them here only to change the wording.
 

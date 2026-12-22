@@ -3,6 +3,7 @@
 Changes in behaviour
 
 - Clearing a `VqDatePicker` or `VqTimePicker` stores `null`, like the other fields, instead of `undefined`. JSON leaves `undefined` out, so an update kept the old date on the server. An optional date in a yup schema needs `.nullable()`, as a clearable text field's does: `string().nullable()`
+- The `locale` option of `app.use(VqVuetify, { locale })` applies to that app only. Before, it set the strings of every app in the process, so server-rendered requests in different languages could mix. `setVqLocale` still applies to every app and wins over the option, and `resetVqLocale()` goes back to it
 
 Fixes
 

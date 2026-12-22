@@ -1,6 +1,6 @@
 import { computed, defineComponent, PropType } from "vue";
 import { useFormStore } from "../../stores/form";
-import { useVqLocale } from "../../config/locale";
+import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { injectFormId } from "../../composables/context";
 import { VBtn } from "vuetify/components";
@@ -24,7 +24,7 @@ const VqSubmitBtnImpl = defineComponent({
     },
     setup(ownProps, { attrs, slots }) {
         const formStore = useFormStore();
-        const locale = useVqLocale();
+        const text = useVqText();
         const { props, defaults } = useVqDefaults(ownProps, "VqSubmitBtn", { color: "primary" });
 
         const injectedFormId = injectFormId();
@@ -41,7 +41,7 @@ const VqSubmitBtnImpl = defineComponent({
                 disabled={!!state.value?.disabled}
                 {...{ type: "submit", form: props.form }}
                 {...defaults.value}
-                text={props.text ?? locale.submit}
+                text={props.text ?? text("submit")}
                 v-slots={slots}
                 {...attrs}
             />

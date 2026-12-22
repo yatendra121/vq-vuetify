@@ -21,7 +21,6 @@ import VqVuetify, {
     useVqListControls
 } from "..";
 import VqIntegrations from "../integrations";
-import { useVqLocale } from "../config/locale";
 import { config as editorConfig } from "../integrations/tinymce/config";
 
 const page = (items: unknown[], total: number) => ({ data: items, total });
@@ -57,11 +56,6 @@ describe("simple usage", () => {
             const own = createPinia();
             app.use(own).use(VqVuetify);
             expect(app.config.globalProperties.$pinia).toBe(own);
-        });
-
-        it("applies the locale option", () => {
-            createApp({}).use(VqVuetify, { locale: { submit: "Save" } });
-            expect(useVqLocale().submit).toBe("Save");
         });
 
         it("integrations take the TinyMCE base URL as an option", () => {

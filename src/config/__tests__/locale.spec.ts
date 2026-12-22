@@ -1,119 +1,103 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { defineComponent, h } from "vue";
+import { defineComponent, h, nextTick, type Plugin } from "vue";
 import { createVuetify } from "vuetify";
-import { resetVqLocale, setVqLocale, useVqLocale, useVqText, type VqLocale } from "../locale";
+import VqVuetify from "../..";
+import { resetVqLocale, setVqLocale, useVqText, type VqLocale } from "../locale";
+
+const english: VqLocale = {
+    submit: "Submit",
+    loadMore: "Load more",
+    confirmTitle: "Confirmation",
+    confirmDeleteDescription: "Are you sure you want to delete this record?",
+    confirm: "Confirm",
+    cancel: "Cancel",
+    deleteTooltip: "Delete",
+    submitErrorMessage: "Please check input values.",
+    requestErrorMessage: "Something went wrong. Please try again.",
+    retry: "Retry",
+    close: "Close",
+    next: "Next"
+};
+const keys = Object.keys(english) as (keyof VqLocale)[];
 
 describe("VqLocale", () => {
     afterEach(() => {
         resetVqLocale();
     });
 
-    it("starts with English defaults", () => {
-        const locale = useVqLocale();
-        expect(locale.submit).toBe("Submit");
-        expect(locale.confirmTitle).toBe("Confirmation");
-        // left to Vuetify's translations
-        expect(locale.loadMore).toBeUndefined();
-        expect(locale.cancel).toBeUndefined();
-        expect(locale.close).toBeUndefined();
+    /** An app of its own, with the strings its components get. */
+    const mountApp = (vuetify = createVuetify(), ...more: (Plugin | [Plugin, unknown])[]) => {
+        const Texts = defineComponent({
+            setup() {
+                const text = useVqText();
+                return () =>
+                    h("pre", JSON.stringify(Object.fromEntries(keys.map((key) => [key, text(key)]))));
+            }
+        });
+        const wrapper = mount(Texts, { global: { plugins: [vuetify, ...(more as Plugin[])] } });
+        return () => JSON.parse(wrapper.text()) as VqLocale;
+    };
+
+    it("is English, with Vuetify's own translation for the strings it has", () => {
+        expect(mountApp()()).toEqual(english);
     });
 
-    it("setVqLocale overrides only the keys passed", () => {
-        setVqLocale({ submit: "Enviar", loadMore: "Cargar más" });
-        const locale = useVqLocale();
-        expect(locale.submit).toBe("Enviar");
-        expect(locale.loadMore).toBe("Cargar más");
-        // unchanged
-        expect(locale.confirmTitle).toBe("Confirmation");
+    it("follows Vuetify's locale messages", () => {
+        const vuetify = createVuetify({
+            locale: { messages: { en: { infiniteScroll: { loadMore: "More please" } } } }
+        });
+        expect(mountApp(vuetify)().loadMore).toBe("More please");
     });
 
-    it("setVqLocale puts a key set to undefined back to its default", () => {
+    it("setVqLocale changes only the keys passed, in every mounted app", async () => {
+        const apps = [mountApp(), mountApp()];
         setVqLocale({ submit: "Enviar", loadMore: "Cargar más" });
+        await nextTick();
+        for (const texts of apps) {
+            expect(texts()).toEqual({ ...english, submit: "Enviar", loadMore: "Cargar más" });
+        }
+    });
+
+    it("setVqLocale puts a key set to undefined back to its default", async () => {
+        const texts = mountApp();
+        setVqLocale({ submit: "Enviar", loadMore: "Cargar más", confirm: "Sí" });
         setVqLocale({ submit: undefined, loadMore: undefined });
-        const locale = useVqLocale();
+        await nextTick();
         // Not an empty submit button.
-        expect(locale.submit).toBe("Submit");
-        // Back to Vuetify's translation.
-        expect(locale.loadMore).toBeUndefined();
+        expect(texts()).toEqual({ ...english, confirm: "Sí" });
     });
 
-    it("setVqLocale mutates the singleton observed by every caller", () => {
-        const a = useVqLocale();
-        const b = useVqLocale();
-        setVqLocale({ cancel: "Annuler" });
-        expect(a.cancel).toBe("Annuler");
-        expect(b.cancel).toBe("Annuler");
-    });
-
-    it("resetVqLocale restores every default", () => {
-        setVqLocale({
-            submit: "X",
-            loadMore: "Y",
-            confirmTitle: "Z",
-            confirmDeleteDescription: "Z",
-            confirm: "Z",
-            cancel: "Z",
-            deleteTooltip: "Z",
-            submitErrorMessage: "Z",
-            close: "Z"
-        });
+    it("resetVqLocale restores every default", async () => {
+        const texts = mountApp();
+        setVqLocale(Object.fromEntries(keys.map((key) => [key, "X"])));
+        await nextTick();
+        expect(new Set(Object.values(texts()))).toEqual(new Set(["X"]));
         resetVqLocale();
-        const locale = useVqLocale();
-        expect(locale.submit).toBe("Submit");
-        expect(locale.loadMore).toBeUndefined();
-        expect(locale.confirmTitle).toBe("Confirmation");
-        expect(locale.confirmDeleteDescription).toBe(
-            "Are you sure you want to delete this record?"
-        );
-        expect(locale.confirm).toBe("Confirm");
-        expect(locale.cancel).toBeUndefined();
-        expect(locale.close).toBeUndefined();
-        expect(locale.deleteTooltip).toBe("Delete");
-        expect(locale.submitErrorMessage).toBe("Please check input values.");
+        await nextTick();
+        expect(texts()).toEqual(english);
     });
 
-    describe("useVqText", () => {
-        const read = (keys: (keyof VqLocale)[], vuetify = createVuetify()) => {
-            let out: string[] = [];
-            mount(
-                defineComponent({
-                    setup() {
-                        const text = useVqText();
-                        return () => {
-                            out = keys.map(text);
-                            return h("div");
-                        };
-                    }
-                }),
-                { global: { plugins: [vuetify] } }
-            );
-            return out;
-        };
+    describe("the plugin's locale option", () => {
+        const spanish = { submit: "Enviar", close: "Cerrar" };
 
-        it("falls back to Vuetify's translations", () => {
-            expect(read(["loadMore", "cancel", "close", "submit"])).toEqual([
-                "Load more",
-                "Cancel",
-                "Close",
-                "Submit"
-            ]);
+        // A server makes an app for each request: one's language must not reach another's.
+        it("applies to its own app only", () => {
+            const es = mountApp(undefined, [VqVuetify, { locale: spanish }]);
+            const fr = mountApp(undefined, [VqVuetify, { locale: { submit: "Envoyer" } }]);
+            expect(es()).toEqual({ ...english, ...spanish });
+            expect(fr()).toEqual({ ...english, submit: "Envoyer" });
+            expect(mountApp()()).toEqual(english);
         });
 
-        it("follows the Vuetify locale messages", () => {
-            const vuetify = createVuetify({
-                locale: {
-                    messages: {
-                        en: { infiniteScroll: { loadMore: "More please" } }
-                    }
-                }
-            });
-            expect(read(["loadMore"], vuetify)).toEqual(["More please"]);
-        });
-
-        it("prefers strings set with setVqLocale", () => {
-            setVqLocale({ loadMore: "Mehr", close: "Schließen" });
-            expect(read(["loadMore", "close"])).toEqual(["Mehr", "Schließen"]);
+        it("yields to setVqLocale, which can change the language later", async () => {
+            const texts = mountApp(undefined, [VqVuetify, { locale: spanish }]);
+            setVqLocale({ submit: "Envoyer" });
+            await nextTick();
+            expect(texts()).toEqual({ ...english, ...spanish, submit: "Envoyer" });
+            resetVqLocale();
+            await nextTick();
+            expect(texts()).toEqual({ ...english, ...spanish });
         });
     });
 });

@@ -34,7 +34,6 @@ import {
 import VqIntegrations from "../integrations";
 import { config as editorConfig, setConfig } from "../integrations/tinymce/config";
 import { useAutoId, type VqListContext } from "../composables/context";
-import { useVqText } from "../config/locale";
 import { useFormStore } from "../stores/form";
 import { useListDataStore } from "../stores/list";
 import { useListFilterStore } from "../stores/listFilter";
@@ -403,20 +402,6 @@ describe("edge cases", () => {
             const b = useAutoId("vq-x");
             expect(a).toMatch(/^vq-x-\d+$/);
             expect(b).not.toBe(a);
-        });
-
-        it("useVqText returns an empty string for a key it doesn't know", () => {
-            let text!: ReturnType<typeof useVqText>;
-            mount(
-                defineComponent({
-                    setup() {
-                        text = useVqText();
-                        return () => null;
-                    }
-                }),
-                plugins()
-            );
-            expect(text("noSuchKey" as never)).toBe("");
         });
 
         it("the form store ignores changes for a form it doesn't hold", () => {

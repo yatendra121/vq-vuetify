@@ -193,7 +193,7 @@ const VqListImpl = defineComponent({
             // Rows removed with `removeItem()` are usually gone from the server too, where the
             // later ones moved up into the pages already loaded. Those pages are read again
             // for the rows not seen yet, or the next page would skip them.
-            const removed = next === 1 ? 0 : loadedRows - items.value.length;
+            const removed = next === 1 ? 0 : Math.max(loadedRows - items.value.length, 0);
             for (let page = Math.max(next - Math.ceil(removed / size), 1); page <= next; page++) {
                 if (page === next) loadedRows -= removed;
                 const loaded = await fetchItems(

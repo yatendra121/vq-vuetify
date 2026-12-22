@@ -12,6 +12,7 @@ vi.mock("@qnx/composables", async (importOriginal) => ({
 }));
 
 import { useAsyncAxios } from "@qnx/composables";
+import { useListDataStore } from "../../../stores/list";
 import {
     VqAutocomplete,
     VqDataTable,
@@ -221,6 +222,18 @@ describe("VqList after removeItem()", () => {
         expect(await list.loadMore()).toBe("empty");
         expect(shown()).toEqual(db.ids);
         expect(pages()).toEqual([2]);
+    });
+
+    it("still loads the next page after the app added rows of its own", async () => {
+        serve({ ids: ids(1, 20) });
+        const { list, shown } = await mountList(1);
+        // Through the list's `items`, such as new posts put on top.
+        useListDataStore().lists["posts_filter"]!.items.unshift(
+            ...ids(101, 106).map((id) => ({ id }))
+        );
+        expect(await list.loadMore()).toBe("ok");
+        expect(pages()).toEqual([2]);
+        expect(shown()).toEqual([...ids(101, 106), ...ids(1, 10)]);
     });
 
     it("tries again after a failure, without skipping or repeating a row", async () => {

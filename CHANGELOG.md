@@ -22,9 +22,14 @@ Changes in behaviour
 
 - Clearing a `VqDatePicker` or `VqTimePicker` stores `null`, like the other fields, instead of `undefined`. JSON leaves `undefined` out, so an update kept the old date on the server. An optional date in a yup schema needs `.nullable()`, as a clearable text field's does: `string().nullable()`
 - The `locale` option of `app.use(VqVuetify, { locale })` applies to that app only. Before, it set the strings of every app in the process, so server-rendered requests in different languages could mix. `setVqLocale` still applies to every app and wins over the option, and `resetVqLocale()` goes back to it
+- `VqDataTable` and `VqList` don't request again when a filter or `params` change leaves the query as it was, such as `null` becoming `""`, or a `VqTableFilter` without values leaving the page
+- A `VqTableFilter` with values that appears once its table or list has loaded, such as in a lazy tab, waits for `filter-debounce` like any filter change
 
 Fixes
 
+- `useVqListControls(id)`, `VqDataTableItemAction` and a `VqTableFilter` work on every mounted table and list with that `id`, such as a table for wide screens and a list for narrow ones. Before, the two shared one set of rows, and only one of them reloaded
+- `VqDataTable` goes to page 1 when its `page` is set together with a filter, `params` or `items-per-page` change. Before, the order of the attributes decided, so it could show another page and still emit `update:page` with `1`
+- A `VqSubmitBtn` stays in its loading state when the `id` of its `VqForm` changes during the request
 - An `action` that already has a query, such as `users?role=admin`, works on `VqDataTable`, `VqList`, `VqAutocomplete` and `VqDataTableItemAction`. Before, a table requested `users?role=admin?page=1`, and a row action put the id after the query
 - `VqDataTable`'s `v-model:page` follows the table when it goes back to page 1 for a filter, `search`, `params`, `items-per-page` or `reset()`. Before, the parent kept the old page, so asking for that page again did nothing
 - `VqList` no longer skips a row after `useVqListControls(id).removeItem()`. When the row is gone from the server too, the next ones move up a place, so loading more now reads the last loaded page again first, for the row that moved into it
@@ -38,11 +43,15 @@ Fixes
 - With `validate-on="blur"` and `rules`, a date typed into `VqDatePicker`, and the last entry typed into a `multiple` `VqCombobox`, are validated when the field loses focus. Before, the value from before the typing was, so a required field said it was required with the date in it
 - `VqForm` / `useVqForm` with `method="GET"` sends its values as the query. Before, they were in the body, which browsers drop
 - `VqAutocomplete` says "Loading items..." while its options load, and so does a server-rendered `VqDataTable`, instead of "No data available"
-- `reload()` and `reset()` of `useVqListControls(id)`, and a `VqDataTableItemAction`, warn in the console when there is no table or list with that `id`. Before, they did nothing
+- `useVqListControls(id)` and `VqDataTableItemAction` warn in the console when there is no mounted table or list with that `id`. Before, `reload()` and `reset()` did nothing, and `updateItem()` and `removeItem()` logged that the row was missing
 
 Performance
 
 - Typing in a field of `VqForm` / `useVqForm` no longer renders the form's whole slot again, and with it every field that has inline `rules`, `items` or a slot. The slot renders again only for the slot props it uses: `values`, `errors`, `meta` or `loading`
+
+Internal
+
+- Less code behind the same exports: the JavaScript is 7% smaller gzipped and the main type file 29% smaller. A table or list keeps its own rows instead of storing them in Pinia, so they no longer show in the Pinia devtools
 
 ## 1.0.0-beta.1 (2026-12-21)
 

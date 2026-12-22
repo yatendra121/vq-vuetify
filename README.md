@@ -142,12 +142,11 @@ src/
 │  ├─ list/          # VqDataTable, VqList, VqTableFilter, VqSerialNo, row actions
 │  └─ feedback/      # VqMessageQueue
 ├─ composables/      # Vue-aware logic shared by components (fetching, filters, submit)
-├─ stores/           # Pinia stores (forms, lists, filters, messages)
+├─ stores/           # Pinia stores that link components by id, and the message queue
 ├─ utils/            # pure helpers (query strings, dates, list pages, values schema)
 ├─ integrations/     # optional third-party components (TinyMCE → VqTextEditor)
 ├─ config/           # locale / i18n strings
 ├─ types/            # shared TypeScript types
-├─ plugin.ts         # shared Vue plugin helper
 ├─ integrations.ts   # opt-in entry for optional components
 └─ index.ts          # public entry + Vue plugin
 ```
@@ -187,7 +186,7 @@ The components read the bodies [`@qnx/response`](https://www.npmjs.com/package/@
 
 ### Required plugins
 
-`@qnx/vuetify` needs **Vuetify** installed on the app (see [Quick Start](#2-register)). It keeps form, list and message state in **Pinia**: the plugin installs Pinia when the app has none, and uses the app's own otherwise.
+`@qnx/vuetify` needs **Vuetify** installed on the app (see [Quick Start](#2-register)). It uses **Pinia** to link forms, lists, filters and buttons by their `id`, and for the message queue: the plugin installs Pinia when the app has none, and uses the app's own otherwise.
 
 ### Rich text editor *(optional)*
 

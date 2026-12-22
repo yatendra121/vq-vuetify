@@ -2,7 +2,7 @@ import pluginVue from "eslint-plugin-vue";
 import { defineConfigWithVueTs, vueTsConfigs } from "@vue/eslint-config-typescript";
 
 export default defineConfigWithVueTs(
-    { ignores: ["dist/**", "temp-types/**", "coverage/**", "node_modules/**", ".claude/**", "src/shims.d.ts"] },
+    { ignores: ["dist/**", "temp-types/**", "coverage/**", ".claude/**"] },
     pluginVue.configs["flat/essential"],
     vueTsConfigs.recommended,
     {

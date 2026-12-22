@@ -7,6 +7,7 @@ Changes in behaviour
 Fixes
 
 - An `action` that already has a query, such as `users?role=admin`, works on `VqDataTable`, `VqList`, `VqAutocomplete` and `VqDataTableItemAction`. Before, a table requested `users?role=admin?page=1`, and a row action put the id after the query
+- `VqDataTable`'s `v-model:page` follows the table when it goes back to page 1 for a filter, `search`, `params`, `items-per-page` or `reset()`. Before, the parent kept the old page, so asking for that page again did nothing
 
 ## 1.0.0-beta.1 (2026-12-21)
 

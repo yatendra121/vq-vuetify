@@ -134,6 +134,8 @@ const VqDataTableImpl = defineComponent({
     emits: {
         /** A request failed. Superseded (aborted) requests don't emit. Logged to the console when nothing listens. */
         error: (_error: unknown) => true,
+        /** The table moved to another page, for `v-model:page`: the user did, or its rows changed. */
+        "update:page": (_page: number) => true,
         /** The selection changed. */
         // `any[]`: the values are whatever `item-value` picks, which nothing here can check,
         // and `v-model` must still bind them to the app's own array, such as `number[]`.
@@ -202,18 +204,23 @@ const VqDataTableImpl = defineComponent({
         // one request with the state as it is then.
         const { request: load, isMounted } = useQueuedLoad(loadItems);
 
+        watch(pageProp, (val) => (defaultOptions.page = val));
+        // Every move the parent didn't ask for, so its `v-model:page` stays right.
+        const goToPage = (val: number) => {
+            if (val === defaultOptions.page) return;
+            defaultOptions.page = val;
+            emit("update:page", val);
+        };
         const reloadFromFirstPage = () => {
             // Before the first load, keep the page the table was asked to start on.
-            if (isMounted()) defaultOptions.page = 1;
+            if (isMounted()) goToPage(1);
             return load();
         };
-
-        watch(pageProp, (val) => (defaultOptions.page = val));
         // Another page size makes the current page mean other rows: start from the first.
         const setItemsPerPage = (val: number) => {
             if (val === defaultOptions.itemsPerPage) return;
             defaultOptions.itemsPerPage = val;
-            defaultOptions.page = 1;
+            goToPage(1);
         };
         watch(itemsPerPageProp, setItemsPerPage);
 
@@ -283,7 +290,7 @@ const VqDataTableImpl = defineComponent({
                     sortBy={defaultOptions.sortBy}
                     items={items.value}
                     itemsLength={totalItems.value}
-                    onUpdate:page={(val: number) => (defaultOptions.page = val)}
+                    onUpdate:page={goToPage}
                     onUpdate:itemsPerPage={setItemsPerPage}
                     onUpdate:sortBy={(val: SortByValue[]) => (defaultOptions.sortBy = val)}
                     modelValue={selected.value}

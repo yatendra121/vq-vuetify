@@ -2,6 +2,8 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import { createPinia, setActivePinia } from "pinia";
+import { reactive } from "vue";
+import { VDataTableServer } from "vuetify/components";
 
 vi.mock("@qnx/composables", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@qnx/composables")>()),
@@ -9,7 +11,14 @@ vi.mock("@qnx/composables", async (importOriginal) => ({
 }));
 
 import { useAsyncAxios } from "@qnx/composables";
-import { VqAutocomplete, VqDataTable, VqDataTableItemAction, VqForm, VqList } from "../../..";
+import {
+    VqAutocomplete,
+    VqDataTable,
+    VqDataTableItemAction,
+    VqForm,
+    VqList,
+    useVqListControls
+} from "../../..";
 
 const request = vi.mocked(useAsyncAxios);
 const urls = () => request.mock.calls.map(([url]) => decodeURIComponent(String(url)));
@@ -66,5 +75,63 @@ describe("an action that already has a query", () => {
         await flushPromises();
 
         expect(urls()).toEqual(["users/7?force=1"]);
+    });
+});
+
+describe("VqDataTable's v-model:page", () => {
+    const mountTable = async (page: number) => {
+        const state = reactive({ page, itemsPerPage: 10, search: "" });
+        const updates: number[] = [];
+        const wrapper = mount(
+            () => (
+                <VqDataTable
+                    id="users"
+                    action="users"
+                    headers={headers}
+                    page={state.page}
+                    itemsPerPage={state.itemsPerPage}
+                    search={state.search}
+                    onUpdate:page={(value: number) => {
+                        updates.push(value);
+                        state.page = value;
+                    }}
+                />
+            ),
+            plugins()
+        );
+        await flushPromises();
+        return { state, updates, table: wrapper.findComponent(VDataTableServer) };
+    };
+
+    it.each([
+        ["search", (state: { search: string }) => (state.search = "ann")],
+        ["items-per-page", (state: { itemsPerPage: number }) => (state.itemsPerPage = 5)],
+        ["reset()", () => useVqListControls("users").reset()]
+    ])("goes to 1 with the table on %s", async (_name, change) => {
+        const { state, updates, table } = await mountTable(3);
+        change(state);
+        await flushPromises();
+
+        expect(table.props("page")).toBe(1);
+        expect(updates).toEqual([1]);
+
+        // The parent can ask for page 3 again.
+        state.page = 3;
+        await flushPromises();
+        expect(table.props("page")).toBe(3);
+        expect(updates).toEqual([1]);
+    });
+
+    it("gets the user's page and page size changes once each", async () => {
+        const { updates, table } = await mountTable(1);
+        table.vm.$emit("update:page", 2);
+        await flushPromises();
+        expect(updates).toEqual([2]);
+
+        // VDataTableServer goes back to page 1 itself, right after the new size.
+        table.vm.$emit("update:itemsPerPage", 25);
+        table.vm.$emit("update:page", 1);
+        await flushPromises();
+        expect(updates).toEqual([2, 1]);
     });
 });

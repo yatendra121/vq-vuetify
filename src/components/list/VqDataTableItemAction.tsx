@@ -6,7 +6,8 @@ import {
     PropType,
     ref,
     useId,
-    watch
+    watch,
+    type Component
 } from "vue";
 import {
     VBtn,
@@ -29,6 +30,8 @@ import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
 
 type VBtnProps = ComponentInstance<typeof VBtn>["$props"];
+/** Vuetify's icon value, whose own type it doesn't export. */
+type Icon = string | (string | [path: string, opacity: number])[] | Component;
 type VDialogProps = ComponentInstance<typeof VDialog>["$props"];
 
 // The mdiDelete path, inlined so the component doesn't need @mdi/js installed. `svg:` makes
@@ -63,9 +66,7 @@ const VqDataTableItemActionImpl = defineComponent({
         },
         /** Icon of the button, in any form Vuetify takes one. Defaults to a delete icon. */
         icon: {
-            type: [String, Array, Object, Function] as PropType<
-                Exclude<VBtnProps["icon"], boolean>
-            >,
+            type: [String, Array, Object, Function] as PropType<Icon>,
             default: DELETE_ICON
         },
         /** Id of the row, appended to `action`. */
@@ -211,7 +212,7 @@ const VqDataTableItemActionImpl = defineComponent({
                             <VBtn
                                 {...tooltipProps}
                                 {...defaults.value}
-                                icon={props.icon}
+                                icon={props.icon as VBtnProps["icon"]}
                                 aria-label={tooltipText.value}
                                 aria-haspopup="dialog"
                                 {...{

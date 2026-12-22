@@ -12,7 +12,16 @@ vi.mock("@qnx/composables", async (importOriginal) => ({
 }));
 
 import { useAsyncAxios } from "@qnx/composables";
-import { VqCheckbox, VqColorPicker, VqForm, VqTextField, type VqFormExposed } from "../../..";
+import {
+    VqCheckbox,
+    VqColorPicker,
+    VqCombobox,
+    VqDatePicker,
+    VqForm,
+    VqTextField,
+    type VqFormExposed
+} from "../../..";
+import { typeKeys } from "../../../__tests__/typeKeys";
 
 // vee-validate debounces validation by a few ms, past what flushPromises waits.
 const settle = async () => {
@@ -154,6 +163,45 @@ describe("field binding", () => {
             expect(wrapper.text()).not.toContain("Too short");
             await blur(wrapper);
             expect(wrapper.text()).toContain("Too short");
+        });
+
+        // Vuetify's inputs report the lost focus first, and store these as they handle it.
+        it.each([
+            [
+                "a typed date",
+                "01152024",
+                "2024-01-15",
+                () => <VqDatePicker name="f" rules={[required]} />
+            ],
+            [
+                "the last entry of a multiple combobox",
+                "vue",
+                ["vue"],
+                () => (
+                    <VqCombobox
+                        name="f"
+                        multiple
+                        rules={[(v) => !!v?.length || "Name is required"]}
+                    />
+                )
+            ]
+        ])("blur validates %s", async (_what, keys, stored, field) => {
+            const form = ref<VqFormExposed>();
+            const wrapper = mount(
+                () => (
+                    <VqForm ref={form} action="users" validateOn="blur">
+                        {field()}
+                    </VqForm>
+                ),
+                plugins()
+            );
+            const input = wrapper.find("input").element;
+            input.focus();
+            await typeKeys(input, keys);
+            input.blur();
+            await settle();
+            expect(form.value!.values).toEqual({ f: stored });
+            expect(wrapper.text()).not.toContain("Name is required");
         });
 
         it("on the form applies to every field, and the field's own wins", async () => {

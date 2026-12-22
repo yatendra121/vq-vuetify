@@ -159,8 +159,13 @@ export const useVqField = <T = unknown>(
     const update = (value: unknown) =>
         field.handleChange(value, mode.value.includes("input") || !!field.errorMessage.value);
 
-    const onFocused = (focused: boolean) => {
-        if (!focused) field.handleBlur(undefined, mode.value.includes("blur"));
+    const onFocused = async (focused: boolean) => {
+        if (focused) return;
+        // Some inputs store what was typed as they lose focus, after this event: VDateInput
+        // and VTimeInput right away, a multiple VCombobox in a watcher. Validate that value.
+        await Promise.resolve();
+        await nextTick();
+        field.handleBlur(undefined, mode.value.includes("blur"));
     };
 
     // Functions, called in render: attrs are not reactive, so a computed would go stale.

@@ -77,29 +77,34 @@ const VqTimePickerImpl = defineComponent({
                 aria-expanded={menu.value ? "true" : "false"}
                 aria-controls={menu.value ? menuId() : undefined}
                 {...{ onKeydown }}
-                v-slots={slots}
                 {...field.inputAttrs()}
-            >
-                <VMenu
-                    modelValue={menu.value}
-                    onUpdate:modelValue={(open: boolean) => {
-                        menu.value = open;
-                        if (!open) field.onFocused(false);
-                    }}
-                    activator="parent"
-                    closeOnContentClick={false}
-                    disabled={locked()}
-                    minWidth={0}
-                    {...props.menuProps}
-                    id={menuId()}
-                >
-                    <VTimePicker
-                        modelValue={value.value}
-                        onUpdate:modelValue={field.update}
-                        {...props.pickerProps}
-                    />
-                </VMenu>
-            </VTextField>
+                v-slots={{
+                    ...slots,
+                    // The app's own content goes next to the menu, as in VDateInput.
+                    default: () => [
+                        <VMenu
+                            modelValue={menu.value}
+                            onUpdate:modelValue={(open: boolean) => {
+                                menu.value = open;
+                                if (!open) field.onFocused(false);
+                            }}
+                            activator="parent"
+                            closeOnContentClick={false}
+                            disabled={locked()}
+                            minWidth={0}
+                            {...props.menuProps}
+                            id={menuId()}
+                        >
+                            <VTimePicker
+                                modelValue={value.value}
+                                onUpdate:modelValue={field.update}
+                                {...props.pickerProps}
+                            />
+                        </VMenu>,
+                        slots.default?.()
+                    ]
+                }}
+            />
         );
     }
 });

@@ -289,6 +289,15 @@ describe("field wrappers behaviour", () => {
             expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ t: "09:30" });
         });
 
+        it("keeps its menu next to a default slot, as VDateInput does", async () => {
+            const wrapper = inForm(() => (
+                <VqTimePicker name="t">{{ default: () => <i class="hint">24h</i> }}</VqTimePicker>
+            ));
+            expect(wrapper.find(".v-field .hint").text()).toBe("24h");
+            await wrapper.find("input").trigger("keydown", { key: "ArrowDown" });
+            expect(wrapper.findComponent(VTimePicker).exists()).toBe(true);
+        });
+
         it("stores null when cleared with the clear icon", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
             const wrapper = inForm(() => <VqTimePicker name="t" clearable />, {

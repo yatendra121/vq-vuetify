@@ -282,9 +282,3 @@ export const VqDataTableItemAction = VqDataTableItemActionImpl as typeof VqDataT
     >;
 /** The instance a template ref to `VqDataTableItemAction` holds. */
 export type VqDataTableItemAction = ComponentInstance<typeof VqDataTableItemActionImpl>;
-
-/** @deprecated Renamed to `VqDataTableItemAction`, spelled like `VqDataTable`. */
-// Typed by reference, so the declarations don't spell out every VBtn prop a second time.
-export const VqDatatableItemAction: typeof VqDataTableItemAction = VqDataTableItemAction;
-/** @deprecated Renamed to `VqDataTableItemAction`. */
-export type VqDatatableItemAction = VqDataTableItemAction;

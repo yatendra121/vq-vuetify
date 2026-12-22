@@ -3,13 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { mount } from "@vue/test-utils";
 import { defineComponent, nextTick, ref, type Ref } from "vue";
 import { useListDataStore, type List } from "../../stores/list";
-import {
-    useStoredList,
-    useListRepository,
-    updateItemKeyValue,
-    updateItemValue,
-    deleteItemValue
-} from "../useListItems";
+import { useStoredList, useListRepository } from "../useListItems";
 
 // The repository is backed by a Pinia store, so a fresh pinia per test gives
 // each case an isolated, empty list map.
@@ -87,27 +81,6 @@ describe("useListRepository", () => {
         const { repo, list } = seed("i", [{ id: 1 }, { id: 2 }], 2);
         repo.deleteListItemValue(1);
         expect(list.items).toEqual([{ id: 2 }]);
-    });
-
-    describe("global filter-scoped helpers (append `_filter` to the id)", () => {
-        it("updateItemKeyValue updates a single field on the *_filter list", () => {
-            const { list } = seed("users_filter", [{ id: "1", status: "off" }]);
-            updateItemKeyValue("users", "1", "status", "on");
-            expect(list.items[0].status).toBe("on");
-        });
-
-        it("updateItemValue replaces the whole item on the *_filter list", () => {
-            const { list } = seed("users_filter", [{ id: "1", name: "ann" }]);
-            updateItemValue("users", "1", { id: "1", name: "bob" });
-            expect(list.items[0]).toEqual({ id: "1", name: "bob" });
-        });
-
-        it("deleteItemValue removes the item from the *_filter list", () => {
-            const { list } = seed("posts_filter", [{ id: "1" }, { id: "2" }], 2);
-            deleteItemValue("posts", "1");
-            expect(list.items).toEqual([{ id: "2" }]);
-            expect(list.totalItems).toBe(1);
-        });
     });
 });
 

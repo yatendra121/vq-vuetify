@@ -1,6 +1,5 @@
 import { onBeforeUnmount, reactive, watch } from "vue";
 import { useListDataStore, type List } from "../stores/list";
-import { useListFilterStore } from "../stores/listFilter";
 import { readItemKey } from "../utils/itemValue";
 
 // How many mounted lists use each stored list, so the one that unmounts last removes it.
@@ -98,60 +97,4 @@ export const useListRepository = (key: string) => {
         updateListItemValue,
         deleteListItemValue
     };
-};
-
-// A union of [key, value] pairs, so the value is checked against its own key's type.
-export type KeyValueArgs<TItem> = {
-    [K in keyof TItem & string]: [key: K, value: TItem[K]];
-}[keyof TItem & string];
-
-/**
- * @deprecated Use `useVqListControls<TItem>(id).updateItem(itemId, key, value)`.
- *
- * Sets one key of a loaded row in the `VqDataTable` or `VqList` with `id`, without
- * refetching. Logs an error if no row has that `id`.
- *
- * Pass the row type to have `key` suggested and `value` checked against it.
- *
- * @example
- * updateItemKeyValue<User>("users", user.id, "status", "active");
- */
-export const updateItemKeyValue = <TItem = any>(
-    filterListId: string,
-    itemId: string | number,
-    ...[key, value]: KeyValueArgs<TItem>
-) => {
-    const { updateListItemValue } = useListRepository(filterListId + "_filter");
-    updateListItemValue(itemId, value, key);
-};
-
-/**
- * @deprecated Use `useVqListControls<TItem>(id).updateItem(itemId, row)`.
- *
- * Replaces a loaded row in the `VqDataTable` or `VqList` with `id`, without
- * refetching. Logs an error if no row has that `id`.
- *
- * Pass the row type to have `value` checked against it: `updateItemValue<User>(...)`.
- */
-export const updateItemValue = <TItem = any>(
-    filterListId: string,
-    itemId: string | number,
-    value: TItem
-) => {
-    const { updateListItemValue } = useListRepository(filterListId + "_filter");
-    updateListItemValue(itemId, value);
-};
-
-/**
- * @deprecated Use `useVqListControls(id).removeItem(itemId)`.
- *
- * Removes a loaded row from the `VqDataTable` or `VqList` with `id`, without
- * refetching. Logs an error if no row has that `id`.
- */
-export const deleteItemValue = (filterListId: string, itemId: string | number) => {
-    const key = filterListId + "_filter";
-    const selectedAs = useListRepository(key).deleteListItemValue(itemId);
-    const store = useListFilterStore();
-    store.ensureFilter(key);
-    store.markRemoved(key, selectedAs);
 };

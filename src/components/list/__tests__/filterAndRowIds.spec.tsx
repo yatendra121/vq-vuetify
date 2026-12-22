@@ -12,7 +12,6 @@ vi.mock("@qnx/composables", async (importOriginal) => ({
 
 import { useAsyncAxios } from "@qnx/composables";
 import {
-    deleteItemValue,
     useVqListControls,
     VqCheckbox,
     VqDataTable,
@@ -103,7 +102,7 @@ describe("rows found by item-value", () => {
             />
         ));
         await settle();
-        deleteItemValue("users", 2);
+        useVqListControls("users").removeItem(2);
         await settle();
         expect(wrapper.text()).toContain("Ann");
         expect(wrapper.text()).not.toContain("Bob");

@@ -1,5 +1,10 @@
 import { useListFilterStore } from "../stores/listFilter";
-import { useListRepository, type KeyValueArgs } from "./useListItems";
+import { useListRepository } from "./useListItems";
+
+// A union of [key, value] pairs, so the value is checked against its own key's type.
+type KeyValueArgs<TItem> = {
+    [K in keyof TItem & string]: [key: K, value: TItem[K]];
+}[keyof TItem & string];
 
 /**
  * Controls the `VqDataTable` or `VqList` with this `id`, from anywhere in the app:
@@ -9,8 +14,8 @@ import { useListRepository, type KeyValueArgs } from "./useListItems";
  * - `updateItem(itemId, row)` replaces a loaded row, `updateItem(itemId, key, value)` sets
  *   one of its keys, and `removeItem(itemId)` removes it, all without refetching
  *
- * Rows are matched by the table or list's `item-value`, else by their `id` key. Pass the row type to have keys suggested and values
- * checked: `useVqListControls<User>("users")`.
+ * Rows are matched by the table or list's `item-value`, else by their `id` key. Pass the
+ * row type to have keys suggested and values checked: `useVqListControls<User>("users")`.
  *
  * @example
  * const users = useVqListControls<User>("users");
@@ -38,18 +43,5 @@ export const useVqListControls = <TItem = any>(id: string) => {
             store.ensureFilter(filterKey);
             store.markRemoved(filterKey, selectedAs);
         }
-    };
-};
-
-/**
- * `reload` and `reset` for the list whose filter key is `formKey` (`${id}_filter`).
- *
- * @deprecated Use `useVqListControls(id)`, which takes the `id` itself.
- */
-export const useFormFilterRepository = (formKey: string) => {
-    const store = useListFilterStore();
-    return {
-        reload: () => store.setReloadValue(formKey, true),
-        reset: () => store.setResetValue(formKey, true)
     };
 };

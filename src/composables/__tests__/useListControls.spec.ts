@@ -1,47 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
-import { useFormFilterRepository, useVqListControls } from "../useListControls";
+import { useVqListControls } from "../useListControls";
 import { useListFilterStore } from "../../stores/listFilter";
-
-describe("useFormFilterRepository", () => {
-    beforeEach(() => {
-        setActivePinia(createPinia());
-    });
-
-    it("reload() flips reloadRequired on the matching filter form", () => {
-        const store = useListFilterStore();
-        store.addFilter("users", {});
-
-        useFormFilterRepository("users").reload();
-
-        expect(store.filters["users"].reloadRequired).toBe(true);
-        expect(store.filters["users"].resetRequired).toBe(false);
-    });
-
-    it("reset() flips resetRequired on the matching filter form", () => {
-        const store = useListFilterStore();
-        store.addFilter("users", {});
-
-        useFormFilterRepository("users").reset();
-
-        expect(store.filters["users"].resetRequired).toBe(true);
-        expect(store.filters["users"].reloadRequired).toBe(false);
-    });
-
-    it("only warns when the filter form has not been registered", () => {
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        const store = useListFilterStore();
-        const repo = useFormFilterRepository("missing");
-
-        expect(() => {
-            repo.reload();
-            repo.reset();
-        }).not.toThrow();
-        expect(store.filters["missing"]).toBeUndefined();
-        expect(warn).toHaveBeenCalledTimes(2);
-        warn.mockRestore();
-    });
-});
 
 describe("useVqListControls", () => {
     beforeEach(() => {
@@ -61,8 +21,13 @@ describe("useVqListControls", () => {
 
     it("warns when no table or list has that id", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        useVqListControls("usres").reload();
-        expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('the id "usres"'));
+        const users = useVqListControls("usres");
+        for (const request of [users.reload, users.reset]) {
+            warn.mockClear();
+            request();
+            expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('the id "usres"'));
+        }
+        expect(useListFilterStore().filters).toEqual({});
         warn.mockRestore();
     });
 });

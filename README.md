@@ -337,8 +337,6 @@ users.removeItem(user.id)
 
 A `VqDataTableItemAction` inside a table or list reloads that one after its request succeeds; no `id` needed.
 
-`useFormFilterRepository('users_filter')`, `updateItemKeyValue`, `updateItemValue` and `deleteItemValue` still work but are deprecated in favour of `useVqListControls`.
-
 ### Snackbar messages
 
 Mount `VqMessageQueue` once near your app root to show messages from `useMessageInstance()` and from `VqDataTableItemAction`:
@@ -706,8 +704,6 @@ const body = ref('<p>Hello</p>')
 
 <details>
 <summary><b><code>VqDataTable</code> &amp; <code>VqDataTableItemAction</code> props</b></summary>
-
-`VqDataTableItemAction` is registered by the plugin. Its old name, `VqDatatableItemAction`, is still exported as a deprecated alias but not registered, so an app's own global component of that name keeps working.
 
 **`VqDataTable`**
 

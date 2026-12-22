@@ -5,9 +5,6 @@ import { provideVqLocale, type VqLocale } from "./config/locale";
 
 // Components, all registered by the plugin
 export * from "./components";
-// The old name of VqDataTableItemAction, exported but not registered: apps register their
-// own global VqDatatableItemAction, which the plugin would otherwise replace.
-export { VqDatatableItemAction } from "./components/list/VqDataTableItemAction";
 
 // Typed component helpers
 export { useVqForm } from "./components/form/useVqForm";

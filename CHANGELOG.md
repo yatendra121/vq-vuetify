@@ -11,6 +11,12 @@ Breaking
     - Its `v-model` is typed `string | null` instead of `string`, as a cleared time is `null`
     - An initial value that isn't a time, such as `9:30 AM`, shows an empty field. It stays in the form's values until the user enters a time
 - `VqList` sends its page size as `itemsPerPage`, as `VqDataTable` does, instead of `page_size`, so one endpoint can serve both. An endpoint that reads only `page_size` falls back to its own page size, and the list may end too early. Read `itemsPerPage` there, or have the list send both with `:params="{ page_size: 10 }"`
+- The names deprecated in 1.0.0-beta.0 are removed. The replacements work in the earlier betas too, so an app can switch before it updates:
+    - `VqDatatableItemAction`: `VqDataTableItemAction`
+    - `useFormFilterRepository('users_filter')`: `useVqListControls('users')`
+    - `updateItemKeyValue('users', id, key, value)`: `useVqListControls('users').updateItem(id, key, value)`
+    - `updateItemValue('users', id, row)`: `useVqListControls('users').updateItem(id, row)`
+    - `deleteItemValue('users', id)`: `useVqListControls('users').removeItem(id)`
 
 Changes in behaviour
 

@@ -1,6 +1,5 @@
 // The components the plugin registers globally. Components only: the types build reads
-// this file to type them in templates. The deprecated VqDatatableItemAction alias is left
-// out on purpose (see index.ts).
+// this file to type them in templates.
 
 // Form
 export { VqForm } from "./form/VqForm";

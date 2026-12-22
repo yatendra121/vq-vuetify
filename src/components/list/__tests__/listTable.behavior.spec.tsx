@@ -16,7 +16,7 @@ import { VqList } from "../VqList";
 import { VqTableFilter } from "../VqTableFilter";
 import { VqTextField } from "../../fields/VqTextField";
 import { VqDataTableItemAction } from "../VqDataTableItemAction";
-import { useFormFilterRepository } from "../../../composables/useListControls";
+import { useVqListControls } from "../../../composables/useListControls";
 import { useListFilterStore } from "../../../stores/listFilter";
 import { useListDataStore } from "../../../stores/list";
 
@@ -54,7 +54,7 @@ describe("list & table behaviour", () => {
             await flushPromises();
             const before = urls().length;
 
-            useFormFilterRepository("t_filter").reload();
+            useVqListControls("t").reload();
             await flushPromises();
 
             expect(urls().length).toBe(before + 1);
@@ -65,7 +65,7 @@ describe("list & table behaviour", () => {
             mountTable({ page: 3 });
             await flushPromises();
 
-            useFormFilterRepository("t_filter").reload();
+            useVqListControls("t").reload();
             await flushPromises();
 
             expect(urls().at(-1)).toContain("page=3");
@@ -76,7 +76,7 @@ describe("list & table behaviour", () => {
             mountList();
             await flushPromises();
 
-            useFormFilterRepository("l_filter").reload();
+            useVqListControls("l").reload();
             await flushPromises();
 
             expect(urls()).toHaveLength(2);
@@ -88,7 +88,7 @@ describe("list & table behaviour", () => {
             mountTable({ page: 3 });
             await flushPromises();
 
-            useFormFilterRepository("t_filter").reset();
+            useVqListControls("t").reset();
             await flushPromises();
 
             expect(urls().at(-1)).toContain("page=1");
@@ -107,7 +107,7 @@ describe("list & table behaviour", () => {
             await flushPromises();
             const before = urls().length;
 
-            useFormFilterRepository("t_filter").reload();
+            useVqListControls("t").reload();
             await flushPromises();
 
             expect(urls().length).toBe(before + 1);
@@ -332,7 +332,7 @@ describe("list & table behaviour", () => {
             it.each([3, 1])("on reset() from page %i", async (startPage) => {
                 await mountFiltered(startPage);
 
-                useFormFilterRepository("t_filter").reset();
+                useVqListControls("t").reset();
                 await flushPromises();
 
                 expect(urls()).toHaveLength(1);
@@ -524,7 +524,7 @@ describe("list & table behaviour", () => {
             const before = urls().length;
 
             await wrapper.find("input").setValue("a");
-            useFormFilterRepository("l_filter").reset();
+            useVqListControls("l").reset();
             await flushPromises();
             await new Promise((r) => setTimeout(r, 60));
             await flushPromises();

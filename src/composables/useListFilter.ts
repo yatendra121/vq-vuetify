@@ -5,7 +5,7 @@ import { buildListQuery } from "../utils/query";
 interface UseListFilterOptions {
     /** Filter values changed. */
     onChange: () => void;
-    /** `reload()` was requested through useFormFilterRepository. */
+    /** `reload()` was requested through useVqListControls. */
     onReload: () => void;
     /** `reset()` was requested, or a filter registered with values after the list did. */
     onReset: () => void;

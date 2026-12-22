@@ -4,7 +4,8 @@
     "type": "module",
     "license": "MIT",
     "author": "Yatendra Kushwaha <yatendra121kushwaha@gmail.com>",
-    "description": "An extendable library of Vuetify form components & more.",
+    "description": "Vuetify 4 components that talk to your API: forms, server-side tables, and paginated lists.",
+    "homepage": "https://qnx-vuetify-docs.vercel.app/",
     "repository": {
         "type": "git",
         "url": "https://github.com/yatendra121/vq-vuetify.git"

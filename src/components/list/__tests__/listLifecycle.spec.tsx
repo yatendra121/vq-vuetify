@@ -15,8 +15,7 @@ import { VqList } from "../VqList";
 import { VqTableFilter } from "../VqTableFilter";
 import { VqTextField } from "../../fields/VqTextField";
 import { useVqListControls } from "../../../composables/useListControls";
-import { useListFilterStore } from "../../../stores/listFilter";
-import { useListDataStore } from "../../../stores/list";
+import { VDataTableServer, VList } from "vuetify/components";
 
 const page = (items: unknown[], total: number) => ({ data: items, total });
 const urls = () => vi.mocked(useAsyncAxios).mock.calls.map(([url]) => decodeURIComponent(url));
@@ -29,10 +28,17 @@ describe("list and table lifecycle", () => {
         pinia = createPinia();
         setActivePinia(pinia);
         vi.mocked(useAsyncAxios).mockReset();
-        vi.mocked(useAsyncAxios).mockResolvedValue(page([{ id: 1 }], 1) as never);
+        // New rows each time, as from a server: a removed one comes back.
+        vi.mocked(useAsyncAxios).mockImplementation((async () => page([{ id: 1 }], 1)) as never);
     });
 
     const plugins = () => ({ global: { plugins: [vuetify, pinia] } });
+    // The rows of the one list or table in `wrapper`.
+    const shownRows = (wrapper: { findComponent: (c: any) => any }) =>
+        [VDataTableServer, VList]
+            .map((Inner) => wrapper.findComponent(Inner))
+            .find((inner) => inner.exists())
+            .props("items");
 
     describe.each([
         ["VqDataTable", VqDataTable],
@@ -85,34 +91,40 @@ describe("list and table lifecycle", () => {
             id.value = "second";
             await flushPromises();
 
-            const lists = useListDataStore().lists;
-            const filters = useListFilterStore().filters;
-            expect(lists.first_filter).toBeUndefined();
-            expect(filters.first_filter).toBeUndefined();
-            expect(lists.second_filter?.items).toEqual([{ id: 1 }]);
-
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
             const before = urls().length;
+            useVqListControls("first").reload();
+            await flushPromises();
+            expect(urls().length).toBe(before);
+            expect(warn).toHaveBeenCalledOnce();
+
+            expect(shownRows(wrapper)).toEqual([{ id: 1 }]);
+            useVqListControls("second").removeItem(1);
+            await flushPromises();
+            expect(shownRows(wrapper)).toEqual([]);
+
             useVqListControls("second").reload();
             await flushPromises();
             expect(urls().length).toBe(before + 1);
-
-            wrapper.unmount();
-            expect(lists.second_filter).toBeUndefined();
-            expect(filters.second_filter).toBeUndefined();
+            expect(shownRows(wrapper)).toEqual([{ id: 1 }]);
+            warn.mockRestore();
         });
 
-        it("stores the rows of a remount with the same id", async () => {
+        it("controls the rows of a remount with the same id", async () => {
             const key = ref(0);
             const Host = defineComponent({
                 setup: () => () => <Component key={key.value} id="x" action="users" />
             });
-            mount(Host, plugins());
+            const wrapper = mount(Host, plugins());
             await flushPromises();
 
             key.value++;
             await flushPromises();
 
-            expect(useListDataStore().lists.x_filter?.items).toEqual([{ id: 1 }]);
+            expect(shownRows(wrapper)).toEqual([{ id: 1 }]);
+            useVqListControls("x").removeItem(1);
+            await flushPromises();
+            expect(shownRows(wrapper)).toEqual([]);
         });
     });
 
@@ -124,20 +136,21 @@ describe("list and table lifecycle", () => {
                     <VqTableFilter id={id.value} initialValues={{ status: "open" }}>
                         <VqTextField name="status" />
                     </VqTableFilter>
-                    <VqDataTable id="b" action="users" />
+                    <VqDataTable id="a" action="first" />
+                    <VqDataTable id="b" action="second" />
                 </>
             )
         });
         mount(Host, plugins());
         await flushPromises();
-        expect(urls().at(-1)).not.toContain("status=open");
+        const lastFor = (action: string) => urls().findLast((url) => url.startsWith(action));
+        expect(lastFor("first")).toContain("status=open");
+        expect(lastFor("second")).not.toContain("status=open");
 
         id.value = "b";
         await flushPromises();
 
-        const filters = useListFilterStore().filters;
-        expect(filters.a_filter).toBeUndefined();
-        expect(filters.b_filter?.values).toEqual({ status: "open" });
-        expect(urls().at(-1)).toContain("status=open");
+        expect(lastFor("first")).not.toContain("status=open");
+        expect(lastFor("second")).toContain("status=open");
     });
 });

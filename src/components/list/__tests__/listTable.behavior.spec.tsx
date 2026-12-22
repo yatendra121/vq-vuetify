@@ -17,8 +17,6 @@ import { VqTableFilter } from "../VqTableFilter";
 import { VqTextField } from "../../fields/VqTextField";
 import { VqDataTableItemAction } from "../VqDataTableItemAction";
 import { useVqListControls } from "../../../composables/useListControls";
-import { useListFilterStore } from "../../../stores/listFilter";
-import { useListDataStore } from "../../../stores/list";
 
 const page = (items: unknown[], total: number) => ({ data: { data: items, total } });
 const urls = () => vi.mocked(useAsyncAxios).mock.calls.map(([url]) => decodeURIComponent(url));
@@ -139,7 +137,7 @@ describe("list & table behaviour", () => {
         });
 
         it("VqDataTableItemAction reloads the table its current id names", async () => {
-            mountTable({ id: "other" });
+            mountTable({ id: "other", action: "others" });
             mountTable();
             await flushPromises();
 
@@ -152,7 +150,7 @@ describe("list & table behaviour", () => {
             await action.find(".v-btn").trigger("click");
             await flushPromises();
 
-            const reload = vi.spyOn(useListFilterStore(), "setReloadValue");
+            const before = urls().length;
             vi.mocked(useAsyncAxios).mockResolvedValue(page([], 0) as never);
             vi.mocked(useAsyncAxios).mockResolvedValueOnce({ message: "Done" } as never);
             Array.from(document.body.querySelectorAll<HTMLElement>(".v-btn"))
@@ -160,19 +158,11 @@ describe("list & table behaviour", () => {
                 .click();
             await flushPromises();
 
-            expect(reload).toHaveBeenCalledWith("other_filter", true);
-            expect(reload).not.toHaveBeenCalledWith("t_filter", true);
+            expect(urls().slice(before)).toEqual([
+                "users/delete/7",
+                expect.stringMatching(/^others\?/)
+            ]);
             action.unmount();
-        });
-
-        it("cleans up the store entry a list created", async () => {
-            const wrapper = mountList();
-            await flushPromises();
-            expect(useListFilterStore().filters["l_filter"]).toBeDefined();
-
-            wrapper.unmount();
-            expect(useListFilterStore().filters["l_filter"]).toBeUndefined();
-            expect(useListDataStore().lists["l_filter"]).toBeUndefined();
         });
     });
 

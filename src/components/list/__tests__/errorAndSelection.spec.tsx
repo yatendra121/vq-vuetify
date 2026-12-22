@@ -19,7 +19,6 @@ import {
     VqTextField,
     useVqListControls
 } from "../../..";
-import { withoutIds } from "../../../utils/selection";
 import type { VqList as VqListInstance } from "../VqList";
 
 const settle = async () => {
@@ -446,13 +445,63 @@ describe("load errors and selection", () => {
             expect(selected.value).toEqual([2]);
         });
 
-        it("matches item-value and return-object rows", () => {
-            expect(withoutIds([{ id: 1 }, { id: 2 }], [2], undefined)).toEqual([{ id: 1 }]);
-            expect(withoutIds(["a", "b"], ["a"], "uuid")).toEqual(["b"]);
-            expect(withoutIds([{ uuid: "a" }, { uuid: "b" }], ["b"], "uuid")).toEqual([
-                { uuid: "a" }
-            ]);
-            expect(withoutIds([1, 2], [3], (row: unknown) => row)).toEqual([1, 2]);
+        const uuids = [
+            { id: 1, uuid: "a" },
+            { id: 2, uuid: "b" }
+        ];
+        it.each([
+            ["the row's item-value", { itemValue: "uuid" }, ["a", "b"], 1, ["b"]],
+            ["return-object rows by id", { returnObject: true }, uuids, 2, [uuids[0]]],
+            [
+                "return-object rows by item-value",
+                { itemValue: "uuid", returnObject: true },
+                uuids,
+                "b",
+                [uuids[0]]
+            ],
+            ["nothing for a row that isn't selected", {}, [2], 1, [2]]
+        ])("drops %s", async (_name, attrs, start, removed, left) => {
+            vi.mocked(useAsyncAxios).mockImplementation((async () => ({
+                data: uuids.map((row) => ({ ...row })),
+                total: 2
+            })) as never);
+            const selected = ref<unknown[]>(start);
+            mount(
+                () => (
+                    <VqDataTable
+                        id="t"
+                        action="users"
+                        headers={headers}
+                        showSelect
+                        modelValue={selected.value}
+                        onUpdate:modelValue={(v: any) => (selected.value = v)}
+                        {...attrs}
+                    />
+                ),
+                plugins()
+            );
+            await settle();
+            useVqListControls("t").removeItem(removed);
+            await settle();
+            expect(selected.value).toEqual(left);
+        });
+
+        it("drops several rows removed one after the other", async () => {
+            const selected = mountWithActions();
+            await settle();
+            useVqListControls("t").removeItem(1);
+            useVqListControls("t").removeItem(3);
+            await settle();
+            expect(selected.value).toEqual([2]);
+        });
+
+        it("drops a selected row of another page", async () => {
+            const selected = mountWithActions();
+            selected.value = [1, 40];
+            await settle();
+            useVqListControls("t").removeItem(40);
+            await settle();
+            expect(selected.value).toEqual([1]);
         });
     });
 });

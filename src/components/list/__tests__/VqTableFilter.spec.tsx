@@ -1,58 +1,74 @@
 import { mount, flushPromises } from "@vue/test-utils";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
-import { createPinia, setActivePinia, type Pinia } from "pinia";
+import { createPinia } from "pinia";
+import { ref } from "vue";
 
+vi.mock("@qnx/composables", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables")>()),
+    useAsyncAxios: vi.fn()
+}));
+
+import { useAsyncAxios } from "@qnx/composables";
+import { VqDataTable } from "../VqDataTable";
 import { VqTableFilter } from "../VqTableFilter";
 import { VqTextField } from "../../fields/VqTextField";
-import { useListFilterStore } from "../../../stores/listFilter";
 
-// VqTableFilter wraps its slot in a vee-validate <Form> + the internal FilterValuesSync.
-// The handler mirrors the form's values into the form-filter store under
-// `${id}_filter`, which is the contract VqDataTable / VqList rely on.
+const request = vi.mocked(useAsyncAxios);
+const lastUrl = () => decodeURIComponent(request.mock.calls.at(-1)![0]);
+
 describe("VqTableFilter", () => {
-    const vuetify = createVuetify();
-    let pinia: Pinia;
-
     beforeEach(() => {
-        pinia = createPinia();
-        setActivePinia(pinia);
+        request.mockReset();
+        request.mockResolvedValue({ data: [{ id: 1 }], total: 1 } as never);
     });
 
-    const mountFilter = () =>
-        mount(VqTableFilter, {
-            props: { id: "users" },
-            slots: { default: () => <VqTextField name="search" /> },
-            global: { plugins: [vuetify, pinia] }
-        });
-
-    it("registers a `${id}_filter` entry in the store on mount", async () => {
-        mountFilter();
+    const mountPair = async () => {
+        const show = ref({ filter: true, table: true });
+        const wrapper = mount(
+            () => (
+                <div>
+                    {show.value.filter && (
+                        <VqTableFilter id="users">
+                            <VqTextField name="q" />
+                        </VqTableFilter>
+                    )}
+                    {show.value.table && <VqDataTable id="users" action="users" />}
+                </div>
+            ),
+            { global: { plugins: [createVuetify(), createPinia()] } }
+        );
         await flushPromises();
+        return { wrapper, show };
+    };
 
-        const store = useListFilterStore();
-        expect(store.filters["users_filter"]).toBeDefined();
-        expect(store.filters["users_filter"].values).toHaveProperty("search");
+    it("renders a form with the id `${id}_filter`", async () => {
+        const { wrapper } = await mountPair();
+        expect(wrapper.find("form").attributes("id")).toBe("users_filter");
     });
 
-    it("mirrors field changes into the filter store's values", async () => {
-        const wrapper = mountFilter();
-        await flushPromises();
-
+    it("sends its values with the table's requests until it unmounts", async () => {
+        const { wrapper, show } = await mountPair();
         await wrapper.find("input").setValue("ann");
         await flushPromises();
+        expect(lastUrl()).toContain("q=ann");
 
-        const store = useListFilterStore();
-        expect(store.filters["users_filter"].values?.search).toBe("ann");
+        show.value.filter = false;
+        await flushPromises();
+        expect(request).toHaveBeenCalledTimes(3);
+        expect(lastUrl()).not.toContain("q=");
     });
 
-    it("removes the filter entry when unmounted", async () => {
-        const wrapper = mountFilter();
+    it("keeps its values for a table that mounts again", async () => {
+        const { wrapper, show } = await mountPair();
+        await wrapper.find("input").setValue("ann");
+        show.value.table = false;
         await flushPromises();
-        const store = useListFilterStore();
-        expect(store.filters["users_filter"]).toBeDefined();
+        request.mockClear();
 
-        wrapper.unmount();
-        expect(store.filters["users_filter"]).toBeUndefined();
+        show.value.table = true;
+        await flushPromises();
+        expect(request).toHaveBeenCalledTimes(1);
+        expect(lastUrl()).toContain("q=ann");
     });
 });

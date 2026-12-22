@@ -13,7 +13,7 @@ vi.mock("@qnx/composables", async (importOriginal) => ({
 
 import { useAsyncAxios } from "@qnx/composables";
 import { useMessageStore } from "../../../stores/message";
-import { useListFilterStore } from "../../../stores/listFilter";
+import { VqDataTable } from "../VqDataTable";
 import { VqDataTableItemAction } from "../VqDataTableItemAction";
 import { httpError } from "../../../__tests__/httpError";
 
@@ -45,6 +45,24 @@ describe("VqDataTableItemAction", () => {
             props: { id: "users", action: "users/delete", itemId: "7", ...props },
             global: { plugins: [vuetify, pinia] }
         });
+
+    /** A table for the action to reload: its later requests, and its selection. */
+    const mountTable = async (id = "users") => {
+        vi.mocked(useAsyncAxios).mockResolvedValueOnce({ data: [{ id: 7 }], total: 1 } as never);
+        const table = mount(VqDataTable, {
+            props: { id, action: `list-of-${id}`, modelValue: [7, 8] },
+            global: { plugins: [vuetify, pinia] }
+        });
+        await flushPromises();
+        vi.mocked(useAsyncAxios).mockClear();
+        return {
+            table,
+            reloads: () =>
+                vi
+                    .mocked(useAsyncAxios)
+                    .mock.calls.filter(([url]) => String(url).startsWith(`list-of-${id}?`)).length
+        };
+    };
 
     it("sizes its dialog at 400px, which dialog-props changes", () => {
         expect(mountAction().findComponent(VDialog).props("maxWidth")).toBe(400);
@@ -188,15 +206,15 @@ describe("VqDataTableItemAction", () => {
 
     it("treats a success without a JSON object body, such as null or a 204, as a success", async () => {
         for (const body of [null, ""]) {
+            const { table, reloads } = await mountTable();
             vi.mocked(useAsyncAxios).mockResolvedValue(body as never);
             const before = useMessageStore().items.length;
-            const reload = vi.spyOn(useListFilterStore(), "setReloadValue");
             const wrapper = mountAction();
             await confirm(wrapper);
 
             expect(useMessageStore().items.length).toBe(before);
-            expect(reload).toHaveBeenCalledWith("users_filter", true);
-            reload.mockRestore();
+            expect(reloads()).toBe(1);
+            table.unmount();
             wrapper.unmount();
         }
     });
@@ -279,10 +297,8 @@ describe("VqDataTableItemAction", () => {
     });
 
     it("keeps the row selectable after another method, such as a POST, and still reloads", async () => {
+        const { table, reloads } = await mountTable();
         vi.mocked(useAsyncAxios).mockResolvedValue({ message: "Sent" } as never);
-        const store = useListFilterStore();
-        const removed = vi.spyOn(store, "markRemoved");
-        const reload = vi.spyOn(store, "setReloadValue");
         const wrapper = mountAction({ method: "POST", action: "users/invite" });
         await confirm(wrapper);
 
@@ -290,31 +306,26 @@ describe("VqDataTableItemAction", () => {
             "users/invite/7",
             expect.objectContaining({ method: "POST" })
         ]);
-        expect(removed).not.toHaveBeenCalled();
-        expect(reload).toHaveBeenCalledWith("users_filter", true);
-        removed.mockRestore();
-        reload.mockRestore();
+        expect(table.emitted("update:modelValue")).toBeUndefined();
+        expect(reloads()).toBe(1);
+        table.unmount();
         wrapper.unmount();
     });
 
     it("reloads the list `id` names, and nothing without an id or an enclosing list", async () => {
+        const { table, reloads } = await mountTable("orders");
         vi.mocked(useAsyncAxios).mockResolvedValue({} as never);
-        const store = useListFilterStore();
-        const removed = vi.spyOn(store, "markRemoved");
-        const reload = vi.spyOn(store, "setReloadValue");
 
         const named = mountAction({ id: "orders" });
         await confirm(named);
-        expect(removed).toHaveBeenCalledWith("orders_filter", "7");
-        expect(reload).toHaveBeenCalledWith("orders_filter", true);
+        expect(table.emitted("update:modelValue")).toEqual([[[8]]]);
+        expect(reloads()).toBe(1);
         named.unmount();
 
-        reload.mockClear();
         const loose = mountAction({ id: undefined });
         await confirm(loose);
-        expect(reload).not.toHaveBeenCalled();
-        removed.mockRestore();
-        reload.mockRestore();
+        expect(reloads()).toBe(1);
+        table.unmount();
         loose.unmount();
     });
 

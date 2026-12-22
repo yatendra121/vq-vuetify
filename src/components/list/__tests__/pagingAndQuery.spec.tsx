@@ -12,7 +12,6 @@ vi.mock("@qnx/composables", async (importOriginal) => ({
 }));
 
 import { useAsyncAxios } from "@qnx/composables";
-import { useListDataStore } from "../../../stores/list";
 import {
     VqAutocomplete,
     VqDataTable,
@@ -157,9 +156,16 @@ describe("VqList after removeItem()", () => {
     const pages = () => urls().map((url) => Number(/page=(\d+)/.exec(url)![1]));
 
     const mountList = async (loadedPages: number) => {
+        let slotItems: { id: number }[] = [];
         const wrapper = mount(VqList, {
             ...plugins(),
-            props: { id: "posts", action: "posts", pageSize: 5 }
+            props: { id: "posts", action: "posts", pageSize: 5 },
+            slots: {
+                default: ({ items }: { items: { id: number }[] }) => {
+                    slotItems = items;
+                    return items.map((item) => <p>{item.id}</p>);
+                }
+            }
         });
         const list = wrapper.vm as unknown as VqList;
         await flushPromises();
@@ -171,7 +177,7 @@ describe("VqList after removeItem()", () => {
                 .findComponent(VList)
                 .props("items")!
                 .map((item: { id: number }) => item.id);
-        return { list, controls, shown };
+        return { list, controls, shown, slotItems: () => slotItems };
     };
 
     it("loads the row that moved up into a loaded page", async () => {
@@ -226,14 +232,22 @@ describe("VqList after removeItem()", () => {
 
     it("still loads the next page after the app added rows of its own", async () => {
         serve({ ids: ids(1, 20) });
-        const { list, shown } = await mountList(1);
-        // Through the list's `items`, such as new posts put on top.
-        useListDataStore().lists["posts_filter"]!.items.unshift(
-            ...ids(101, 106).map((id) => ({ id }))
-        );
+        const { list, shown, slotItems } = await mountList(1);
+        // Through the slot's `items`, such as new posts put on top.
+        slotItems().unshift(...ids(101, 106).map((id) => ({ id })));
         expect(await list.loadMore()).toBe("ok");
         expect(pages()).toEqual([2]);
         expect(shown()).toEqual([...ids(101, 106), ...ids(1, 10)]);
+    });
+
+    it("counts rows the app removed through the slot's items too", async () => {
+        const db = { ids: ids(1, 20) };
+        serve(db);
+        const { list, shown, slotItems } = await mountList(2);
+        db.ids = db.ids.filter((id) => id !== 3);
+        slotItems().splice(2, 1);
+        await list.loadMore();
+        expect(shown()).toEqual(db.ids.slice(0, 15));
     });
 
     it("tries again after a failure, without skipping or repeating a row", async () => {

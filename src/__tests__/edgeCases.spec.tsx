@@ -18,7 +18,6 @@ import {
     VqForm,
     VqList,
     VqOtpInput,
-    VqTableFilter,
     VqTextField,
     useVqForm,
     useVqListControls
@@ -27,8 +26,6 @@ import VqIntegrations from "../integrations";
 import { config as editorConfig, setConfig } from "../integrations/tinymce/config";
 import { useAutoId, type VqListContext } from "../composables/context";
 import { useFormStore } from "../stores/form";
-import { useListDataStore } from "../stores/list";
-import { useListFilterStore } from "../stores/listFilter";
 import { httpError } from "./httpError";
 
 // vee-validate debounces schema validation by 5ms.
@@ -269,27 +266,6 @@ describe("edge cases", () => {
     });
 
     describe("VqTableFilter and the lists it filters", () => {
-        it("keeps a mounted filter's entry when its list unmounts", async () => {
-            vi.mocked(useAsyncAxios).mockResolvedValue(page([]) as never);
-            const show = ref(true);
-            mount(
-                () => (
-                    <div>
-                        <VqTableFilter id="users" initialValues={{ q: "x" }}>
-                            <VqTextField name="q" />
-                        </VqTableFilter>
-                        {show.value && <VqDataTable id="users" action="users" headers={[]} />}
-                    </div>
-                ),
-                plugins()
-            );
-            await settle();
-            show.value = false;
-            await settle();
-
-            expect(useListFilterStore().filters["users_filter"]?.values).toEqual({ q: "x" });
-        });
-
         it("keeps the rows a list took over when the list it took them from moves on", async () => {
             vi.mocked(useAsyncAxios).mockImplementation(((url: string) =>
                 Promise.resolve(page([{ id: url.split("?")[0] }]))) as never);
@@ -315,9 +291,7 @@ describe("edge cases", () => {
             secondId.value = "c";
             await settle();
 
-            const lists = useListDataStore().lists;
-            expect(lists.b_filter.items).toEqual([{ id: "one" }]);
-            expect(lists.c_filter.items).toEqual([{ id: "two" }]);
+            expect(wrapper.findAll("p.one").map((p) => p.text())).toEqual(["one"]);
             useVqListControls("b").removeItem("one");
             await flushPromises();
             expect(wrapper.findAll("p.one")).toHaveLength(0);

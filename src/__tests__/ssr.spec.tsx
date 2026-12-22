@@ -93,6 +93,9 @@ describe("server-side rendering", () => {
 
         expect(html).toContain("t_filter");
         expect(html).toContain("list body");
+        // Nothing was asked for yet, so there is no telling that there is no data.
+        expect(html).toContain("Loading items...");
+        expect(html).not.toContain("No data available");
     });
 
     it("does not leak messages between requests", async () => {

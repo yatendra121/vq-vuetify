@@ -68,6 +68,20 @@ describe("VqAutocomplete (remote items)", () => {
         errorSpy.mockRestore();
     });
 
+    it("says that it's loading, then what the app says when there is no data", async () => {
+        let answer = (_value: unknown) => {};
+        vi.mocked(useAsyncAxios).mockReturnValue(new Promise((resolve) => (answer = resolve)) as never);
+        mountAutocomplete({ action: "plans", "no-data-text": "No plans", menu: true });
+        await flushPromises();
+        const menu = () => document.querySelector(".v-autocomplete__content")!.textContent;
+        expect(menu()).toBe("Loading items...");
+
+        answer({ data: [] });
+        await flushPromises();
+        expect(menu()).toBe("No plans");
+        document.body.innerHTML = "";
+    });
+
     it("logs and recovers when the fetch rejects", async () => {
         const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
         const error = new Error("network down");

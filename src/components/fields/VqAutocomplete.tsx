@@ -140,6 +140,8 @@ const VqAutocompleteImpl = defineComponent({
                 items={[...search.unlisted(), ...options.value]}
                 v-slots={error.value === undefined ? slots : { ...slots, ...errorSlots() }}
                 {...field.inputAttrs()}
+                // Nothing to choose from yet isn't "No data available".
+                {...(loading.value && { noDataText: "$vuetify.dataIterator.loadingText" })}
             />
         );
     }

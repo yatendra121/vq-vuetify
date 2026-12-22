@@ -169,6 +169,9 @@ const VqDataTableImpl = defineComponent({
 
         // The rows, kept in the store under the list's id for useVqListControls.
         const { items, loading, totalItems } = toRefs(useStoredList<TValue>(() => filterId.value, itemValue));
+        // From the start: rendered on a server, or before the first request goes out on mount,
+        // the table would say "No data available".
+        loading.value = true;
         // The failure of the last request; the table shows it with a retry button.
         const error = shallowRef<unknown>();
         const { fetchPage } = useListFetch(loading, (e) => {

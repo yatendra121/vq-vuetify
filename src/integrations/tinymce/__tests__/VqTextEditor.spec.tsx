@@ -1,4 +1,4 @@
-import { flushPromises, mount } from "@vue/test-utils";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
 import { defineComponent, h } from "vue";
 import { createVuetify } from "vuetify";
@@ -38,6 +38,9 @@ describe("VqTextEditor", () => {
     const global = { plugins: [vuetify] };
     const mountEditor = (props: Record<string, unknown> = {}) =>
         mount(VqTextEditor, { props: { name: "body", ...props }, global });
+    /** The options TinyMCE gets. */
+    const initOf = (wrapper: VueWrapper) =>
+        wrapper.findComponent({ name: "TinyEditorStub" }).vm.$.vnode.props?.init;
 
     it("follows the form's disabled and readonly, as Vuetify's fields do", async () => {
         const wrapper = mount(VqForm, {
@@ -64,6 +67,30 @@ describe("VqTextEditor", () => {
         expect(wrapper.find(".v-input").classes()).toContain("v-input--error");
         expect(wrapper.find(".v-label").classes()).toContain("text-error");
         expect(wrapper.find(".v-input__details").text()).toContain("Too short");
+        await wrapper.setProps({ errorMessages: [] });
+        expect(wrapper.find(".v-label").classes()).not.toContain("text-error");
+    });
+
+    it("is named by its label in the schema's messages, else by its name", async () => {
+        const required = (value: unknown, { field }: { field: string }) =>
+            !!value || `${field} is required`;
+        const wrapper = mount(VqForm, {
+            props: { action: "x", validationSchema: { body: required, note: required } },
+            slots: {
+                default: () => [
+                    h(VqTextEditor, { name: "body", label: "Article" }),
+                    h(VqTextEditor, { name: "note" })
+                ]
+            },
+            global: { plugins: [vuetify, createPinia()] }
+        });
+        await wrapper.find("form").trigger("submit");
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await flushPromises();
+        expect(wrapper.findAll(".v-messages").map((message) => message.text())).toEqual([
+            "Article is required",
+            "note is required"
+        ]);
     });
 
     it("passes an empty string once the form resets, so the editor clears its content", async () => {
@@ -122,8 +149,7 @@ describe("VqTextEditor", () => {
     });
 
     it("names the editable area with its label, as the label can't name an iframe", () => {
-        const init = (props: Record<string, unknown>) =>
-            mountEditor(props).findComponent({ name: "TinyEditorStub" }).vm.$.vnode.props?.init;
+        const init = (props: Record<string, unknown>) => initOf(mountEditor(props));
         expect(init({ label: "Body" })).toMatchObject({ iframe_aria_text: "Body" });
         expect(init({})).not.toHaveProperty("iframe_aria_text");
         // The app's own init wins.
@@ -163,8 +189,7 @@ describe("VqTextEditor", () => {
     });
 
     it("passes placeholder and height to TinyMCE, which init overrides", () => {
-        const init = (props: Record<string, unknown>) =>
-            mountEditor(props).findComponent({ name: "TinyEditorStub" }).vm.$.vnode.props?.init;
+        const init = (props: Record<string, unknown>) => initOf(mountEditor(props));
         expect(init({})).toMatchObject({ placeholder: "", height: 250 });
         expect(init({ placeholder: "Write here", height: 400 })).toMatchObject({
             placeholder: "Write here",
@@ -204,16 +229,41 @@ describe("VqTextEditor", () => {
     });
 
     it("follows the Vuetify theme unless is-dark is set", async () => {
-        const dark = createVuetify({ theme: { defaultTheme: "dark" } });
-        const onDark = mount(VqTextEditor, {
-            props: { name: "body" },
-            global: { plugins: [dark] }
-        });
-        const keyOf = (w: ReturnType<typeof mountEditor>) =>
-            w.findComponent({ name: "TinyEditorStub" }).vm.$.vnode.key;
-        expect(keyOf(onDark)).toBe("dark");
-        expect(keyOf(mountEditor())).toBe("light");
-        expect(keyOf(mountEditor({ isDark: true }))).toBe("dark");
+        const vuetify = createVuetify({ theme: { defaultTheme: "dark" } });
+        const mountOnDark = (props: Record<string, unknown> = {}) =>
+            mount(VqTextEditor, {
+                props: { name: "body", ...props },
+                global: { plugins: [vuetify] }
+            });
+        const looks = (wrapper: VueWrapper) => {
+            const { skin, content_css } = initOf(wrapper);
+            return [skin, content_css];
+        };
+        const light = ["oxide", "default"];
+        const dark = ["oxide-dark", "dark"];
+
+        const wrapper = mountOnDark();
+        expect(looks(wrapper)).toEqual(dark);
+        expect(looks(mountOnDark({ isDark: false }))).toEqual(light);
+        expect(looks(mountEditor())).toEqual(light);
+        expect(looks(mountEditor({ isDark: true }))).toEqual(dark);
+
+        // TinyMCE reads its skin only when it starts, so a theme switch starts it again.
+        const editor = wrapper.find("textarea").element;
+        vuetify.theme.change("light");
+        await flushPromises();
+        expect(looks(wrapper)).toEqual(light);
+        expect(wrapper.find("textarea").element).not.toBe(editor);
+    });
+
+    it("starts with a menu bar, plugins and a toolbar, which init replaces", () => {
+        const { menubar, plugins, toolbar } = initOf(mountEditor());
+        expect(menubar).toBe(true);
+        expect(plugins).toContain("lists");
+        expect(toolbar).toContain("bold");
+
+        const init = { menubar: false, plugins: "table", toolbar: "undo redo" };
+        expect(initOf(mountEditor({ init }))).toMatchObject(init);
     });
 
     it("forwards extra attrs to the editor", () => {

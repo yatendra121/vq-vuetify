@@ -20,7 +20,7 @@ import VqVuetify, {
     useVqForm,
     useVqListControls
 } from "..";
-import VqIntegrations from "../integrations";
+import VqIntegrations, { VqTextEditor } from "../integrations";
 import { config as editorConfig } from "../integrations/tinymce/config";
 
 const page = (items: unknown[], total: number) => ({ data: items, total });
@@ -58,9 +58,10 @@ describe("simple usage", () => {
             expect(app.config.globalProperties.$pinia).toBe(own);
         });
 
-        it("integrations take the TinyMCE base URL as an option", () => {
+        it("integrations register VqTextEditor, with the TinyMCE base URL as an option", () => {
             const before = editorConfig.baseUrl;
-            createApp({}).use(VqIntegrations, { baseUrl: "/tinymce" });
+            const app = createApp({}).use(VqIntegrations, { baseUrl: "/tinymce" });
+            expect(app.component("VqTextEditor")).toBe(VqTextEditor);
             expect(editorConfig.baseUrl).toBe("/tinymce");
             editorConfig.baseUrl = before;
         });
@@ -192,6 +193,23 @@ describe("simple usage", () => {
 
             const serials = wrapper.findAll("tbody tr").map((tr) => tr.find("td").text());
             expect(serials).toEqual(["1", "2"]);
+        });
+
+        it("keeps the number and column titles in the rows of a mobile table", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue(page([{ name: "a" }], 30) as never);
+            const wrapper = mount(VqDataTable, {
+                props: {
+                    action: "users",
+                    page: 2,
+                    serialNo: true,
+                    mobile: true,
+                    headers: [{ title: "Name", key: "name" }]
+                } as never,
+                ...plugins()
+            });
+            await flushPromises();
+            const cells = wrapper.findAll("tbody .v-data-table__tr--mobile td");
+            expect(cells.map((cell) => cell.text())).toEqual(["#11", "Namea"]);
         });
 
         it("leaves the headers alone when off", async () => {

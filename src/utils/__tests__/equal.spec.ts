@@ -7,7 +7,9 @@ describe("isSameData", () => {
         expect(isSameData({ a: 1, b: [1, { c: "x" }] }, { a: 1, b: [1, { c: "x" }] })).toBe(true);
         expect(isSameData({ a: 1 }, { a: 2 })).toBe(false);
         expect(isSameData({ a: 1 }, { a: 1, b: undefined })).toBe(false);
+        expect(isSameData({ a: undefined }, { b: undefined })).toBe(false);
         expect(isSameData([1, 2], [1, 2, 3])).toBe(false);
+        expect(isSameData([1, 2], [2, 1])).toBe(false);
     });
 
     it("compares a reactive object with a plain one by content", () => {

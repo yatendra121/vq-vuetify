@@ -191,10 +191,11 @@ describe("VqDataTableItemAction", () => {
         await flushPromises();
     };
 
-    it("shows the server's error message from a @qnx/response error body", async () => {
-        vi.mocked(useAsyncAxios).mockRejectedValue(
-            httpError(409, { errorCode: "conflict", error: "User has orders" }) as never
-        );
+    it.each([
+        [409, { errorCode: "conflict", error: "User has orders" }],
+        [422, { message: "User has orders" }]
+    ])("shows the server's message from a %i with %j", async (status, body) => {
+        vi.mocked(useAsyncAxios).mockRejectedValue(httpError(status, body) as never);
         const wrapper = mountAction();
         await confirm(wrapper);
 

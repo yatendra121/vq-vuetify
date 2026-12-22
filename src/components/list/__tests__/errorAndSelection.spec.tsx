@@ -190,6 +190,14 @@ describe("load errors and selection", () => {
             expect(selected.value).toEqual([]);
         });
 
+        it("emits nothing when no row was selected", async () => {
+            const { search, wrapper } = mountTable({ modelValue: [] });
+            await settle();
+            search.value = "ann";
+            await settle();
+            expect(wrapper.findComponent(VqDataTable).emitted("update:modelValue")).toBeUndefined();
+        });
+
         it("is kept with keep-selection", async () => {
             const { selected, search } = mountTable({ keepSelection: true });
             await settle();

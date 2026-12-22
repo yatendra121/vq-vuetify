@@ -57,7 +57,6 @@ describe("VqForm behaviour", () => {
 
         expect(useAsyncAxios).not.toHaveBeenCalled();
         expect(wrapper.emitted("invalid")).toHaveLength(1);
-        expect(wrapper.emitted("invalid")).toHaveLength(1);
         expect(wrapper.text()).toContain("Email is required");
     });
 
@@ -456,12 +455,12 @@ describe("useVqForm", () => {
                 );
             }
         });
-        const onSuccess = vi.fn();
+        const listeners = { onSuccess: vi.fn(), onKeydown: vi.fn() };
         const wrapper = mount(Host, {
-            attrs: { onSuccess: onSuccess },
+            attrs: listeners,
             global: { plugins: [vuetify, pinia] }
         });
-        return { wrapper, form, onSuccess };
+        return { wrapper, form, ...listeners };
     };
 
     it("applies plain-object initialValues without a watcher warning", async () => {
@@ -499,6 +498,30 @@ describe("useVqForm", () => {
         expect(wrapper.find("input").element.value).toBe("new@b.c");
     });
 
+    it("resets when an initialValues getter returns other values", async () => {
+        const user = ref({ email: "a@b.c" });
+        const { wrapper } = mountComposable({ initialValues: () => ({ ...user.value }) });
+        await wrapper.find("input").setValue("typed@b.c");
+
+        user.value = { email: "new@b.c" };
+        await flushPromises();
+
+        expect(wrapper.find("input").element.value).toBe("new@b.c");
+    });
+
+    it("maps initialValues with valuesSchema, at first and when they change", async () => {
+        const user = ref({ contact: { email: "a@b.c" } });
+        const { wrapper } = mountComposable({
+            initialValues: user,
+            valuesSchema: { email: "contact.email" }
+        });
+        expect(wrapper.find("input").element.value).toBe("a@b.c");
+
+        user.value = { contact: { email: "new@b.c" } };
+        await flushPromises();
+        expect(wrapper.find("input").element.value).toBe("new@b.c");
+    });
+
     it("works with no initialValues at all", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
         mountComposable({});
@@ -519,17 +542,46 @@ describe("useVqForm", () => {
         expect(wrapper.find("input").element.value).toBe("a@b.c");
     });
 
-    it("emits success and exposes form state", async () => {
+    it("returns the form's values, errors and helpers", async () => {
+        const { wrapper, form } = mountComposable({
+            initialValues: { email: "a@b.c" },
+            validationSchema: required
+        });
+        const input = wrapper.find("input").element;
+        expect(form.values.email).toBe("a@b.c");
+        expect(form.meta.value.dirty).toBe(false);
+
+        form.setFieldValue("email", "field@b.c");
+        await nextTick();
+        expect(input.value).toBe("field@b.c");
+        expect(form.meta.value.dirty).toBe(true);
+
+        form.setValues({ email: "" });
+        await nextTick();
+        expect(input.value).toBe("");
+        expect((await form.validate()).valid).toBe(false);
+        expect(form.errors.value.email).toBe("Email is required");
+        expect(wrapper.text()).toContain("Email is required");
+
+        form.setErrors({ email: "Taken" });
+        await nextTick();
+        expect(wrapper.text()).toContain("Taken");
+    });
+
+    it("submits to its component's action, and passes attributes on to the form once", async () => {
         vi.mocked(useAsyncAxios).mockResolvedValue({ data: {} } as never);
-        const { wrapper, form, onSuccess } = mountComposable({
+        const { wrapper, onSuccess, onKeydown } = mountComposable({
             initialValues: { email: "a@b.c" }
         });
-
-        expect(form.values.email).toBe("a@b.c");
-
-        await wrapper.find("form").trigger("submit");
+        const form = wrapper.find("form");
+        await form.trigger("submit");
         await flushPromises();
-
+        expect(vi.mocked(useAsyncAxios).mock.calls).toEqual([
+            ["users", expect.objectContaining({ data: { email: "a@b.c" } })]
+        ]);
         expect(onSuccess).toHaveBeenCalledTimes(1);
+
+        await form.trigger("keydown");
+        expect(onKeydown).toHaveBeenCalledTimes(1);
     });
 });

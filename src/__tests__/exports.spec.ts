@@ -2,37 +2,58 @@ import { describe, expect, it, vi } from "vitest";
 import { createApp } from "vue";
 import VqVuetify, * as lib from "..";
 
+const components = [
+    "VqAutocomplete",
+    "VqCheckbox",
+    "VqColorPicker",
+    "VqCombobox",
+    "VqDataTable",
+    "VqDataTableItemAction",
+    "VqDatePicker",
+    "VqFileInput",
+    "VqFileUpload",
+    "VqForm",
+    "VqList",
+    "VqListLoadMoreBtn",
+    "VqMessageQueue",
+    "VqNumberInput",
+    "VqOtpInput",
+    "VqRadioGroup",
+    "VqRangeSlider",
+    "VqSelect",
+    "VqSerialNo",
+    "VqSlider",
+    "VqSubmitBtn",
+    "VqSwitch",
+    "VqTableFilter",
+    "VqTextField",
+    "VqTextarea",
+    "VqTimePicker"
+];
+const helpers = [
+    "collectVqHeaders",
+    "default",
+    "resetVqLocale",
+    "setVqLocale",
+    "useMessageInstance",
+    "useVqDataTable",
+    "useVqForm",
+    "useVqList",
+    "useVqListControls"
+];
+
 describe("public entry", () => {
-    it("exports the documented components and helpers", () => {
-        for (const name of [
-            "VqForm",
-            "VqDataTable",
-            "VqDataTableItemAction",
-            "VqMessageQueue",
-            "VqList",
-            "useVqForm",
-            "useVqDataTable",
-            "useVqList",
-            "useMessageInstance",
-            "useVqListControls",
-            "collectVqHeaders",
-            "setVqLocale"
-        ]) {
-            expect(lib).toHaveProperty(name);
-        }
+    // The whole API: a name missing here breaks apps, and one added is there to stay.
+    it("exports the documented components and helpers, and nothing internal", () => {
+        expect(Object.keys(lib).sort()).toEqual([...components, ...helpers].sort());
     });
 
-    it("registers components only (not composables or helpers) on install", () => {
+    it("registers every component, and only components, on install", () => {
         const app = createApp({});
         const component = vi.spyOn(app, "component");
 
         app.use(VqVuetify);
 
-        const registered = component.mock.calls.map(([name]) => name);
-        expect(registered).toContain("VqForm");
-        expect(registered).toContain("VqMessageQueue");
-        expect(registered).toContain("VqDataTableItemAction");
-        expect(registered).not.toContain("useVqForm");
-        expect(registered).not.toContain("collectVqHeaders");
+        expect(component.mock.calls.map(([name]) => name).sort()).toEqual([...components].sort());
     });
 });

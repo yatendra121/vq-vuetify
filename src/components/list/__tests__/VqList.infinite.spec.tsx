@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import { VInfiniteScroll } from "vuetify/components";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
-import { ref } from "vue";
+import { defineComponent, onMounted, ref } from "vue";
 
 vi.mock("@qnx/composables", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@qnx/composables")>()),
@@ -86,11 +86,25 @@ describe("VqList paging", () => {
         });
 
         it("waits for the page in flight instead of sending another", async () => {
-            vi.mocked(useAsyncAxios).mockResolvedValue(page(2, 9) as never);
+            vi.mocked(useAsyncAxios).mockResolvedValue(page(2, 4) as never);
             const { loadMore } = await mountList();
-            const [a, b] = await Promise.all([loadMore(), loadMore()]);
-            expect([a, b]).toEqual(["ok", "ok"]);
+            // Both know what that page brought: the end of the list.
+            expect(await Promise.all([loadMore(), loadMore()])).toEqual(["empty", "empty"]);
             expect(urls()).toHaveLength(2);
+        });
+
+        it("called while the parent mounts, joins the first load", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue(page(2, 9) as never);
+            const list = ref<VqList>();
+            const Parent = defineComponent({
+                setup() {
+                    onMounted(() => list.value!.loadMore());
+                    return () => <VqList ref={list} action="posts" itemsPerPage={2} />;
+                }
+            });
+            mount(Parent, { global: global() });
+            await flushPromises();
+            expect(urls()).toEqual(["posts?page=1&itemsPerPage=2"]);
         });
     });
 
@@ -170,10 +184,11 @@ describe("VqList paging", () => {
 
             const custom = await mountInfinite(
                 {},
-                { empty: () => <p class="none">No more posts</p> }
+                { empty: () => <p>No more posts</p>, loading: () => <p>One moment</p> }
             );
-            const emptySlot = custom.findComponent(VInfiniteScroll).vm.$slots.empty!;
-            expect(mount(() => emptySlot({ side: "end", props: {} })).text()).toBe("No more posts");
+            const { empty, loading } = custom.findComponent(VInfiniteScroll).vm.$slots;
+            expect(mount(() => empty!({ side: "end", props: {} })).text()).toBe("No more posts");
+            expect(mount(() => loading!({ side: "end", props: {} })).text()).toBe("One moment");
         });
     });
 });

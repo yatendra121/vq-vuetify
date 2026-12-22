@@ -1,68 +1,107 @@
 import { mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { h, type Component } from "vue";
+import { describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
+import {
+    VAutocomplete,
+    VCheckbox,
+    VColorInput,
+    VCombobox,
+    VDateInput,
+    VFileInput,
+    VFileUpload,
+    VNumberInput,
+    VOtpInput,
+    VRadioGroup,
+    VRangeSlider,
+    VSelect,
+    VSlider,
+    VSwitch,
+    VTextarea,
+    VTextField,
+    VTimeInput
+} from "vuetify/components";
+import * as lib from "../../..";
 
-import { VqCheckbox } from "../VqCheckbox";
-import { VqAutocomplete } from "../VqAutocomplete";
-import { VqColorPicker } from "../VqColorPicker";
-import { VqDatePicker } from "../VqDatePicker";
-import { VqTimePicker } from "../VqTimePicker";
-import { VqOtpInput } from "../VqOtpInput";
-import { VqFileInput } from "../VqFileInput";
-import { VqFileUpload } from "../VqFileUpload";
+type Field = [name: string, input: Component];
 
-// Smoke coverage for the vee-validate field wrappers: each must mount with
-// just the `name` prop (useField works standalone) and render its underlying
-// Vuetify control without throwing. These guard against the broken-import /
-// bad-render-shape class of regressions.
-describe("vee-validate field wrappers", () => {
-    const vuetify = createVuetify();
+const textFields: Field[] = [
+    ["VqTextField", VTextField],
+    ["VqTextarea", VTextarea],
+    ["VqSelect", VSelect],
+    ["VqCombobox", VCombobox],
+    ["VqAutocomplete", VAutocomplete],
+    ["VqNumberInput", VNumberInput],
+    ["VqDatePicker", VDateInput],
+    ["VqTimePicker", VTimeInput],
+    ["VqColorPicker", VColorInput],
+    ["VqFileInput", VFileInput]
+];
+const fields: Field[] = [
+    ...textFields,
+    ["VqCheckbox", VCheckbox],
+    ["VqSwitch", VSwitch],
+    ["VqRadioGroup", VRadioGroup],
+    ["VqSlider", VSlider],
+    ["VqRangeSlider", VRangeSlider],
+    ["VqOtpInput", VOtpInput],
+    ["VqFileUpload", VFileUpload]
+];
 
-    const mountField = (component: any, props: Record<string, unknown> = {}) =>
-        mount(component, {
-            props: { name: "field", ...props },
-            global: { plugins: [vuetify] }
+// Each field is its Vuetify input: what an app gives the one, the other gets.
+describe("every field", () => {
+    const mountField = (
+        name: string,
+        props: Record<string, unknown> = {},
+        { slots = {}, defaults = {} } = {}
+    ) =>
+        mount(() => h((lib as Record<string, any>)[name], { name: "field", ...props }, slots), {
+            global: { plugins: [createVuetify({ defaults })] }
         });
 
-    it("VqCheckbox renders a Vuetify checkbox", () => {
-        const wrapper = mountField(VqCheckbox);
-        expect(wrapper.find(".v-checkbox").exists()).toBe(true);
-        expect(wrapper.find("input").exists()).toBe(true);
+    it.each(fields)("%s renders its input alone, without a form", (name, input) => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        expect(mountField(name).findComponent(input).exists()).toBe(true);
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
     });
 
-    it("VqAutocomplete renders a Vuetify autocomplete (no action -> no fetch)", () => {
-        const wrapper = mountField(VqAutocomplete);
-        expect(wrapper.find(".v-autocomplete").exists()).toBe(true);
+    it.each(fields)("%s passes props, its app defaults and attributes on", (name, input) => {
+        const wrapper = mountField(
+            name,
+            { density: "compact", theme: "dark", class: "mine", "data-test": "x" },
+            { defaults: { [name]: { density: "comfortable", color: "secondary" } } }
+        );
+        const { density, theme, color } = wrapper.findComponent(input).props() as any;
+        expect({ density, theme, color }).toEqual({
+            density: "compact",
+            theme: "dark",
+            color: "secondary"
+        });
+        expect(wrapper.find(".mine").exists()).toBe(true);
+        expect(wrapper.findAll("[data-test=x]")).toHaveLength(1);
     });
 
-    it("VqColorPicker renders its text-field activator", () => {
-        const wrapper = mountField(VqColorPicker, { label: "Colour" });
-        expect(wrapper.find(".v-text-field").exists()).toBe(true);
-    });
+    describe.each(textFields)("%s", (name) => {
+        it("has the variant it is given, else the app's", () => {
+            const defaults = { VTextField: { variant: "solo" }, [name]: { variant: "outlined" } };
+            const field = (props = {}) => mountField(name, props, { defaults }).find(".v-field");
+            expect(field().classes()).toContain("v-field--variant-outlined");
+            expect(field({ variant: "underlined" }).classes()).toContain(
+                "v-field--variant-underlined"
+            );
+        });
 
-    it("VqDatePicker renders its text-field activator", () => {
-        const wrapper = mountField(VqDatePicker, { label: "Date" });
-        expect(wrapper.find(".v-text-field").exists()).toBe(true);
-    });
+        it("renders the slots of its input", () => {
+            const wrapper = mountField(name, {}, { slots: { append: () => <i class="own" /> } });
+            expect(wrapper.find(".v-input__append .own").exists()).toBe(true);
+        });
 
-    it("VqTimePicker renders its text-field activator", () => {
-        const wrapper = mountField(VqTimePicker, { label: "Time" });
-        expect(wrapper.find(".v-text-field").exists()).toBe(true);
-    });
-
-    it("VqOtpInput renders a Vuetify OTP input", () => {
-        const wrapper = mountField(VqOtpInput);
-        expect(wrapper.find(".v-otp-input").exists()).toBe(true);
-    });
-
-    it("VqFileInput renders a Vuetify file input", () => {
-        const wrapper = mountField(VqFileInput);
-        expect(wrapper.find(".v-file-input").exists()).toBe(true);
-        expect(wrapper.find("input[type='file']").exists()).toBe(true);
-    });
-
-    it("VqFileUpload renders a Vuetify file upload", () => {
-        const wrapper = mountField(VqFileUpload);
-        expect(wrapper.find(".v-file-upload").exists()).toBe(true);
+        it("reports clicks on its icons", async () => {
+            const onClick = vi.fn();
+            const wrapper = mountField(name, { appendIcon: "mdi-a", "onClick:append": onClick });
+            await wrapper.find(".v-input__append .v-icon").trigger("click");
+            expect(onClick).toHaveBeenCalledTimes(1);
+        });
     });
 });

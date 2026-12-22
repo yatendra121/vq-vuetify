@@ -100,9 +100,11 @@ describe("VqAutocomplete server-search", () => {
     });
 
     it("shows the title of a saved value given with `items`", async () => {
-        const field = render({ modelValue: 42 });
+        const field = render({ modelValue: 42, multiple: false });
         await wait();
         expect(field.shown()).toBe("42");
+        // A value without a title isn't an option.
+        expect(field.items()).toHaveLength(10);
         await field.wrapper.setProps({ items: [people[41]] });
         await wait();
         expect(field.shown()).toBe("Person 42");
@@ -117,6 +119,12 @@ describe("VqAutocomplete server-search", () => {
         await field.input.trigger("focus");
         await wait();
         expect(urls()).toEqual(["people"]);
+    });
+
+    it("lists a return-object value once when the server sends it too", async () => {
+        const field = render({ modelValue: { ...people[1] }, returnObject: true });
+        await wait();
+        expect(field.items()).toEqual(people.slice(0, 10));
     });
 
     it("keeps every selected option with `multiple`", async () => {
@@ -168,6 +176,16 @@ describe("VqAutocomplete server-search", () => {
         await wait();
         expect(field.shown()).toBe("Person 42");
         expect(field.items()).toHaveLength(11);
+    });
+
+    it("reads an option's `title` and `value` without item keys, as Vuetify does", async () => {
+        vi.mocked(useAsyncAxios).mockResolvedValue({ data: [{ title: "Ann", value: 1 }] } as never);
+        const field = render({ modelValue: 7, items: [{ title: "Zoe", value: 7 }] }, {}, {}, false);
+        await wait();
+        expect(field.shown()).toBe("Zoe");
+        expect(field.items()).toHaveLength(2);
+        // Its title in the input isn't a search.
+        expect(urls()).toEqual(["people"]);
     });
 
     it("takes options that are strings", async () => {

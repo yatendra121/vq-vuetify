@@ -76,12 +76,13 @@ describe("data loading", () => {
                 plugins()
             );
             await settle();
+            // Each change starts the wait again: the first one's would be over by now.
             search.value = "a";
-            await settle(10);
+            await settle(250);
             search.value = "an";
-            await settle(10);
+            await settle(250);
             expect(urls()).toHaveLength(1);
-            await settle(500);
+            await settle(300);
             expect(urls()).toEqual([
                 "users?page=1&itemsPerPage=10",
                 "users?search=an&page=1&itemsPerPage=10"
@@ -173,7 +174,14 @@ describe("data loading", () => {
             const wrapper = mount(
                 () => (
                     <div>
-                        <VqDataTable id="t" action="users" headers={headers} page={3} />
+                        <VqDataTable
+                            id="t"
+                            action="users"
+                            headers={headers}
+                            page={3}
+                            // For what the user changes, not for the first values.
+                            filterDebounce={10}
+                        />
                         <VqTableFilter id="t" initialValues={{ q: "x" }}>
                             <VqTextField name="q" />
                         </VqTableFilter>

@@ -251,25 +251,28 @@ describe("VqTableFilter", () => {
         expect(urls().slice(1)).toEqual([query("abc"), query("a")]);
     });
 
-    it("valid-only doesn't let the list see edits inside a value", async () => {
-        const filter = render(() => [
-            <VqTableFilter
-                id="users"
-                validOnly
-                initialValues={{ roles: ["admin"], name: { first: "Ann" } }}
-            >
-                <VqTextField name="name.first" rules={min3} />
-            </VqTableFilter>,
-            <VqDataTable id="users" action="users" headers={headers} />
-        ]);
-        await settle();
-        const [first] = urls();
-        await filter.find("input").setValue("An");
-        useVqListControls("users").reload();
-        await settle();
-        expect(urls()).toEqual([first, first]);
-        expect(decodeURIComponent(first!)).toContain("admin");
-    });
+    it.each(["name.first", "roles[0]"])(
+        "valid-only doesn't let the list see edits inside a value, at %s",
+        async (name) => {
+            const filter = render(() => [
+                <VqTableFilter
+                    id="users"
+                    validOnly
+                    initialValues={{ roles: ["admin"], name: { first: "Ann" } }}
+                >
+                    <VqTextField name={name} rules={min3} />
+                </VqTableFilter>,
+                <VqDataTable id="users" action="users" headers={headers} />
+            ]);
+            await settle();
+            const [first] = urls();
+            await filter.find("input").setValue("An");
+            useVqListControls("users").reload();
+            await settle();
+            expect(urls()).toEqual([first, first]);
+            expect(decodeURIComponent(first!)).toContain("admin");
+        }
+    );
 
     it("follows valid-only being turned on and off, and a changed id", async () => {
         const validOnly = ref(false);
@@ -292,6 +295,49 @@ describe("VqTableFilter", () => {
         validOnly.value = false;
         await settle();
         expect(urls().at(-1)).toContain("search=ab");
+    });
+
+    it("valid-only ignores the answer for a value that has changed since", async () => {
+        // As a server-side check: the first value's answer comes last.
+        const rule = async (value: string) => {
+            await new Promise((resolve) => setTimeout(resolve, value === "slow" ? 25 : 0));
+            return value !== "bad" || "Not allowed";
+        };
+        const wrapper = render(() => [
+            <VqTableFilter id="users" validOnly initialValues={{ search: "" }}>
+                <VqTextField name="search" rules={[rule]} />
+            </VqTableFilter>,
+            <VqDataTable id="users" action="users" headers={headers} />
+        ]);
+        await settle();
+        await wrapper.find("input").setValue("slow");
+        await wrapper.find("input").setValue("bad");
+        await settle();
+        await settle();
+        expect(urls()).toEqual(["users?page=1&itemsPerPage=10"]);
+    });
+
+    it.each([false, true])("takes its values with it when removed (valid-only: %s)", async (on) => {
+        const shown = ref(true);
+        const wrapper = render(() => [
+            shown.value ? (
+                <VqTableFilter id="users" validOnly={on} initialValues={{ team: 1 }}>
+                    <VqTextField name="search" />
+                </VqTableFilter>
+            ) : (
+                <i />
+            ),
+            <VqDataTable id="users" action="users" headers={headers} />
+        ]);
+        await settle();
+        await wrapper.find("input").setValue("ann");
+        await settle();
+        shown.value = false;
+        await settle();
+        expect(urls().slice(1)).toEqual([
+            "users?team=1&search=ann&page=1&itemsPerPage=10",
+            "users?page=1&itemsPerPage=10"
+        ]);
     });
 
     it("drops a check that is still running when it unmounts", async () => {

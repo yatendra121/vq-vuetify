@@ -111,9 +111,9 @@ describe("field wrappers behaviour", () => {
             expect(day(shown(wrapper) as Date)).toEqual([2024, 1, 14]);
         });
 
-        it("shows nothing for an unparseable value", () => {
+        it.each(["not a date", "", null])("shows nothing for %j", (value) => {
             const wrapper = inForm(() => <VqDatePicker name="d" />, {
-                initialValues: { d: "not a date" }
+                initialValues: { d: value }
             });
             expect(shown(wrapper)).toBeNull();
             expect(wrapper.find("input").element.value).toBe("");
@@ -562,6 +562,15 @@ describe("field wrappers behaviour", () => {
             expect(input.props("label")).toBe("Colour");
         });
 
+        it("stores a typed colour", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue({} as never);
+            const wrapper = inForm(() => <VqColorPicker name="c" />);
+            await wrapper.find("input").setValue("#00ff00");
+            await wrapper.find("form").trigger("submit");
+            await settle();
+            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ c: "#00ff00" });
+        });
+
         it("isn't left while the user picks a colour in its menu", async () => {
             const onMenu = vi.fn();
             const wrapper = mount(VqForm, {
@@ -633,6 +642,14 @@ describe("field wrappers behaviour", () => {
             expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ otp: "123456" });
         });
 
+        it("submits an empty string when left empty", async () => {
+            vi.mocked(useAsyncAxios).mockResolvedValue({} as never);
+            const wrapper = inForm(() => <VqOtpInput name="otp" />);
+            await wrapper.find("form").trigger("submit");
+            await settle();
+            expect(vi.mocked(useAsyncAxios).mock.calls[0][1]!.data).toEqual({ otp: "" });
+        });
+
         it("shows a number from initialValues, such as 1234 from the server, in its boxes", async () => {
             const wrapper = inForm(() => <VqOtpInput name="otp" length={4} />, {
                 initialValues: { otp: 1234 }
@@ -694,15 +711,18 @@ describe("field wrappers behaviour", () => {
             const wrapper = inForm(() => <VqOtpInput name="otp" />, {
                 validationSchema: object({ otp: string().required("Code is required") })
             });
+            const inErrorState = () => [
+                wrapper.find(".v-input").classes().includes("v-input--error"),
+                wrapper.find(".v-field").classes().includes("v-field--error")
+            ];
+            expect(inErrorState()).toEqual([false, false]);
 
             await wrapper.find("form").trigger("submit");
-            // vee-validate debounces schema validation by 5ms.
-            await new Promise((r) => setTimeout(r, 20));
-            await flushPromises();
+            await settle();
 
             expect(wrapper.text()).toContain("Code is required");
-            // In the error state, as Vuetify's own fields show it.
-            expect(wrapper.find(".v-input").classes()).toContain("v-input--error");
+            // The message and the boxes, as Vuetify's own fields show it.
+            expect(inErrorState()).toEqual([true, true]);
         });
     });
 
@@ -737,6 +757,37 @@ describe("field wrappers behaviour", () => {
 
             expect(vi.mocked(useAsyncAxios).mock.calls[1][0]).toBe("two");
             expect(wrapper.findComponent(VAutocomplete).props("items")).toEqual(["y"]);
+        });
+
+        it("cancels the request once it has no action", async () => {
+            vi.mocked(useAsyncAxios).mockImplementation(
+                ((_url: string, { signal }: { signal: AbortSignal }) =>
+                    new Promise((_resolve, reject) =>
+                        signal.addEventListener("abort", () =>
+                            reject(Object.assign(new Error("canceled"), { name: "CanceledError" }))
+                        )
+                    )) as never
+            );
+            const wrapper = mountField({ action: "one", items: ["a"] });
+            const input = wrapper.findComponent(VAutocomplete);
+            await flushPromises();
+            expect(input.props("loading")).toBe(true);
+            await wrapper.setProps({ action: undefined });
+            await flushPromises();
+            expect(input.props("loading")).toBe(false);
+            expect(wrapper.emitted("error")).toBeUndefined();
+        });
+
+        it("stops showing a failed fetch's error once it has no action", async () => {
+            vi.mocked(useAsyncAxios).mockRejectedValue(new Error("down") as never);
+            const wrapper = mountField({ action: "one", items: ["a"], onError: () => {} });
+            // The error goes above the options, in the menu.
+            const errorShown = () =>
+                "prepend-item" in wrapper.findComponent(VAutocomplete).vm.$slots;
+            await flushPromises();
+            expect(errorShown()).toBe(true);
+            await wrapper.setProps({ action: undefined });
+            expect(errorShown()).toBe(false);
         });
 
         it("emits error when the fetch fails", async () => {

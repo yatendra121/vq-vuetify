@@ -89,6 +89,22 @@ describe("component API", () => {
             expect(form.value!.values.email).toBe("");
         });
 
+        it("setValues() fills the fields, and loading is on during the request", async () => {
+            let finish!: (body: object) => void;
+            vi.mocked(useAsyncAxios).mockReturnValue(new Promise((r) => (finish = r)) as never);
+            const { wrapper, form } = mountForm();
+            form.value!.setValues({ email: "new@b.c" });
+            await flushPromises();
+            expect(wrapper.find("input").element.value).toBe("new@b.c");
+
+            form.value!.submit();
+            await settle();
+            expect(form.value!.loading).toBe(true);
+            finish({});
+            await settle();
+            expect(form.value!.loading).toBe(false);
+        });
+
         it("reset() restores the initial values", async () => {
             const { wrapper, form } = mountForm();
             await wrapper.find("input").setValue("changed");

@@ -17,15 +17,14 @@ const defineLoadMoreBtn = (builtIn: boolean) =>
             if (vqList && !builtIn) onBeforeUnmount(vqList.addLoadMoreBtn());
 
             const text = useVqText();
-            const { defaults } = useVqDefaults(ownProps, {
-                color: "primary"
-            });
+            const { defaults, given } = useVqDefaults(ownProps);
 
             return () =>
                 vqList?.finished.value ? null : (
                     // Loading, not disabled: a disabled button drops keyboard focus to the page.
                     // A click while loading waits for that page instead of asking for another.
                     <VBtn
+                        color={given("VBtn", "color") ?? "primary"}
                         loading={vqList?.loading.value}
                         text={text("loadMore")}
                         {...defaults.value}

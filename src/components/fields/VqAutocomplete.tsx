@@ -71,7 +71,7 @@ const VqAutocompleteImpl = defineComponent({
     props: { ...vqFieldProps, ...autocompleteProps },
     emits: autocompleteEmits,
     setup(ownProps, { attrs, slots, emit, expose }) {
-        const { props, defaults, given } = useVqDefaults(ownProps);
+        const { props, defaults, given, nested } = useVqDefaults(ownProps);
         const field = useVqField(props, attrs);
         expose(field.exposed);
         const text = useVqText();
@@ -119,7 +119,7 @@ const VqAutocompleteImpl = defineComponent({
         const errorSlots = () => ({
             "prepend-item": () => [
                 slots["prepend-item"]?.(),
-                renderLoadError(text, undefined, error.value, fetchItems)
+                renderLoadError(text, undefined, error.value, fetchItems, nested("VBtn"))
             ],
             "no-data": () => []
         });

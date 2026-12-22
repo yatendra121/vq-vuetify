@@ -123,12 +123,14 @@ const VqDataTableItemActionImpl = defineComponent({
         const store = useListStore();
         const enclosingListId = inject(tableListIdKey, undefined);
         const text = useVqText();
-        const { props, defaults, inner } = useVqDefaults(ownProps, {
-            color: "primary",
+        const { props, defaults, inner, given } = useVqDefaults(ownProps, {
             variant: "text",
             // 36px, so it fits a compact table row without making it taller.
             density: "comfortable"
         });
+
+        // Of the button, and of Confirm in its dialog.
+        const color = () => given("VBtn", "color") ?? "primary";
 
         const dialog = ref(false);
         const loading = ref(false);
@@ -221,6 +223,7 @@ const VqDataTableItemActionImpl = defineComponent({
                                     <VBtn
                                         {...opensDialog}
                                         {...showsTooltip}
+                                        color={color()}
                                         {...defaults.value}
                                         icon={props.icon as VBtnProps["icon"]}
                                         aria-label={tooltipText.value}
@@ -246,9 +249,7 @@ const VqDataTableItemActionImpl = defineComponent({
                                     {...{ onClick: () => (dialog.value = false) }}
                                 />
                                 <VBtn
-                                    color={
-                                        (attrs.color as string | undefined) ?? defaults.value.color
-                                    }
+                                    color={color()}
                                     loading={loading.value}
                                     text={text("confirm")}
                                     {...{ onClick: onConfirm }}

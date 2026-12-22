@@ -27,7 +27,7 @@ const VqSubmitBtnImpl = defineComponent({
     setup(ownProps, { attrs, slots }) {
         const formStore = useFormStore();
         const text = useVqText();
-        const { props, defaults } = useVqDefaults(ownProps, { color: "primary" });
+        const { props, defaults, given } = useVqDefaults(ownProps);
 
         const injectedFormId = inject(formIdKey, undefined);
 
@@ -39,6 +39,7 @@ const VqSubmitBtnImpl = defineComponent({
 
         return () => (
             <VBtn
+                color={given("VBtn", "color") ?? "primary"}
                 loading={!!state.value?.busy}
                 disabled={!!state.value?.disabled}
                 {...{ type: "submit", form: props.form }}
@@ -53,8 +54,9 @@ const VqSubmitBtnImpl = defineComponent({
 
 /**
  * A submit `v-btn` that shows a loading state while its form's request is running.
- * Takes every VBtn prop, event and slot. Its `primary` colour can be changed app-wide
- * with `createVuetify({ defaults: { VqSubmitBtn: { color, variant, ... } } })`.
+ * Takes every VBtn prop, event and slot. It is `primary` unless the app sets another colour
+ * for its buttons, with `createVuetify({ defaults: { VBtn: { color } } })`, or for this one,
+ * with `defaults: { VqSubmitBtn: { color, variant, ... } }`.
  */
 export const VqSubmitBtn = VqSubmitBtnImpl as typeof VqSubmitBtnImpl & typeof VBtn;
 /** The instance a template ref to `VqSubmitBtn` holds. */

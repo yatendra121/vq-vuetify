@@ -83,7 +83,7 @@ const VqDataTableImpl = defineComponent({
     props: { ...listProps, ...dataTableProps },
     emits: dataTableEmits,
     setup(ownProps, { attrs, slots, emit, expose }) {
-        const { props, defaults, given } = useVqDefaults(ownProps);
+        const { props, defaults, given, nested } = useVqDefaults(ownProps);
         // A `null` prop (`:sort-by="null"`) gets no default from Vue; it means the default here.
         const pageProp = () => Number(props.page ?? 1);
         const itemsPerPageProp = () => Number(props.itemsPerPage ?? 10);
@@ -192,7 +192,8 @@ const VqDataTableImpl = defineComponent({
             // VDataTableServer shows `no-data` when there are no rows and nothing loading.
             const errorSlots = error.value
                 ? {
-                      "no-data": () => renderLoadError(text, errorSlot, error.value, reload)
+                      "no-data": () =>
+                          renderLoadError(text, errorSlot, error.value, reload, nested("VBtn"))
                   }
                 : {};
             return (

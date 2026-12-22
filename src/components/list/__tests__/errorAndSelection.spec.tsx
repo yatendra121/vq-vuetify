@@ -12,6 +12,7 @@ vi.mock("@qnx/composables", async (importOriginal) => ({
 
 import { useAsyncAxios } from "@qnx/composables";
 import {
+    VqAutocomplete,
     VqDataTable,
     VqDataTableItemAction,
     VqList,
@@ -20,6 +21,8 @@ import {
     useVqListControls
 } from "../../..";
 import type { VqList as VqListInstance } from "../VqList";
+
+type Defaults = NonNullable<NonNullable<Parameters<typeof createVuetify>[0]>["defaults"]>;
 
 const settle = async () => {
     await flushPromises();
@@ -35,10 +38,13 @@ const button = (wrapper: { findAll: (s: string) => any[] }, label: string) =>
     wrapper.findAll(".v-btn").find((b: { text: () => string }) => b.text() === label);
 
 describe("load errors and selection", () => {
-    const plugins = () => {
+    const plugins = (defaults: Defaults = {}) => {
         const pinia = createPinia();
         setActivePinia(pinia);
-        return { global: { plugins: [createVuetify(), pinia] }, attachTo: document.body };
+        return {
+            global: { plugins: [createVuetify({ defaults }), pinia] },
+            attachTo: document.body
+        };
     };
 
     beforeEach(() => {
@@ -49,6 +55,33 @@ describe("load errors and selection", () => {
     afterEach(() => {
         vi.restoreAllMocks();
         document.body.innerHTML = "";
+    });
+
+    // Its shape comes from `VBtn` inside the component's own defaults, not from the app's `VBtn`:
+    // a flat button without a colour would look like plain text.
+    describe.each([
+        ["VqDataTable", () => <VqDataTable action="users" headers={headers} />],
+        ["VqList", () => <VqList action="users" />],
+        ["VqAutocomplete", () => <VqAutocomplete name="user" action="users" {...{ menu: true }} />]
+    ])("the Retry button of %s", (name, render) => {
+        const all = { VBtn: { variant: "flat", size: "large", rounded: "pill" } } as const;
+        const own = { [name]: { VBtn: { variant: "tonal", size: "default" } } } as const;
+        it.each<[string, Defaults, string[]]>([
+            ["without defaults", {}, ["variant-outlined", "size-small"]],
+            ["with the app's VBtn", all, ["variant-outlined", "size-small", "pill"]],
+            ["with its own VBtn", { ...all, ...own }, ["variant-tonal", "size-default", "pill"]]
+        ])("%s", async (_with, defaults, look) => {
+            vi.mocked(useAsyncAxios).mockRejectedValue(new Error("Network Error") as never);
+            mount(render, plugins(defaults));
+            await settle();
+            const retry = [...document.querySelectorAll(".v-btn")].find(
+                (btn) => btn.textContent === "Retry"
+            )!;
+            const classes = look.map((name) =>
+                name === "pill" ? "rounded-pill" : `v-btn--${name}`
+            );
+            expect([...retry.classList]).toEqual(expect.arrayContaining(classes));
+        });
     });
 
     describe("VqDataTable after a failed load", () => {

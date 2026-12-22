@@ -9,6 +9,7 @@ import { useVqDefaults } from "../useVqDefaults";
 import { VqSubmitBtn } from "../../components/form/VqSubmitBtn";
 import { VqMessageQueue } from "../../components/feedback/VqMessageQueue";
 import { VqTextField } from "../../components/fields/VqTextField";
+import { VqDataTableItemAction } from "../../components/list/VqDataTableItemAction";
 import { VqListLoadMoreBtn } from "../../components/list/VqListLoadMoreBtn";
 
 type DefaultsOptions = NonNullable<NonNullable<Parameters<typeof createVuetify>[0]>["defaults"]>;
@@ -100,6 +101,33 @@ describe("Vuetify defaults", () => {
 
         it("keeps the app's defaults.VBtn", () => {
             expect(btn({ VBtn: { rounded: "xl" } })).toContain("rounded-xl");
+        });
+    });
+
+    // Each is `primary` only when the app sets no colour for its buttons.
+    describe.each([
+        ["VqSubmitBtn", VqSubmitBtn, {}, "bg"],
+        ["VqListLoadMoreBtn", VqListLoadMoreBtn, {}, "bg"],
+        ["VqDataTableItemAction", VqDataTableItemAction, { action: "users", itemId: 1 }, "text"]
+    ])("the color of %s", (name, component: Component, props, prefix) => {
+        const classes = (defaults: DefaultsOptions, attrs: Record<string, unknown> = {}) =>
+            mount(component, { props: { ...props, ...attrs }, ...plugins(defaults) })
+                .find(".v-btn")
+                .classes();
+
+        it.each<[string, DefaultsOptions, Record<string, unknown>, string]>([
+            ["the library", {}, {}, "primary"],
+            ["defaults.global", { global: { color: "info" } }, {}, "info"],
+            ["defaults.VBtn", { global: { color: "info" }, VBtn: { color: "error" } }, {}, "error"],
+            [
+                "its own defaults",
+                { VBtn: { color: "error" }, [name]: { color: "success" } },
+                {},
+                "success"
+            ],
+            ["the attr", { VBtn: { color: "error" } }, { color: "warning" }, "warning"]
+        ])("comes from %s", (_from, defaults, attrs, color) => {
+            expect(classes(defaults, attrs)).toContain(`${prefix}-${color}`);
         });
     });
 

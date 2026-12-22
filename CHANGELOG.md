@@ -41,6 +41,8 @@ Changes in behaviour
 - A click on `VqDataTableItemAction`'s button no longer reaches its table row, so it doesn't fire the table's `@click:row` as well. When its dialog closes, focus always goes back to the button. Before, it stayed on a field the user had moved to while the dialog was open
 - `VqDataTable` and `VqList` don't request again when a filter or `params` change leaves the query as it was, such as `null` becoming `""`, or a `VqTableFilter` without values leaving the page
 - A `VqTableFilter` with values that appears once its table or list has loaded, such as in a lazy tab, waits for `filter-debounce` like any filter change
+- `VqSubmitBtn`, `VqListLoadMoreBtn` and `VqDataTableItemAction` take the `color` of Vuetify's `defaults: { VBtn }`. Before, they were `primary` whatever the app set there, which they still are without it. To keep one `primary`, set it on the component: `VqSubmitBtn: { color: 'primary' }`
+- The `variant` and `size` of the Retry button of a failed load can be set with `VBtn` inside the component's own defaults, `VqDataTable: { VBtn: { variant: 'tonal' } }`. Before, only the `error` slot could change them
 
 Fixes
 

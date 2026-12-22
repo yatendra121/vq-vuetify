@@ -27,6 +27,8 @@ const DefaultsKey = Symbol.for("vuetify:defaults");
  *   the component itself still win, as they are spread after these.
  * - `inner(component)` are the defaults the app set for a Vuetify component this one renders,
  *   such as `VDialog`, for a value of ours that must give way to them.
+ * - `nested(component)` are only those the app set for it inside this component's own, such as
+ *   `VBtn` in `defaults.VqDataTable`.
  * - `given(component, prop)` is the value the app gave a prop of the Vuetify component the
  *   attrs go to: as an attr, by either spelling, or in one of these defaults.
  */
@@ -39,6 +41,7 @@ export const useVqDefaults = <T extends object>(
     props: T;
     defaults: ComputedRef<Record<string, any>>;
     inner: (component: string) => Record<string, any>;
+    nested: (component: string) => Record<string, any>;
     given: (component: string, prop: string) => any;
 } => {
     const attrs = useAttrs();
@@ -66,12 +69,13 @@ export const useVqDefaults = <T extends object>(
         }
         return result;
     });
+    const nested = (component: string) => provided?.value?.[name]?.[component] ?? {};
     const inner = (component: string) => ({
         ...provided?.value?.global,
         ...provided?.value?.[component],
-        ...provided?.value?.[name]?.[component]
+        ...nested(component)
     });
     const given = (component: string, prop: string) =>
         attrs[prop] ?? attrs[hyphenate(prop)] ?? defaults.value[prop] ?? inner(component)[prop];
-    return { props, defaults, inner, given };
+    return { props, defaults, inner, nested, given };
 };

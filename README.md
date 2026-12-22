@@ -457,10 +457,12 @@ createVuetify({
     VqMessageQueue: { location: 'bottom end', timeout: 5000 },
     VqDataTable: { loadingColor: 'secondary', density: 'compact' },
     VqTextField: { variant: 'outlined' },
-    VBtn: { rounded: 'xl' } // still applies inside Vq components
+    VBtn: { color: 'secondary', rounded: 'xl' } // applies to the buttons of Vq components too
   }
 })
 ```
+
+The library's buttons are `primary` only when neither `VBtn` nor the component itself sets a `color`. The Retry button of a table, list or autocomplete that fails to load is small and outlined. To change that, set `VBtn` inside the component's own defaults: `VqDataTable: { VBtn: { variant: 'tonal', size: 'default' } }`.
 
 The components' own props can be set there too, for example 25 rows per page and validation on blur everywhere:
 

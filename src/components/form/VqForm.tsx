@@ -28,7 +28,7 @@ export const VqForm = defineComponent({
          * it with `form`. Generated when not set.
          */
         id: {
-            type: String as PropType<string>,
+            type: String,
             default: undefined
         },
         ...submitProps,

@@ -1,4 +1,4 @@
-import { computed, defineComponent, mergeProps, PropType, type Ref } from "vue";
+import { computed, defineComponent, mergeProps, PropType } from "vue";
 import TinyEditor from "@tinymce/tinymce-vue";
 import { useTheme } from "vuetify";
 import { VInput, VLabel } from "vuetify/components";
@@ -7,7 +7,8 @@ import {
     splitInputAttrs,
     useVqField,
     vqFieldEmits,
-    vqFieldProps
+    vqFieldProps,
+    type VInputSlotProps
 } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { ComponentInstance } from "../../types";
@@ -38,11 +39,6 @@ export interface VqTextEditorInit {
     [option: string]: unknown;
 }
 
-interface VInputSlotProps {
-    isDisabled: Readonly<Ref<boolean>>;
-    isReadonly: Readonly<Ref<boolean>>;
-}
-
 /**
  * A TinyMCE rich-text editor bound to the form field `name`, showing its validation
  * error. Needs the TinyMCE script served at `baseUrl` + `filesPath`.
@@ -55,7 +51,7 @@ export const VqTextEditor = defineComponent({
         ...vqFieldProps,
         /** The editor's HTML, for `v-model`; kept in step with the form's value at `name`. */
         modelValue: {
-            type: String as PropType<string>
+            type: String
         },
         /** Label shown above the editor. */
         label: {

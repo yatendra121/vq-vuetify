@@ -9,7 +9,6 @@ interface FormState {
 }
 
 /** The mounted VqForm / useVqForm forms, by id. */
-// Top-level calls are marked pure, so a bundler drops the stores an app never uses.
-export const useFormStore = /* @__PURE__ */ defineStore("form_data_lib", () => ({
+export const useFormStore = defineStore("form_data_lib", () => ({
     forms: ref<Record<string, FormState>>({})
 }));

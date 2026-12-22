@@ -19,10 +19,8 @@ describe('VTextarea', () => {
 
     it('has affixed icons', () => {
         const wrapper = mountFunction(
-            //@ts-ignore
             <VqTextarea
                 name="test1"
-                //@ts-ignore
                 prependIcon="mdi-vuetify"
                 prependInnerIcon="mdi-vuetify"
                 appendInnerIcon="mdi-vuetify"
@@ -54,10 +52,8 @@ describe('VTextarea', () => {
         const onClickAppend = vi.fn()
 
         const wrapper = mountFunction(
-            //@ts-ignore
             <VqTextarea
                 name="test2"
-                //@ts-ignore
                 prependIcon="mdi-vuetify"
                 prependInnerIcon="mdi-vuetify"
                 appendInnerIcon="mdi-vuetify"

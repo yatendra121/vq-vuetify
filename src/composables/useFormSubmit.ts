@@ -39,7 +39,7 @@ import type { HttpMethod } from "../types";
 export const submitProps = {
     /** URL the values are submitted to. */
     action: {
-        type: String as PropType<string>,
+        type: String,
         required: true as const
     },
     /** HTTP method of the request. `GET` sends the values as the query. */

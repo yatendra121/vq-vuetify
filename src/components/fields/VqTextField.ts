@@ -6,7 +6,7 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  * A `v-text-field` bound to the form field `name`: it shows the field's value and its
  * validation error. Takes every VTextField prop, event and slot.
  */
-export const VqTextField: VqFieldComponent<typeof VTextField> = /* @__PURE__ */ defineVqField(
+export const VqTextField: VqFieldComponent<typeof VTextField> = defineVqField(
     "VqTextField",
     VTextField
 );

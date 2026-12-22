@@ -7,7 +7,7 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  * value of their own. Shows the field's value and its validation error. Takes every
  * VCombobox prop, event and slot, such as `multiple` and `chips`.
  */
-export const VqCombobox: VqFieldComponent<typeof VCombobox> = /* @__PURE__ */ defineVqField(
+export const VqCombobox: VqFieldComponent<typeof VCombobox> = defineVqField(
     "VqCombobox",
     VCombobox
 );

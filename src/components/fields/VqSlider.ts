@@ -8,12 +8,8 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  * and `thumb-label`. It starts at `min` (else 0) when the form has no value for it, as
  * Vuetify shows it, so an untouched slider is submitted too.
  */
-export const VqSlider: VqFieldComponent<typeof VSlider> = /* @__PURE__ */ defineVqField(
-    "VqSlider",
-    VSlider,
-    {
-        emptyValue: (attrs) => numberAttr(attrs, "min", 0)
-    }
-);
+export const VqSlider: VqFieldComponent<typeof VSlider> = defineVqField("VqSlider", VSlider, {
+    emptyValue: (attrs) => numberAttr(attrs, "min", 0)
+});
 /** The instance a template ref to `VqSlider` holds. */
 export type VqSlider = VqFieldInstance;

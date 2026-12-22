@@ -1,4 +1,4 @@
-import { computed, defineComponent, inject, type PropType } from "vue";
+import { computed, defineComponent, inject } from "vue";
 import { useFormStore } from "../../stores/form";
 import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
@@ -18,7 +18,7 @@ const VqSubmitBtnImpl = defineComponent({
         },
         /** Button text, when there is no default slot. Defaults to the locale's `submit`. */
         text: {
-            type: String as PropType<string>,
+            type: String,
             default: undefined
         }
     },

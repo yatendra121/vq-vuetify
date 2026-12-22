@@ -51,17 +51,17 @@ const VqDataTableItemActionImpl = defineComponent({
     props: {
         /** Title of the confirmation dialog. Defaults to the locale's `confirmTitle`. */
         title: {
-            type: String as PropType<string>,
+            type: String,
             default: undefined
         },
         /** Text of the confirmation dialog. Defaults to the locale's `confirmDeleteDescription`. */
         description: {
-            type: String as PropType<string>,
+            type: String,
             default: undefined
         },
         /** URL of the request; `/{itemId}` is appended to its path. */
         action: {
-            type: String as PropType<string>,
+            type: String,
             required: true
         },
         /** HTTP method of the request. Set it, with `icon` and `tooltip`, for an action other than delete. */
@@ -81,7 +81,7 @@ const VqDataTableItemActionImpl = defineComponent({
         },
         /** Tooltip and accessible label of the button. Defaults to the locale's `deleteTooltip`. */
         tooltip: {
-            type: String as PropType<string>,
+            type: String,
             default: undefined
         },
         /**
@@ -89,7 +89,7 @@ const VqDataTableItemActionImpl = defineComponent({
          * Defaults to the table or list the button is in.
          */
         id: {
-            type: String as PropType<string>,
+            type: String,
             default: undefined
         },
         /**

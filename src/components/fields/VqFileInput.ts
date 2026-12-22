@@ -6,7 +6,7 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  * A `v-file-input` bound to the form field `name`: it shows the field's value and its
  * validation error. Takes every VFileInput prop, event and slot.
  */
-export const VqFileInput: VqFieldComponent<typeof VFileInput> = /* @__PURE__ */ defineVqField(
+export const VqFileInput: VqFieldComponent<typeof VFileInput> = defineVqField(
     "VqFileInput",
     VFileInput
 );

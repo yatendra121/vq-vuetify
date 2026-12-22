@@ -39,8 +39,6 @@ export const numberAttr = (attrs: Record<string, unknown>, name: string, fallbac
  * blur to the form. Every other attr, event and slot goes to the input, and an attr given
  * by the app wins over these bindings. The props set in `createVuetify({ defaults })` for
  * `componentName` go to the input too.
- *
- * Mark each call `/* @__PURE__ *\/`, so a bundler can drop a field the app doesn't import.
  */
 export const defineVqField = <Input extends Component>(
     componentName: string,

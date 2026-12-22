@@ -27,12 +27,12 @@ const VqDataTableImpl = defineComponent({
         ...listProps,
         /** Page shown first; later changes move the table to that page. */
         page: {
-            type: Number as PropType<number>,
+            type: Number,
             default: 1
         },
         /** Rows per page. */
         itemsPerPage: {
-            type: Number as PropType<number>,
+            type: Number,
             default: 10
         },
         /** Initial sort, e.g. `[{ key: "name", order: "asc" }]`; the user can change it from the column headers. */
@@ -53,7 +53,7 @@ const VqDataTableImpl = defineComponent({
          * `createVuetify({ defaults: { VqDataTable: { loadingColor } } })`.
          */
         loadingColor: {
-            type: String as PropType<string>,
+            type: String,
             default: undefined
         },
         /** The selected rows' `item-value`s, for `v-model` with `show-select`. */

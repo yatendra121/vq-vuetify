@@ -1,4 +1,4 @@
-import { defineComponent, type PropType } from "vue";
+import { defineComponent } from "vue";
 import type { DataTableHeader } from "vuetify";
 import type { ComponentInstance } from "../../types";
 
@@ -22,7 +22,7 @@ export const VqSerialNo = defineComponent({
     props: {
         /** The number to show. */
         index: {
-            type: Number as PropType<number>,
+            type: Number,
             required: true
         }
     },

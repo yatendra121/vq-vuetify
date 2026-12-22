@@ -21,7 +21,6 @@ export { setVqLocale, resetVqLocale } from "./config/locale";
 // Types
 export type { HttpMethod } from "./types";
 export type { VqLocale } from "./config/locale";
-export type { VqPluginOptions };
 export type { VqDataTableComponent } from "./components/list/VqDataTable";
 export type { VqListComponent, VqListSlotProps } from "./components/list/VqList";
 export type { VqListLoadStatus } from "./composables/context";
@@ -31,7 +30,7 @@ export type { VqFormExposed, VqFormSlotProps } from "./composables/useFormSubmit
 export type { VqFieldRule, VqValidateOn } from "./composables/useVqField";
 
 /** Options of `app.use(VqVuetify, options)`. */
-interface VqPluginOptions {
+export interface VqPluginOptions {
     /** Locale strings of this app. `setVqLocale` wins over them, to change one later. */
     locale?: Partial<VqLocale>;
 }

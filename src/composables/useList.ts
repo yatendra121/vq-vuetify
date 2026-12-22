@@ -25,7 +25,7 @@ export const listProps = {
      * `useVqListControls(id)` reloads it or changes its rows. Generated when not set.
      */
     id: {
-        type: String as PropType<string>,
+        type: String,
         default: undefined
     },
     /**
@@ -35,7 +35,7 @@ export const listProps = {
      * `{ data: { data: Row[], total: number } }`.
      */
     action: {
-        type: String as PropType<string>,
+        type: String,
         required: true
     },
     /** HTTP method of the request. */
@@ -48,7 +48,7 @@ export const listProps = {
      * `filter-debounce`. Handy for a search field above the rows without a `VqTableFilter`.
      */
     search: {
-        type: String as PropType<string>,
+        type: String,
         default: undefined
     },
     /**
@@ -64,7 +64,7 @@ export const listProps = {
      * `filterDebounce` in the component's `createVuetify({ defaults })`.
      */
     filterDebounce: {
-        type: Number as PropType<number>,
+        type: Number,
         default: undefined
     },
     /**

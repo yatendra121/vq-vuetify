@@ -26,10 +26,7 @@ export const VqColorPicker = defineComponent({
     setup(ownProps, { attrs, slots }) {
         const { props, defaults } = useVqDefaults(ownProps, "VqColorPicker");
         const field = useVqField<Value>(props, attrs);
-        const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, () => ({
-            ...defaults.value,
-            ...attrs
-        }));
+        const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, defaults, attrs);
 
         return () => (
             <VColorInput

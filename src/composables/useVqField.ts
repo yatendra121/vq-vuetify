@@ -8,6 +8,7 @@ import {
     type ComponentPublicInstance,
     type ExtractPublicPropTypes,
     type PropType,
+    type Ref,
     type VNode
 } from "vue";
 import { FormContextKey, useField } from "vee-validate";
@@ -105,6 +106,14 @@ export const splitInputAttrs = (attrs: Record<string, unknown>) => {
     };
 };
 
+/** Internal — what VInput's default slot gives the input drawn in it. */
+export interface VInputSlotProps {
+    isDisabled: Readonly<Ref<boolean>>;
+    isReadonly: Readonly<Ref<boolean>>;
+    /** Id of the message row, while it is shown. */
+    messagesId: Readonly<Ref<string | undefined>>;
+}
+
 /**
  * Internal — for a text field with a menu that takes the focus, such as a time picker's:
  * moving there isn't leaving the field, or `validate-on="blur"` would show "Required" while
@@ -112,12 +121,13 @@ export const splitInputAttrs = (attrs: Record<string, unknown>) => {
  *
  * Whether the menu is open comes from the vnode of its VMenu, which gets `menuProps()`:
  * VColorInput has no event for it, and the `update:menu` of the others isn't emitted when
- * the app closes the menu with `v-model:menu`. `inputProps` are the props the input gets,
- * for the app's own `menu-props`.
+ * the app closes the menu with `v-model:menu`. The app's own `menu-props`, from `attrs` or
+ * `defaults`, still apply.
  */
 export const useMenuFocus = (
     onFocused: (focused: boolean) => void,
-    inputProps: () => Record<string, unknown>
+    defaults: Readonly<Ref<Record<string, unknown>>>,
+    attrs: Record<string, unknown>
 ) => {
     let inText = false;
     let inMenu = false;
@@ -134,11 +144,10 @@ export const useMenuFocus = (
             inText = focused;
             onFocused(inText || inMenu);
         },
-        menuProps: () =>
-            mergeProps(
-                menuListener,
-                (camelizeKeys(inputProps()).menuProps ?? {}) as Record<string, unknown>
-            )
+        menuProps: () => {
+            const { menuProps } = { ...defaults.value, ...camelizeKeys(attrs) };
+            return mergeProps(menuListener, (menuProps ?? {}) as Record<string, unknown>);
+        }
     };
 };
 

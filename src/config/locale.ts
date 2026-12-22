@@ -58,8 +58,8 @@ const vuetifyKeys: Partial<Record<keyof VqLocale, string>> = {
 };
 
 // What `setVqLocale` set, for every app on the page.
-const overrides = /* @__PURE__ */ reactive<Partial<VqLocale>>({});
-const AppLocaleKey: InjectionKey<Partial<VqLocale>> = /* @__PURE__ */ Symbol("vq-locale");
+const overrides = reactive<Partial<VqLocale>>({});
+const AppLocaleKey: InjectionKey<Partial<VqLocale>> = Symbol("vq-locale");
 
 /**
  * Override one or more locale strings. Reactively flows through every

@@ -52,10 +52,8 @@ describe('VqTextField', () => {
         const onClickAppend = vi.fn()
 
         const wrapper = mountFunction(
-            //@ts-ignore
             <VqTextField
                 name="test2"
-                //@ts-ignore
                 prependIcon="mdi-vuetify"
                 prependInnerIcon="mdi-vuetify"
                 appendInnerIcon="mdi-vuetify"

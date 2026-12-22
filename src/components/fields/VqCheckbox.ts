@@ -7,7 +7,7 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  * validation error. Takes every VCheckbox prop, event and slot. On its own it starts as
  * `false` (or its `false-value`) when the form has no value for it.
  */
-export const VqCheckbox: VqFieldComponent<typeof VCheckbox> = /* @__PURE__ */ defineVqField(
+export const VqCheckbox: VqFieldComponent<typeof VCheckbox> = defineVqField(
     "VqCheckbox",
     VCheckbox,
     {

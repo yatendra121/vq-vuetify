@@ -8,9 +8,6 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  * `item-title`, `item-value` and `multiple`. For options loaded from the server, use
  * `VqAutocomplete` with `action`.
  */
-export const VqSelect: VqFieldComponent<typeof VSelect> = /* @__PURE__ */ defineVqField(
-    "VqSelect",
-    VSelect
-);
+export const VqSelect: VqFieldComponent<typeof VSelect> = defineVqField("VqSelect", VSelect);
 /** The instance a template ref to `VqSelect` holds. */
 export type VqSelect = VqFieldInstance;

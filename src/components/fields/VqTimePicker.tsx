@@ -43,10 +43,7 @@ export const VqTimePicker = defineComponent({
             if (!val || !time.value?.startsWith(val)) field.update(val);
         };
 
-        const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, () => ({
-            ...defaults.value,
-            ...attrs
-        }));
+        const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, defaults, attrs);
 
         return () => (
             <VTimeInput

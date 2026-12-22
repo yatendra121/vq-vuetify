@@ -6,7 +6,7 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  * A `v-textarea` bound to the form field `name`: it shows the field's value and its
  * validation error. Takes every VTextarea prop, event and slot.
  */
-export const VqTextarea: VqFieldComponent<typeof VTextarea> = /* @__PURE__ */ defineVqField(
+export const VqTextarea: VqFieldComponent<typeof VTextarea> = defineVqField(
     "VqTextarea",
     VTextarea
 );

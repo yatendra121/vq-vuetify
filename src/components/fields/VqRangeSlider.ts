@@ -8,7 +8,7 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  * as `min`, `max`, `step` and `strict`. It starts at `[min, max]` when the form has no
  * value for it, so an untouched range is submitted as the full range.
  */
-export const VqRangeSlider: VqFieldComponent<typeof VRangeSlider> = /* @__PURE__ */ defineVqField(
+export const VqRangeSlider: VqFieldComponent<typeof VRangeSlider> = defineVqField(
     "VqRangeSlider",
     VRangeSlider,
     {

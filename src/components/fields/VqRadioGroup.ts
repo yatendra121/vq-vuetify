@@ -7,7 +7,7 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  * with its `value`. Shows the field's value and its validation error. Takes every
  * VRadioGroup prop, event and slot, such as `inline`.
  */
-export const VqRadioGroup: VqFieldComponent<typeof VRadioGroup> = /* @__PURE__ */ defineVqField(
+export const VqRadioGroup: VqFieldComponent<typeof VRadioGroup> = defineVqField(
     "VqRadioGroup",
     VRadioGroup
 );

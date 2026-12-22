@@ -52,7 +52,7 @@ const VqMessageQueueImpl = defineComponent({
 export const VqMessageQueue = VqMessageQueueImpl as typeof VqMessageQueueImpl &
     TemplateComponent<
         Omit<ComponentInstance<typeof VSnackbarQueue>["$props"], "modelValue">,
-        Omit<ComponentInstance<typeof VSnackbarQueue>["$slots"], never>
+        ComponentInstance<typeof VSnackbarQueue>["$slots"]
     >;
 /** The instance a template ref to `VqMessageQueue` holds. */
 export type VqMessageQueue = ComponentInstance<typeof VqMessageQueueImpl>;

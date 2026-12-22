@@ -1,4 +1,4 @@
-import { defineComponent, mergeProps, type Ref } from "vue";
+import { defineComponent, mergeProps } from "vue";
 import { VInput, VOtpInput } from "vuetify/components";
 import {
     splitInputAttrs,
@@ -6,16 +6,10 @@ import {
     vqFieldEmits,
     vqFieldProps,
     type VqFieldComponent,
-    type VqFieldInstance
+    type VqFieldInstance,
+    type VInputSlotProps
 } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-
-interface VInputSlotProps {
-    isDisabled: Readonly<Ref<boolean>>;
-    isReadonly: Readonly<Ref<boolean>>;
-    /** Id of the message row, while it is shown. */
-    messagesId: Readonly<Ref<string | undefined>>;
-}
 
 /**
  * A `v-otp-input` bound to the form field `name`: it shows the field's value and its

@@ -4,10 +4,9 @@ import { useId, type InjectionKey, type Ref } from "vue";
 // strings, as before, so code that already injects "formId" or "tableListId" keeps working.
 
 /** Shared by VqList with VqListLoadMoreBtn. */
-export interface VqListContext {
+interface VqListContext {
     loading: Readonly<Ref<boolean>>;
     finished: Readonly<Ref<boolean>>;
-    tableListId: string;
     loadMore: () => Promise<VqListLoadStatus>;
     /**
      * Counts a VqListLoadMoreBtn the app placed in the list, so the list leaves out its

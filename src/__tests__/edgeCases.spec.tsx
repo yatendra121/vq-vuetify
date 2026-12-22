@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import { VAutocomplete, VDataTableServer, VOtpInput } from "vuetify/components";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
-import { createApp, defineComponent, h, inject, ref } from "vue";
+import { createApp, defineComponent, h, ref } from "vue";
 
 vi.mock("@qnx/composables", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@qnx/composables")>()),
@@ -24,7 +24,7 @@ import {
 } from "..";
 import VqIntegrations from "../integrations";
 import { config as editorConfig, setConfig } from "../integrations/tinymce/config";
-import { useAutoId, type VqListContext } from "../composables/context";
+import { useAutoId } from "../composables/context";
 import { httpError } from "./httpError";
 
 // vee-validate debounces schema validation by 5ms.
@@ -234,33 +234,6 @@ describe("edge cases", () => {
             await list.value!.loadMore();
             await settle();
             expect(wrapper.find("p").text()).toBe("2 failed");
-        });
-
-        it("gives its children its id in the vqList context, following a changed id", async () => {
-            vi.mocked(useAsyncAxios).mockResolvedValue(page([]) as never);
-            let context: VqListContext | undefined;
-            const Child = defineComponent({
-                setup() {
-                    context = inject<VqListContext>("vqList");
-                    return () => null;
-                }
-            });
-            const id = ref("a");
-            mount(
-                () => (
-                    <VqList
-                        id={id.value}
-                        action="posts"
-                        v-slots={{ "load-more": () => <Child /> }}
-                    />
-                ),
-                plugins()
-            );
-            await settle();
-            expect(context!.tableListId).toBe("a");
-            id.value = "b";
-            await settle();
-            expect(context!.tableListId).toBe("b");
         });
     });
 

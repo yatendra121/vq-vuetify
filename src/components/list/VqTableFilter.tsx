@@ -22,7 +22,6 @@ import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { VqValidateOn } from "../../composables/useVqField";
 import { useListStore } from "../../stores/list";
 import { copyData, isSameData } from "../../utils/equal";
-import type { Form as VeeFormType } from "vee-validate";
 import type { ComponentInstance, TemplateComponent } from "../../types";
 
 /** Internal — renders inside VqTableFilter's form and gives its values to the list. */
@@ -95,7 +94,7 @@ const VqTableFilterImpl = defineComponent({
     props: {
         /** `id` of the `VqDataTable` or `VqList` to filter. */
         id: {
-            type: String as PropType<string>,
+            type: String,
             required: true
         },
         /**
@@ -157,7 +156,7 @@ const VqTableFilterImpl = defineComponent({
  */
 export const VqTableFilter = VqTableFilterImpl as typeof VqTableFilterImpl &
     TemplateComponent<
-        ComponentInstance<typeof VeeFormType>["$props"] &
+        ComponentInstance<typeof VeeForm>["$props"] &
             ComponentInstance<typeof VqTableFilterImpl>["$props"],
         { default?: () => VNode[] }
     >;

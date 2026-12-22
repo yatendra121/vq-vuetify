@@ -17,7 +17,7 @@ export interface MountedList {
  * Links lists and tables to the filters, buttons and `useVqListControls` that name their
  * id. In Pinia, so each app, and each request on a server, has its own.
  */
-export const useListStore = /* @__PURE__ */ defineStore("list_data_lib", () => {
+export const useListStore = defineStore("list_data_lib", () => {
     /** The values of every mounted VqTableFilter, by the id of the list it filters. */
     const filters = ref<Record<string, Record<string, unknown>>>({});
     const mounted = markRaw(new Set<MountedList>());

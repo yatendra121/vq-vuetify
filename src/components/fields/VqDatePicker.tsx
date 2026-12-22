@@ -47,10 +47,7 @@ export const VqDatePicker = defineComponent({
         const { props, defaults } = useVqDefaults(ownProps, "VqDatePicker");
         const field = useVqField<Value>(props, attrs);
         const value = field.value;
-        const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, () => ({
-            ...defaults.value,
-            ...attrs
-        }));
+        const { onTextFocused, menuProps } = useMenuFocus(field.onFocused, defaults, attrs);
 
         // VDateInput works with Date objects; a stored calendar day becomes local midnight.
         const dates = computed(() => {

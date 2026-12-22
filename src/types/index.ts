@@ -1,4 +1,6 @@
 /** Internal — the instance type of a component constructor, generic ones included. */
+// Vue has a type of this name, but the one of Vue 3.5.2, which the library supports, fails on
+// VDataTableServer, VList and VBtn.
 export type ComponentInstance<C> = C extends abstract new (...args: any) => infer I ? I : never;
 
 /**

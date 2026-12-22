@@ -53,7 +53,7 @@ const VqAutocompleteImpl = defineComponent({
         },
         /** Delay in ms before typed text is sent with `server-search`. */
         filterDebounce: {
-            type: Number as PropType<number>,
+            type: Number,
             default: 300
         }
     },

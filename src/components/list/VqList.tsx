@@ -27,7 +27,7 @@ const VqListImpl = defineComponent({
         ...listProps,
         /** Items fetched per page; changing it reloads from the first page. */
         pageSize: {
-            type: Number as PropType<number>,
+            type: Number,
             default: 10
         },
         /** VList's selected items' values, for `v-model:selected` with `selectable`. */
@@ -70,7 +70,7 @@ const VqListImpl = defineComponent({
         const { props, defaults, given } = useVqDefaults(ownProps, "VqList");
         const itemValue = () => given("VList", "itemValue");
         const finished = ref(false);
-        const { id, items, loading, error, fetchRows, selected, select, load, reload } =
+        const { items, loading, error, fetchRows, selected, select, load, reload } =
             useList<unknown>({
                 props,
                 itemValue,
@@ -173,10 +173,6 @@ const VqListImpl = defineComponent({
         provide(vqListKey, {
             loading,
             finished,
-            // A getter, so it follows a changed `id`.
-            get tableListId() {
-                return id.value;
-            },
             loadMore,
             addLoadMoreBtn: () => {
                 appLoadMoreBtns.value++;

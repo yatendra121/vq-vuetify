@@ -17,7 +17,6 @@ describe("VqListLoadMoreBtn", () => {
         const wrapper = mountBtn({
             loading: ref(false),
             finished: ref(false),
-            tableListId: "users",
             addLoadMoreBtn: () => () => {},
             loadMore: vi.fn()
         });
@@ -30,7 +29,6 @@ describe("VqListLoadMoreBtn", () => {
         const wrapper = mountBtn({
             loading: ref(false),
             finished: ref(false),
-            tableListId: "users",
             addLoadMoreBtn: () => () => {},
             loadMore
         });
@@ -43,7 +41,6 @@ describe("VqListLoadMoreBtn", () => {
         const wrapper = mountBtn({
             loading: ref(false),
             finished: ref(true),
-            tableListId: "users",
             addLoadMoreBtn: () => () => {},
             loadMore: vi.fn()
         });
@@ -60,7 +57,6 @@ describe("VqListLoadMoreBtn", () => {
                     vqList: {
                         loading: ref(false),
                         finished: ref(true),
-                        tableListId: "users",
                         addLoadMoreBtn: () => () => {},
                         loadMore: vi.fn()
                     }
@@ -80,7 +76,6 @@ describe("VqListLoadMoreBtn", () => {
                     vqList: {
                         loading,
                         finished: ref(false),
-                        tableListId: "u",
                         loadMore: vi.fn(),
                         addLoadMoreBtn: () => () => {}
                     }

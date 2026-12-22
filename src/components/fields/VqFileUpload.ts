@@ -6,7 +6,7 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  * A `v-file-upload` bound to the form field `name`: it shows the field's value and its
  * validation error. Takes every VFileUpload prop, event and slot.
  */
-export const VqFileUpload: VqFieldComponent<typeof VFileUpload> = /* @__PURE__ */ defineVqField(
+export const VqFileUpload: VqFieldComponent<typeof VFileUpload> = defineVqField(
     "VqFileUpload",
     VFileUpload
 );

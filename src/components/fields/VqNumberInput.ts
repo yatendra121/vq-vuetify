@@ -7,7 +7,7 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  * the field is cleared. Shows the field's validation error. Takes every VNumberInput prop,
  * event and slot, such as `min`, `max`, `step` and `precision`.
  */
-export const VqNumberInput: VqFieldComponent<typeof VNumberInput> = /* @__PURE__ */ defineVqField(
+export const VqNumberInput: VqFieldComponent<typeof VNumberInput> = defineVqField(
     "VqNumberInput",
     VNumberInput
 );

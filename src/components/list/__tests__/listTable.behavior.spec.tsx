@@ -426,7 +426,7 @@ describe("list & table behaviour", () => {
             await flushPromises();
 
             expect(urls().at(-1)).toContain("page=1");
-            expect(urls().at(-1)).toContain("page_size=5");
+            expect(urls().at(-1)).toContain("itemsPerPage=5");
         });
     });
 

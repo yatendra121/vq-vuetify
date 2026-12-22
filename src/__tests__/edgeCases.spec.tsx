@@ -183,9 +183,9 @@ describe("edge cases", () => {
             await settle();
 
             expect(urls()).toEqual([
-                "posts?page=1&page_size=10",
-                "posts?page=1&page_size=5",
-                "posts?page=1&page_size=10"
+                "posts?page=1&itemsPerPage=10",
+                "posts?page=1&itemsPerPage=5",
+                "posts?page=1&itemsPerPage=10"
             ]);
         });
 
@@ -201,12 +201,12 @@ describe("edge cases", () => {
             await settle(10);
             search.value = "ab";
             await settle(10);
-            expect(urls()).toEqual(["posts?page=1&page_size=10"]);
+            expect(urls()).toEqual(["posts?page=1&itemsPerPage=10"]);
 
             await settle(80);
             expect(urls()).toEqual([
-                "posts?page=1&page_size=10",
-                "posts?search=ab&page=1&page_size=10"
+                "posts?page=1&itemsPerPage=10",
+                "posts?search=ab&page=1&itemsPerPage=10"
             ]);
         });
 

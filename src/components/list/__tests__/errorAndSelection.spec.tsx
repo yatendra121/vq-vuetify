@@ -268,9 +268,9 @@ describe("load errors and selection", () => {
             await button(wrapper, "Retry")!.trigger("click");
             await settle();
             expect(vi.mocked(useAsyncAxios).mock.calls.map(([u]) => String(u))).toEqual([
-                "posts?page=1&page_size=2",
-                "posts?page=2&page_size=2",
-                "posts?page=2&page_size=2"
+                "posts?page=1&itemsPerPage=2",
+                "posts?page=2&itemsPerPage=2",
+                "posts?page=2&itemsPerPage=2"
             ]);
             expect(button(wrapper, "Retry")).toBeUndefined();
         });

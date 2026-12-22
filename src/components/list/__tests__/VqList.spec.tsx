@@ -54,7 +54,7 @@ describe("VqList", () => {
         wrapper.unmount();
     });
 
-    it("marks the list finished once page_size * page covers the total", async () => {
+    it("marks the list finished once itemsPerPage * page covers the total", async () => {
         vi.mocked(useAsyncAxios).mockResolvedValueOnce(page([{ id: 1 }, { id: 2 }], 2) as never);
 
         const wrapper = mountList("b");

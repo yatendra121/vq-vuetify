@@ -61,7 +61,7 @@ describe("an action that already has a query", () => {
 
         expect(urls().sort()).toEqual([
             "plans?type=a&active=1",
-            "posts?draft=1&page=1&page_size=10",
+            "posts?draft=1&page=1&itemsPerPage=10",
             "users?role=admin&page=1&itemsPerPage=10"
         ]);
     });
@@ -145,7 +145,7 @@ describe("VqList after removeItem()", () => {
     const serve = (db: { ids: number[]; total?: boolean }) =>
         request.mockImplementation((async (url: string) => {
             const query = new URLSearchParams(String(url).split("?")[1]);
-            const size = Number(query.get("page_size"));
+            const size = Number(query.get("itemsPerPage"));
             const start = (Number(query.get("page")) - 1) * size;
             return {
                 data: db.ids.slice(start, start + size).map((id) => ({ id })),

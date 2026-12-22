@@ -45,7 +45,7 @@ const VqListImpl = defineComponent({
         },
         /**
          * URL the items are fetched from. The query string carries the filter values,
-         * `page` and `page_size`. The response is `{ data: Item[], total: number }`, as
+         * `page` and `itemsPerPage`. The response is `{ data: Item[], total: number }`, as
          * `@qnx/response` sends a page, or `{ data: { data: Item[], total: number } }`.
          */
         action: {
@@ -177,7 +177,7 @@ const VqListImpl = defineComponent({
         const listOptions = reactive({
             page: 1,
             // A `null` prop gets no default from Vue; it means the default here.
-            page_size: props.pageSize ?? 10
+            itemsPerPage: props.pageSize ?? 10
         });
 
         // The latest page request, which a repeat loadMore waits for instead of sending another.
@@ -189,7 +189,7 @@ const VqListImpl = defineComponent({
         let loadedRows = 0;
         const rowId = (row: TValue) => readItemKey(row, itemValue()) ?? readItemKey(row, "id");
         const requestPage = async () => {
-            const { page: next, page_size: size } = listOptions;
+            const { page: next, itemsPerPage: size } = listOptions;
             // Rows removed with `removeItem()` are usually gone from the server too, where the
             // later ones moved up into the pages already loaded. Those pages are read again
             // for the rows not seen yet, or the next page would skip them.
@@ -253,7 +253,7 @@ const VqListImpl = defineComponent({
         watch(
             () => props.pageSize ?? 10,
             (val) => {
-                listOptions.page_size = val;
+                listOptions.itemsPerPage = val;
                 reloadFromFirstPage();
             }
         );

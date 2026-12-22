@@ -745,7 +745,7 @@ Changing `page`, `itemsPerPage`, `sortBy`, `action`, `method`, `search` or `para
 
 Every other `VDataTableServer` prop, slot and event works as usual, such as `show-select` with `v-model` for selection and `no-data-text`. Emits `error` when a fetch fails. A template ref has `reload()`, which fetches the current page again.
 
-Requests send `page`, `itemsPerPage`, and `sortBy`. `VqList` sends `page` and `page_size` instead, so a shared endpoint has to accept both.
+Requests send `page`, `itemsPerPage` and `sortBy`. `VqList` sends `page` and `itemsPerPage` too, so one endpoint can serve both. For an endpoint that reads the size under another name, send that as well: `:params="{ page_size: 10 }"`.
 
 **`VqSerialNo`**
 

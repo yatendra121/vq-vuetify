@@ -498,8 +498,8 @@ describe("integration with @qnx/composables and @qnx/client", () => {
         await settle();
 
         expect(urls()).toEqual([
-            "GET /api/posts?page=1&page_size=2",
-            "GET /api/posts?page=2&page_size=2"
+            "GET /api/posts?page=1&itemsPerPage=2",
+            "GET /api/posts?page=2&itemsPerPage=2"
         ]);
         expect(wrapper.findAll("p").map((p) => p.text())).toEqual(["1", "2", "3"]);
         expect(buttonText("Load more")).toBeUndefined();

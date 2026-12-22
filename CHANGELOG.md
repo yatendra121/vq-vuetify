@@ -10,6 +10,7 @@ Breaking
     - The input is a text box, not a `combobox`: a test that finds it with `getByRole("combobox")` needs `"textbox"`
     - Its `v-model` is typed `string | null` instead of `string`, as a cleared time is `null`
     - An initial value that isn't a time, such as `9:30 AM`, shows an empty field. It stays in the form's values until the user enters a time
+- `VqList` sends its page size as `itemsPerPage`, as `VqDataTable` does, instead of `page_size`, so one endpoint can serve both. An endpoint that reads only `page_size` falls back to its own page size, and the list may end too early. Read `itemsPerPage` there, or have the list send both with `:params="{ page_size: 10 }"`
 
 Changes in behaviour
 

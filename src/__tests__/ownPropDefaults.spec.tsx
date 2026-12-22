@@ -97,7 +97,7 @@ describe("defaults for the components' own props", () => {
             <VqList action="users" itemTitle="name" />
         ));
         await settle();
-        expect(urls()).toEqual(["users?page=1&page_size=25"]);
+        expect(urls()).toEqual(["users?page=1&itemsPerPage=25"]);
         expect(wrapper.find("button").exists()).toBe(false);
     });
 

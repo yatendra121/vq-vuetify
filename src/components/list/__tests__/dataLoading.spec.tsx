@@ -252,7 +252,7 @@ describe("data loading", () => {
             await loadMore()!.trigger("click");
             await settle();
             expect(loadMore()).toBeUndefined();
-            expect(urls()).toEqual(["posts?page=1&page_size=2", "posts?page=2&page_size=2"]);
+            expect(urls()).toEqual(["posts?page=1&itemsPerPage=2", "posts?page=2&itemsPerPage=2"]);
         });
 
         it("leaves out its own button while the app places a VqListLoadMoreBtn in it", async () => {
@@ -277,7 +277,7 @@ describe("data loading", () => {
 
             await wrapper.find(".v-btn").trigger("click");
             await settle();
-            expect(urls()).toEqual(["posts?page=1&page_size=10", "posts?page=2&page_size=10"]);
+            expect(urls()).toEqual(["posts?page=1&itemsPerPage=10", "posts?page=2&itemsPerPage=10"]);
 
             own.value = false;
             await settle();
@@ -322,8 +322,8 @@ describe("data loading", () => {
             status.value = "old";
             await settle();
             expect(urls()).toEqual([
-                "posts?status=new&page=1&page_size=10",
-                "posts?status=old&search=vue&page=1&page_size=10"
+                "posts?status=new&page=1&itemsPerPage=10",
+                "posts?status=old&search=vue&page=1&itemsPerPage=10"
             ]);
         });
 
@@ -331,7 +331,7 @@ describe("data loading", () => {
             vi.mocked(useAsyncAxios).mockResolvedValue(rows(10, 50) as never);
             mount(() => <VqList action="posts" infinite />, plugins());
             await settle();
-            expect(urls()).toEqual(["posts?page=1&page_size=10"]);
+            expect(urls()).toEqual(["posts?page=1&itemsPerPage=10"]);
         });
     });
 });

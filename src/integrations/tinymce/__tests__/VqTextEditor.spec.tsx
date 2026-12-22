@@ -28,6 +28,7 @@ vi.mock("@tinymce/tinymce-vue", () => ({
 }));
 
 import { VqTextEditor } from "../VqTextEditor";
+import { config, setConfig } from "../config";
 import { VqForm } from "../../../components/form/VqForm";
 import { createPinia } from "pinia";
 
@@ -90,29 +91,25 @@ describe("VqTextEditor", () => {
         expect(wrapper.find("textarea").element.value).toBe("<p>hello</p>");
     });
 
-    it("joins baseUrl and filesPath with exactly one slash", () => {
-        const script = (props: Record<string, unknown>) =>
-            mountEditor(props).find("textarea").attributes("tinymce-script-src");
-
-        expect(script({ baseUrl: "/tinymce", filesPath: "tinymce.min.js" })).toBe(
-            "/tinymce/tinymce.min.js"
-        );
-        expect(script({ baseUrl: "/tinymce/", filesPath: "/tinymce.min.js" })).toBe(
-            "/tinymce/tinymce.min.js"
-        );
-    });
-
     it("loads the script from the app's own origin by default", () => {
         expect(mountEditor().find("textarea").attributes("tinymce-script-src")).toBe(
             "/static/tinymce/tinymce.min.js"
         );
     });
 
-    it("keeps filesPath relative when baseUrl is empty", () => {
-        const wrapper = mountEditor({ baseUrl: "", filesPath: "static/tinymce.min.js" });
-        expect(wrapper.find("textarea").attributes("tinymce-script-src")).toBe(
-            "static/tinymce.min.js"
+    it("loads the script from tinymce-script-src, as TinyMCE's own component", () => {
+        const url = "https://cdn.example.com/7.9.1/tinymce.min.js";
+        const editor = mountEditor({ tinymceScriptSrc: url }).find("textarea");
+        expect(editor.attributes("tinymce-script-src")).toBe(url);
+    });
+
+    it("still takes the folder of the script from setConfig", () => {
+        const before = config.baseUrl;
+        setConfig({ baseUrl: "https://app.example.com/" });
+        expect(mountEditor().find("textarea").attributes("tinymce-script-src")).toBe(
+            "https://app.example.com/static/tinymce/tinymce.min.js"
         );
+        config.baseUrl = before;
     });
 
     it("names the editable area with its label, as the label can't name an iframe", () => {

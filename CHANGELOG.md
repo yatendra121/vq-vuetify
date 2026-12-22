@@ -18,6 +18,7 @@ Breaking
     - `useVqForm`: the option `formId` is `id`, and `resetForm()` is `reset()`, as on `VqForm`. To keep a name of your own: `const { reset: resetForm } = useVqForm()`
     - `VqDataTableItemAction`: `id` is `list-id`, the `id` of the table or list to reload. A button inside the table or list it reloads needs neither, so remove it there. An `id` is now the button's own HTML id, so left on a button outside the table, the table isn't reloaded
 - `VqSerialNo` numbers its row itself, across pages, and has no `index`: `<VqSerialNo :index="index + 1" />` is `<VqSerialNo />`. An `index` that is still there changes nothing, so rows that started again at 1 on every page now go on at 11. It works in `VqDataTable`'s `item` slot only; anywhere else, write `<td>{{ index + 1 }}</td>`
+- `VqTextEditor`: `base-url` and `files-path` are one prop, `tinymce-script-src`, the name TinyMCE's own Vue component has. `base-url="/tinymce" files-path="tinymce.min.js"` is `tinymce-script-src="/tinymce/tinymce.min.js"`. An editor that still has the old ones gives no error, but loads the script from the default URL. To set it for every editor, use Vuetify's defaults: `VqTextEditor: { tinymceScriptSrc: "/tinymce/tinymce.min.js" }`
 - The names deprecated in 1.0.0-beta.0 are removed. The replacements work in the earlier betas too, so an app can switch before it updates:
     - `VqDatatableItemAction`: `VqDataTableItemAction`
     - `useFormFilterRepository('users_filter')`: `useVqListControls('users')`
@@ -31,6 +32,7 @@ Deprecated, and still working
     - The form shows the field errors itself, so leave out the handler's `setErrors`
     - For the HTTP status, use the second argument: `@error="(response, error) => ..."` with `error.response?.status`. `@error` runs for a 401, 403, 404 or 409 with an `errorCode` too, so if an axios interceptor already reports those, check for 400 and 422
     - For field errors in a format of your own, read `error.response?.data` and call `setErrors()` on the form's template ref
+- `setConfig({ baseUrl })` and the `baseUrl` option of `app.use(VqIntegrations, { baseUrl })`: set `tinymceScriptSrc` in Vuetify's defaults. It is the whole URL, so `baseUrl: "/app"` is `"/app/static/tinymce/tinymce.min.js"`
 
 Changes in behaviour
 

@@ -57,7 +57,7 @@ const users: User[] = [];
     <!-- Fields keep the v-model type of the Vuetify input they render. -->
     <VqTextField name="email" v-model="text" />
     <VqFileInput name="avatar" v-model="files" />
-    <VqTextEditor name="content" v-model="text" />
+    <VqTextEditor name="content" v-model="text" tinymce-script-src="/tinymce/tinymce.min.js" />
     <!-- @vue-expect-error VqTextEditor's value is its HTML string -->
     <VqTextEditor name="content" v-model="count" />
     <!-- @vue-expect-error VTextField's value is a string -->

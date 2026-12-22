@@ -5,9 +5,14 @@ export const config = reactive({
     baseUrl: "/"
 });
 
+export const defaultScriptSrc = () =>
+    `${config.baseUrl.replace(/\/+$/, "")}/static/tinymce/tinymce.min.js`;
+
 /**
- * Sets where every `VqTextEditor` loads TinyMCE from: `baseUrl` + its `files-path`. The
- * plugin's `baseUrl` option does the same.
+ * Sets the origin or folder that has `static/tinymce/tinymce.min.js`.
+ *
+ * @deprecated Set the script's URL in Vuetify's `defaults`:
+ * `VqTextEditor: { tinymceScriptSrc: "/tinymce/tinymce.min.js" }`.
  */
 export const setConfig = (obj: { baseUrl: string }) => {
     if (obj.baseUrl) config.baseUrl = obj.baseUrl;

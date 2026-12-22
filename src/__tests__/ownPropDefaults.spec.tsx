@@ -219,7 +219,7 @@ describe("defaults for the components' own props", () => {
 
     it("sets VqTextEditor's props, and its VInput's", () => {
         const wrapper = render(
-            { VqTextEditor: { height: 500, hideDetails: true, baseUrl: "/cdn" } },
+            { VqTextEditor: { height: 500, hideDetails: true, tinymceScriptSrc: "/cdn/t.js" } },
             () => [
                 <VqTextEditor name="body" />,
                 <VqTextEditor name="note" height={100} {...{ "hide-details": false }} />
@@ -227,7 +227,7 @@ describe("defaults for the components' own props", () => {
         );
         const editors = wrapper.findAllComponents({ name: "TinyEditorStub" });
         expect(editors.map((editor) => editor.props("init").height)).toEqual([500, 100]);
-        expect(editors[0]!.props("tinymceScriptSrc")).toMatch(/^\/cdn\//);
+        expect(editors[0]!.props("tinymceScriptSrc")).toBe("/cdn/t.js");
         expect(
             wrapper.findAllComponents(VInput).map((input) => input.props("hideDetails"))
         ).toEqual([true, false]);

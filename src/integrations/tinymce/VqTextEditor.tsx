@@ -2,7 +2,7 @@ import { computed, defineComponent, mergeProps, PropType } from "vue";
 import TinyEditor from "@tinymce/tinymce-vue";
 import { useTheme } from "vuetify";
 import { VInput, VLabel } from "vuetify/components";
-import { config, defaultPlugins, defaultToolbar } from "./config";
+import { defaultPlugins, defaultScriptSrc, defaultToolbar } from "./config";
 import {
     splitInputAttrs,
     useVqField,
@@ -65,15 +65,13 @@ const textEditorProps = {
         type: Boolean,
         default: undefined
     },
-    /** Base URL `filesPath` is resolved against. Defaults to the one given to `setConfig`. */
-    baseUrl: {
+    /**
+     * URL of the TinyMCE script, as on TinyMCE's own Vue component. For every editor, set it
+     * in Vuetify's `defaults`: `VqTextEditor: { tinymceScriptSrc: "..." }`.
+     */
+    tinymceScriptSrc: {
         type: String,
-        default: () => config.baseUrl
-    },
-    /** Path of the TinyMCE script, relative to `baseUrl`. */
-    filesPath: {
-        type: String,
-        default: "static/tinymce/tinymce.min.js"
+        default: defaultScriptSrc
     },
     /** Extra TinyMCE options, merged over the defaults. */
     init: {
@@ -102,12 +100,6 @@ const VqTextEditorImpl = defineComponent({
         // TinyMCE reads its skin only when it starts, so a theme switch restarts it.
         const theme = useTheme();
         const dark = computed(() => props.isDark ?? theme.current.value.dark);
-
-        const scriptSrc = computed(() =>
-            props.baseUrl
-                ? `${props.baseUrl.replace(/\/+$/, "")}/${props.filesPath.replace(/^\/+/, "")}`
-                : props.filesPath
-        );
 
         // VInput gives the editor the messages area, error colour and VForm's disabled and
         // readonly state that Vuetify's own fields have.
@@ -155,7 +147,7 @@ const VqTextEditorImpl = defineComponent({
                                         ...(props.label ? { iframe_aria_text: props.label } : {}),
                                         ...props.init
                                     }}
-                                    tinymce-script-src={scriptSrc.value}
+                                    tinymce-script-src={props.tinymceScriptSrc}
                                     {...split.rest}
                                 ></TinyEditor>
                             </div>
@@ -172,7 +164,7 @@ const VqTextEditorImpl = defineComponent({
 
 /**
  * A TinyMCE rich-text editor bound to the form field `name`, showing its validation
- * error. Needs the TinyMCE script served at `baseUrl` + `filesPath`.
+ * error. Needs the TinyMCE script served at `tinymce-script-src`.
  * Also takes the message props of the other Vq* fields (`hint`, `hide-details`, ...),
  * `disabled` and `readonly`.
  */

@@ -190,15 +190,15 @@ The components read the bodies [`@qnx/response`](https://www.npmjs.com/package/@
 
 ### Rich text editor *(optional)*
 
-`VqTextEditor` ships from the optional `/integrations` entry and requires `@tinymce/tinymce-vue` 6.2 or later (`npm install @tinymce/tinymce-vue`). It loads TinyMCE from `{baseUrl}/{filesPath}`: by default `/static/tinymce/tinymce.min.js` on your app's own origin. Serve it from somewhere else by setting the base URL once:
+`VqTextEditor` ships from the optional `/integrations` entry and requires `@tinymce/tinymce-vue` 6.2 or later (`npm install @tinymce/tinymce-vue`). It loads TinyMCE from `/static/tinymce/tinymce.min.js` on your app's own origin. To load it from somewhere else, set `tinymce-script-src` on the editor, or once for every editor in Vuetify's `defaults`:
 
 ```ts
-import VqIntegrations from '@qnx/vuetify/integrations'
-
-app.use(VqIntegrations, { baseUrl: '/tinymce' }) // registers VqTextEditor
+createVuetify({
+  defaults: { VqTextEditor: { tinymceScriptSrc: '/tinymce/tinymce.min.js' } }
+})
 ```
 
-Or without the plugin: `import { VqTextEditor, setConfig } from '@qnx/vuetify/integrations'` and `setConfig({ baseUrl: '/tinymce' })`.
+Import it where you use it, `import { VqTextEditor } from '@qnx/vuetify/integrations'`, or register it for the whole app with `app.use(VqIntegrations)`, that entry's default export.
 
 The editor switches to TinyMCE's dark skin when the current Vuetify theme is dark; pass `is-dark` to force one or the other. Its label and error use Vuetify's `VLabel` and `VMessages`.
 
@@ -671,8 +671,7 @@ Every other `VAutocomplete` prop and slot works (`item-title`, `item-value`, `mu
 | `placeholder` | `string`  | `""`                              | Shown while the editor is empty |
 | `height`      | `number \| string` | `250`                    | Height in pixels, or a CSS length such as `"50vh"` |
 | `isDark`      | `boolean` | the Vuetify theme's               | Use TinyMCE's dark skin |
-| `baseUrl`     | `string`  | the one given to `setConfig`      | Base URL `filesPath` is resolved against |
-| `filesPath`   | `string`  | `"static/tinymce/tinymce.min.js"` | Path of the TinyMCE script |
+| `tinymceScriptSrc` | `string` | `"/static/tinymce/tinymce.min.js"` | URL of the TinyMCE script |
 | `init`        | `VqTextEditorInit` | —                        | TinyMCE options merged over the defaults, e.g. `{ toolbar: 'undo redo \| bold italic', menubar: false }` |
 
 ```vue
@@ -954,7 +953,7 @@ Every type is exported from `@qnx/vuetify` (`import type { … }`), and `VqTextE
 | `VqLocale` | The built-in strings `setVqLocale` overrides |
 | `VqPluginOptions` | The plugin's options: `{ locale?: Partial<VqLocale> }` |
 | `VqTextEditorInit` | `VqTextEditor`'s `init`: TinyMCE options, the common ones typed |
-| `VqIntegrationsOptions` | The integrations plugin's options: `{ baseUrl?: string }` |
+| `VqIntegrationsOptions` | The integrations plugin's options: `{ baseUrl?: string }`, deprecated |
 
 ```ts
 import { ref } from 'vue'

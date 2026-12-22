@@ -9,7 +9,12 @@ export { setConfig } from "./integrations/tinymce/config";
 
 /** Options of `app.use(VqIntegrations, options)`. */
 export interface VqIntegrationsOptions {
-    /** Base URL TinyMCE is loaded from, as `setConfig` takes it. */
+    /**
+     * The origin or folder that has `static/tinymce/tinymce.min.js`.
+     *
+     * @deprecated Set the script's URL in Vuetify's `defaults`:
+     * `VqTextEditor: { tinymceScriptSrc: "/tinymce/tinymce.min.js" }`.
+     */
     baseUrl?: string;
 }
 
@@ -17,7 +22,7 @@ export interface VqIntegrationsOptions {
  * Registers `VqTextEditor` globally.
  *
  * @example
- * app.use(VqIntegrations, { baseUrl: "/tinymce" });
+ * app.use(VqIntegrations);
  */
 export default {
     install(app: App, options?: VqIntegrationsOptions) {

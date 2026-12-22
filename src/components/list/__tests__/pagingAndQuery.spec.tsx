@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import { createPinia, setActivePinia } from "pinia";
 import { reactive } from "vue";
-import { VDataTableServer } from "vuetify/components";
+import { CanceledError } from "axios";
+import { VDataTableServer, VList } from "vuetify/components";
 
 vi.mock("@qnx/composables", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@qnx/composables")>()),
@@ -133,5 +134,122 @@ describe("VqDataTable's v-model:page", () => {
         table.vm.$emit("update:page", 1);
         await flushPromises();
         expect(updates).toEqual([2, 1]);
+    });
+});
+
+describe("VqList after removeItem()", () => {
+    // Answers from `db`, as a server does.
+    const serve = (db: { ids: number[]; total?: boolean }) =>
+        request.mockImplementation((async (url: string) => {
+            const query = new URLSearchParams(String(url).split("?")[1]);
+            const size = Number(query.get("page_size"));
+            const start = (Number(query.get("page")) - 1) * size;
+            return {
+                data: db.ids.slice(start, start + size).map((id) => ({ id })),
+                ...(db.total === false ? {} : { total: db.ids.length })
+            };
+        }) as never);
+    const ids = (from: number, to: number) =>
+        Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    const pages = () => urls().map((url) => Number(/page=(\d+)/.exec(url)![1]));
+
+    const mountList = async (loadedPages: number) => {
+        const wrapper = mount(VqList, {
+            ...plugins(),
+            props: { id: "posts", action: "posts", pageSize: 5 }
+        });
+        const list = wrapper.vm as unknown as VqList;
+        await flushPromises();
+        for (let page = 1; page < loadedPages; page++) await list.loadMore();
+        request.mockClear();
+        const controls = useVqListControls("posts");
+        const shown = () =>
+            wrapper
+                .findComponent(VList)
+                .props("items")!
+                .map((item: { id: number }) => item.id);
+        return { list, controls, shown };
+    };
+
+    it("loads the row that moved up into a loaded page", async () => {
+        const db = { ids: ids(1, 20) };
+        serve(db);
+        const { list, controls, shown } = await mountList(2);
+
+        db.ids = db.ids.filter((id) => id !== 3);
+        controls.removeItem(3);
+        expect(await list.loadMore()).toBe("ok");
+        expect(shown()).toEqual(db.ids.slice(0, 15));
+        expect(pages()).toEqual([2, 3]);
+
+        // Made up for: the page after asks once again.
+        expect(await list.loadMore()).toBe("empty");
+        expect(shown()).toEqual(db.ids);
+        expect(pages()).toEqual([2, 3, 4]);
+    });
+
+    it("reads as many pages again as the removed rows reach", async () => {
+        const db = { ids: ids(1, 30) };
+        serve(db);
+        const { list, controls, shown } = await mountList(3);
+
+        const gone = ids(1, 7);
+        db.ids = db.ids.filter((id) => !gone.includes(id));
+        gone.forEach((id) => controls.removeItem(id));
+        await list.loadMore();
+        expect(pages()).toEqual([2, 3, 4]);
+        expect(shown()).toEqual(db.ids.slice(0, 20));
+    });
+
+    it("doesn't bring back a row the server still has", async () => {
+        serve({ ids: ids(1, 20) });
+        const { list, controls, shown } = await mountList(2);
+        controls.removeItem(3);
+        await list.loadMore();
+        expect(shown()).toEqual(ids(1, 15).filter((id) => id !== 3));
+    });
+
+    it.each([true, false])("stops when that was the last row (total: %s)", async (total) => {
+        const db = { ids: ids(1, 11), total };
+        serve(db);
+        const { list, controls, shown } = await mountList(2);
+        db.ids = db.ids.filter((id) => id !== 3 && id !== 4);
+        controls.removeItem(3);
+        controls.removeItem(4);
+        expect(await list.loadMore()).toBe("empty");
+        expect(shown()).toEqual(db.ids);
+        expect(pages()).toEqual([2]);
+    });
+
+    it("tries again after a failure, without skipping or repeating a row", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const db = { ids: ids(1, 20) };
+        serve(db);
+        const { list, controls, shown } = await mountList(2);
+        db.ids = db.ids.filter((id) => id !== 3);
+        controls.removeItem(3);
+
+        request.mockRejectedValueOnce(new Error("offline"));
+        expect(await list.loadMore()).toBe("error");
+        expect(await list.loadMore()).toBe("ok");
+        expect(shown()).toEqual(db.ids.slice(0, 15));
+    });
+
+    it("sends nothing more once the list starts over", async () => {
+        const db = { ids: ids(1, 20) };
+        serve(db);
+        const { list, controls, shown } = await mountList(2);
+        controls.removeItem(3);
+
+        // The page read again never answers; the reload aborts it, as axios does.
+        request.mockImplementationOnce(((_url: string, config: { signal: AbortSignal }) =>
+            new Promise((_, reject) =>
+                config.signal.addEventListener("abort", () => reject(new CanceledError()))
+            )) as never);
+        const more = list.loadMore();
+        await list.reload();
+        await more;
+        expect(pages()).toEqual([2, 1]);
+        expect(shown()).toEqual(ids(1, 5));
     });
 });

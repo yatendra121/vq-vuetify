@@ -19,6 +19,7 @@ import { useStoredList } from "../../composables/useListItems";
 import { useListFetch, useQueuedLoad } from "../../composables/useListFetch";
 import { useListSource } from "../../composables/useListSource";
 import { useVqDefaults } from "../../composables/useVqDefaults";
+import { readItemKey } from "../../utils/itemValue";
 import {
     useAutoId,
     provideTableListId,
@@ -182,28 +183,49 @@ const VqListImpl = defineComponent({
         // The latest page request, which a repeat loadMore waits for instead of sending another.
         let pending: Promise<void> = Promise.resolve();
         const fetchPage = () => (pending = requestPage());
+        // The rows loaded since page 1: their ids, and how many. With fewer in `items`, some
+        // were removed since.
+        const seen = new Set<unknown>();
+        let loadedRows = 0;
+        const rowId = (row: TValue) => readItemKey(row, itemValue()) ?? readItemKey(row, "id");
         const requestPage = async () => {
-            await fetchItems(
-                {
-                    action: props.action,
-                    params: {
-                        ...query(),
-                        ...listOptions
+            const { page: next, page_size: size } = listOptions;
+            // Rows removed with `removeItem()` are usually gone from the server too, where the
+            // later ones moved up into the pages already loaded. Those pages are read again
+            // for the rows not seen yet, or the next page would skip them.
+            const removed = next === 1 ? 0 : loadedRows - items.value.length;
+            for (let page = Math.max(next - Math.ceil(removed / size), 1); page <= next; page++) {
+                if (page === next) loadedRows -= removed;
+                const loaded = await fetchItems(
+                    {
+                        action: props.action,
+                        params: { ...query(), ...listOptions, page },
+                        method: props.method
                     },
-                    method: props.method
-                },
-                (res) => {
-                    error.value = undefined;
-                    items.value =
-                        listOptions.page === 1 ? res.items : [...items.value, ...res.items];
-                    // Without a total, a short page is the last one.
-                    finished.value =
-                        res.total !== undefined
-                            ? listOptions.page_size * listOptions.page >= res.total
-                            : res.items.length < listOptions.page_size;
-                    listOptions.page++;
-                }
-            );
+                    (res) => {
+                        error.value = undefined;
+                        if (next === 1) {
+                            seen.clear();
+                            loadedRows = 0;
+                            items.value = [];
+                        }
+                        const rows =
+                            page < next
+                                ? res.items.filter((row) => !seen.has(rowId(row)))
+                                : res.items;
+                        rows.forEach((row) => seen.add(rowId(row)));
+                        loadedRows += rows.length;
+                        items.value = [...items.value, ...rows];
+                        // Without a total, a short page is the last one.
+                        finished.value =
+                            res.total !== undefined
+                                ? size * page >= res.total
+                                : res.items.length < size;
+                        if (page === next) listOptions.page++;
+                    }
+                );
+                if (!loaded || finished.value) return;
+            }
         };
 
         // Every reason to start over in one tick (filter, search, params, action) sends one

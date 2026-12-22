@@ -14,7 +14,7 @@ import { useReportError } from "../utils/reportError";
  * rows and the end of the loading state render together, in one update. Nothing is applied
  * when the request was aborted or failed; a failure is passed to `onError`, which emits
  * the component's `error` event, and logged when nothing listens for that event. An abort
- * is silent.
+ * is silent. It resolves to whether the page was applied.
  */
 export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) => void) => {
     const reportError = useReportError("error");
@@ -25,7 +25,7 @@ export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) =>
     const fetchPage = async <T = unknown>(
         request: { action: string; params?: Record<string, unknown>; method?: string },
         apply: (page: ListPage<T>) => void
-    ): Promise<void> => {
+    ): Promise<boolean> => {
         abort();
         const controller = new AbortController();
         current = controller;
@@ -38,10 +38,13 @@ export const useListFetch = (loading: Ref<boolean>, onError: (error: unknown) =>
                 signal: controller.signal
             });
             apply(readListPage<T>(body));
+            return true;
         } catch (e) {
-            if (isAbortError(e)) return;
-            reportError(e);
-            onError(e);
+            if (!isAbortError(e)) {
+                reportError(e);
+                onError(e);
+            }
+            return false;
         } finally {
             if (current === controller) loading.value = false;
         }

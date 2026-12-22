@@ -22,7 +22,12 @@ describe("VqAutocomplete server-search", () => {
         await new Promise((r) => setTimeout(r, ms));
         await flushPromises();
     };
-    const render = (props: Record<string, unknown> = {}, defaults = {}, slots = {}, keys = true) => {
+    const render = (
+        props: Record<string, unknown> = {},
+        defaults = {},
+        slots = {},
+        keys = true
+    ) => {
         const wrapper = mount(Autocomplete, {
             props: {
                 name: "owner",
@@ -174,11 +179,7 @@ describe("VqAutocomplete server-search", () => {
 
     it("shows a failed search with a retry button, and drops the old options", async () => {
         const onError = vi.fn();
-        const field = render(
-            { onError },
-            {},
-            { "prepend-item": () => <i class="own">Own</i> }
-        );
+        const field = render({ onError }, {}, { "prepend-item": () => <i class="own">Own</i> });
         await wait();
         const failure = new Error("down");
         vi.mocked(useAsyncAxios).mockRejectedValueOnce(failure);

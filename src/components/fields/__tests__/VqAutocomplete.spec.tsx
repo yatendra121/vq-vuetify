@@ -56,7 +56,9 @@ describe("VqAutocomplete (remote items)", () => {
 
     it("drops the old endpoint's options when `action` changes", async () => {
         const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-        vi.mocked(useAsyncAxios).mockResolvedValueOnce({ data: [{ title: "Old", value: 1 }] } as never);
+        vi.mocked(useAsyncAxios).mockResolvedValueOnce({
+            data: [{ title: "Old", value: 1 }]
+        } as never);
         const wrapper = mountAutocomplete({ action: "countries" });
         await flushPromises();
 
@@ -70,7 +72,9 @@ describe("VqAutocomplete (remote items)", () => {
 
     it("says that it's loading, then what the app says when there is no data", async () => {
         let answer = (_value: unknown) => {};
-        vi.mocked(useAsyncAxios).mockReturnValue(new Promise((resolve) => (answer = resolve)) as never);
+        vi.mocked(useAsyncAxios).mockReturnValue(
+            new Promise((resolve) => (answer = resolve)) as never
+        );
         mountAutocomplete({ action: "plans", "no-data-text": "No plans", menu: true });
         await flushPromises();
         const menu = () => document.querySelector(".v-autocomplete__content")!.textContent;

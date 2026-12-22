@@ -80,7 +80,11 @@ describe("the form's slot", () => {
         setActivePinia(pinia);
         const updates: string[] = [];
         const wrapper = mount(
-            () => <VqForm action="users">{{ default: (form: VqFormSlotProps) => Content(form) }}</VqForm>,
+            () => (
+                <VqForm action="users">
+                    {{ default: (form: VqFormSlotProps) => Content(form) }}
+                </VqForm>
+            ),
             {
                 global: {
                     plugins: [createVuetify(), pinia],

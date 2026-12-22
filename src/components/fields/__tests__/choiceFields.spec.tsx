@@ -76,7 +76,8 @@ describe("choice and number fields", () => {
     ];
 
     describe.each(cases)("%s", (_name, Field, Inner, picked, attrs) => {
-        const findInner = (wrapper: VueWrapper) => wrapper.findComponent(Inner as DefineComponent<any>);
+        const findInner = (wrapper: VueWrapper) =>
+            wrapper.findComponent(Inner as DefineComponent<any>);
         const rule = (v: unknown) => JSON.stringify(v) === JSON.stringify(picked) || "Pick one";
 
         it("renders its Vuetify input, blocks the submit with a rule error, then submits the picked value", async () => {
@@ -105,7 +106,7 @@ describe("choice and number fields", () => {
             expect(sent()).toEqual([{ f: picked }]);
         });
 
-        it("validates when it loses focus, with validate-on=\"blur\"", async () => {
+        it('validates when it loses focus, with validate-on="blur"', async () => {
             const wrapper = mount(
                 () => (
                     <VqForm action="x" validateOn="blur">
@@ -128,9 +129,7 @@ describe("choice and number fields", () => {
             await settle();
             target.blur();
             await settle();
-            expect(findInner(wrapper).props("errorMessages")).toEqual([
-                "Pick one"
-            ]);
+            expect(findInner(wrapper).props("errorMessages")).toEqual(["Pick one"]);
         });
 
         it("follows the form's value", async () => {

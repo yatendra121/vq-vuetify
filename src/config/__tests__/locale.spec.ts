@@ -32,7 +32,10 @@ describe("VqLocale", () => {
             setup() {
                 const text = useVqText();
                 return () =>
-                    h("pre", JSON.stringify(Object.fromEntries(keys.map((key) => [key, text(key)]))));
+                    h(
+                        "pre",
+                        JSON.stringify(Object.fromEntries(keys.map((key) => [key, text(key)])))
+                    );
             }
         });
         const wrapper = mount(Texts, { global: { plugins: [vuetify, ...(more as Plugin[])] } });

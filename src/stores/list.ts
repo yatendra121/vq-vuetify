@@ -1,17 +1,34 @@
+import { markRaw, ref } from "vue";
 import { defineStore } from "pinia";
 
-export interface List<T> {
-    items: T[];
-    totalItems: number;
-    finished: boolean;
-    loading: boolean;
+/** What `useVqListControls` and `VqDataTableItemAction` do with a mounted VqList or VqDataTable. */
+export interface MountedList {
+    readonly id: string;
+    reload: () => void;
+    reset: () => void;
+    /** Replaces the row with this id, or only its `key` when given. */
+    updateItem: (itemId: string | number, value: unknown, key?: string) => void;
+    removeItem: (itemId: string | number) => void;
+    /** Drops a row that is gone from the selection. */
+    deselect: (itemId: string | number) => void;
 }
 
 /**
- * Holds every VqList / VqDataTable dataset keyed by `<id>_filter`. Backed by
- * Pinia (not a module-level global) so each app instance — including separate
- * SSR requests — gets its own isolated state instead of sharing one map.
+ * Links lists and tables to the filters, buttons and `useVqListControls` that name their
+ * id. In Pinia, so each app, and each request on a server, has its own.
  */
-export const useListDataStore = /* @__PURE__ */ defineStore("list_data_lib", {
-    state: () => ({ lists: {} as Record<string, List<any>> })
+export const useListStore = /* @__PURE__ */ defineStore("list_data_lib", () => {
+    /** The values of every mounted VqTableFilter, by the id of the list it filters. */
+    const filters = ref<Record<string, Record<string, unknown>>>({});
+    const mounted = markRaw(new Set<MountedList>());
+
+    const withId = (id: string) => {
+        const lists = [...mounted].filter((list) => list.id === id);
+        // A misspelled `id` would otherwise do nothing, without a word.
+        if (!lists.length)
+            console.warn(`[@qnx/vuetify] There is no VqDataTable or VqList with the id "${id}".`);
+        return lists;
+    };
+
+    return { filters, mounted, withId };
 });

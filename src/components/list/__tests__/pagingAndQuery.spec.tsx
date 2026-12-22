@@ -271,15 +271,85 @@ describe("VqList after removeItem()", () => {
         controls.removeItem(3);
 
         // The page read again never answers; the reload aborts it, as axios does.
-        request.mockImplementationOnce(((_url: string, config: { signal: AbortSignal }) =>
-            new Promise((_, reject) =>
-                config.signal.addEventListener("abort", () => reject(new CanceledError()))
-            )) as never);
+        request.mockImplementationOnce(
+            ((_url: string, config: { signal: AbortSignal }) =>
+                new Promise((_, reject) =>
+                    config.signal.addEventListener("abort", () => reject(new CanceledError()))
+                )) as never
+        );
         const more = list.loadMore();
         await list.reload();
         await more;
         expect(pages()).toEqual([2, 1]);
         expect(shown()).toEqual(ids(1, 5));
+    });
+});
+
+describe("what starts the rows over", () => {
+    const change = async (render: () => any, act: (wrapper: any) => unknown) => {
+        const wrapper = mount(render, plugins());
+        await flushPromises();
+        request.mockClear();
+        await act(wrapper);
+        await flushPromises();
+        wrapper.unmount();
+        return urls();
+    };
+
+    it("goes to page 1 when a page is set together with it, whatever the order", async () => {
+        const state = ref({ page: 2, role: "a" });
+        const both = () => (state.value = { page: 3, role: "b" });
+        const moves: number[] = [];
+        const table = (props: Record<string, unknown>) => (
+            <VqDataTable
+                id="users"
+                action="users"
+                {...props}
+                onUpdate:page={(page) => moves.push(page)}
+            />
+        );
+        const params = () => ({ params: { role: state.value.role } });
+        const page = () => ({ page: state.value.page });
+        const start = () => (state.value = { page: 2, role: "a" });
+
+        for (const render of [
+            () => table({ ...params(), ...page() }),
+            () => table({ ...page(), ...params() })
+        ]) {
+            start();
+            expect(await change(render, both)).toEqual(["users?role=b&page=1&itemsPerPage=10"]);
+        }
+        start();
+        const filtered = () => [
+            <VqTableFilter id="users">
+                <VqTextField name="q" />
+            </VqTableFilter>,
+            table(page())
+        ];
+        const typed = await change(filtered, (wrapper) => {
+            wrapper.find("input").setValue("x");
+            state.value.page = 3;
+        });
+        expect(typed).toEqual(["users?q=x&page=1&itemsPerPage=10"]);
+        expect(moves).toEqual([1, 1, 1]);
+    });
+
+    it("sends nothing for a change that leaves the query as it was", async () => {
+        const params = ref<Record<string, unknown>>({ role: "a" });
+        const sent = await change(
+            () => <VqDataTable action="users" params={params.value} />,
+            () => (params.value = { role: "a", status: null, name: "" })
+        );
+        expect(sent).toEqual([]);
+    });
+
+    it("reaches every table and list with the id", async () => {
+        const render = () => [
+            <VqDataTable id="users" action="wide" />,
+            <VqList id="users" action="narrow" />
+        ];
+        const sent = await change(render, () => useVqListControls("users").reload());
+        expect(sent.map((url) => url.split("?")[0])).toEqual(["wide", "narrow"]);
     });
 });
 

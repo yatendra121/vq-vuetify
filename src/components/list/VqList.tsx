@@ -1,90 +1,26 @@
-import {
-    defineComponent,
-    reactive,
-    PropType,
-    computed,
-    watch,
-    toRefs,
-    ref,
-    shallowRef,
-    type VNodeChild
-} from "vue";
+import { defineComponent, reactive, ref, watch, type PropType, type VNodeChild } from "vue";
 
 import { useLocale } from "vuetify";
 import { VInfiniteScroll, VList, VListItem } from "vuetify/components";
 import { renderLoadError, type VqLoadErrorSlotProps } from "../loadError";
 import { useVqText } from "../../config/locale";
 import { BuiltInLoadMoreBtn } from "./VqListLoadMoreBtn";
-import { useStoredList } from "../../composables/useListItems";
-import { useListFetch, useQueuedLoad } from "../../composables/useListFetch";
-import { useListSource } from "../../composables/useListSource";
+import { listProps, useList } from "../../composables/useList";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { readItemKey } from "../../utils/itemValue";
-import {
-    useAutoId,
-    provideTableListId,
-    provideVqList,
-    type VqListLoadStatus
-} from "../../composables/context";
-import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
+import { provideVqList, type VqListLoadStatus } from "../../composables/context";
+import type { ComponentInstance, TemplateComponent } from "../../types";
 
-type TValue = unknown;
 const VqListImpl = defineComponent({
     name: "VqList",
     // Attrs go to the VList, not to the load-more button rendered beside it.
     inheritAttrs: false,
     props: {
-        /**
-         * Identifies the list, needed only to link it: a `VqTableFilter` with the same `id`
-         * filters it, and `useVqListControls(id)` reloads it or changes its rows. Generated
-         * when not set.
-         */
-        id: {
-            type: String as PropType<string>,
-            default: undefined
-        },
-        /**
-         * URL the items are fetched from. The query string carries the filter values,
-         * `page` and `itemsPerPage`. The response is `{ data: Item[], total: number }`, as
-         * `@qnx/response` sends a page, or `{ data: { data: Item[], total: number } }`.
-         */
-        action: {
-            type: String as PropType<string>,
-            required: true
-        },
-        /** HTTP method of the request. */
-        method: {
-            type: String as PropType<HttpMethod>,
-            default: "GET"
-        },
+        ...listProps,
         /** Items fetched per page; changing it reloads from the first page. */
         pageSize: {
             type: Number as PropType<number>,
             default: 10
-        },
-        /**
-         * Text sent as `search` in the query; a change refetches from the first page, after
-         * `filter-debounce`. Handy for a search field above the list without a `VqTableFilter`.
-         */
-        search: {
-            type: String as PropType<string>,
-            default: undefined
-        },
-        /**
-         * Extra query values sent with every request, e.g. `{ status: "active" }`. A change
-         * refetches from the first page. For values the user edits, use a `VqTableFilter`.
-         */
-        params: {
-            type: Object as PropType<Record<string, unknown>>,
-            default: undefined
-        },
-        /**
-         * Delay in ms before a filter or `search` change refetches. Defaults to `0`, or to
-         * `createVuetify({ defaults: { VqList: { filterDebounce } } })`.
-         */
-        filterDebounce: {
-            type: Number as PropType<number>,
-            default: undefined
         },
         /**
          * Hides the "No data available" row shown when the list loaded no items. The
@@ -98,15 +34,6 @@ const VqListImpl = defineComponent({
         selected: {
             type: Array as PropType<unknown[]>,
             default: undefined
-        },
-        /**
-         * Keeps the selection when the list starts over for a filter, `search`, `params` or
-         * `action` change. By default it is cleared then, as the selected items may no
-         * longer be in the list.
-         */
-        keepSelection: {
-            type: Boolean,
-            default: false
         },
         /**
          * Shows a "Load more" button below the list until every item is loaded. Ignored
@@ -141,11 +68,6 @@ const VqListImpl = defineComponent({
     },
     setup(ownProps, { attrs, slots, emit, expose }) {
         const { props, defaults, inner } = useVqDefaults(ownProps, "VqList");
-        const autoId = useAutoId("vq-list");
-        const listId = computed(() => props.id ?? autoId);
-        const filterId = computed(() => `${listId.value}_filter`);
-        provideTableListId(listId);
-
         // The key of a row's id: the `item-value` VList gets.
         const itemValue = (): unknown =>
             attrs.itemValue ??
@@ -153,21 +75,33 @@ const VqListImpl = defineComponent({
             defaults.value.itemValue ??
             inner("VList").itemValue;
 
-        // The rows, kept in the store under the list's id for useVqListControls.
-        const { items, finished, loading } = toRefs(useStoredList<TValue>(() => filterId.value, itemValue));
-
-        // The failure of the last request; the list shows it with a retry button.
-        const error = shallowRef<unknown>();
-        const { fetchPage: fetchItems } = useListFetch(loading, (e) => {
-            error.value = e;
-            // A failed first page leaves the rows of another filter, search or endpoint,
-            // which would pass for the requested ones. A later page keeps what is loaded.
-            if (listOptions.page === 1) {
-                items.value = [];
-                finished.value = false;
-            }
-            emit("error", e);
-        });
+        const finished = ref(false);
+        const { id, items, loading, error, fetchRows, selected, select, load, reload } =
+            useList<unknown>({
+                props,
+                itemValue,
+                selection: () => props.selected,
+                onSelect: (value) => emit("update:selected", value),
+                // Always from page 1: the pages after it are appended by `loadMore`.
+                load: async () => {
+                    listOptions.page = 1;
+                    await fetchPage();
+                    // An infinite scroll stops asking for pages once told "empty"; the list
+                    // restarted. Not after a failure: a reset scroll whose end is in view asks
+                    // again at once, which would retry without end while the server is down.
+                    if (error.value === undefined) infiniteScroll.value?.reset();
+                },
+                onError: (e) => {
+                    // A failed first page leaves the rows of another filter, search or
+                    // endpoint, which would pass for the requested ones. A later page keeps
+                    // what is loaded.
+                    if (listOptions.page === 1) {
+                        items.value = [];
+                        finished.value = false;
+                    }
+                    emit("error", e);
+                }
+            });
 
         const text = useVqText();
         const infiniteScroll = ref<{ reset: () => void }>();
@@ -187,7 +121,7 @@ const VqListImpl = defineComponent({
         // were removed since.
         const seen = new Set<unknown>();
         let loadedRows = 0;
-        const rowId = (row: TValue) => readItemKey(row, itemValue()) ?? readItemKey(row, "id");
+        const rowId = (row: unknown) => readItemKey(row, itemValue()) ?? readItemKey(row, "id");
         const requestPage = async () => {
             const { page: next, itemsPerPage: size } = listOptions;
             // Rows removed with `removeItem()` are usually gone from the server too, where the
@@ -196,65 +130,33 @@ const VqListImpl = defineComponent({
             const removed = next === 1 ? 0 : Math.max(loadedRows - items.value.length, 0);
             for (let page = Math.max(next - Math.ceil(removed / size), 1); page <= next; page++) {
                 if (page === next) loadedRows -= removed;
-                const loaded = await fetchItems(
-                    {
-                        action: props.action,
-                        params: { ...query(), ...listOptions, page },
-                        method: props.method
-                    },
-                    (res) => {
-                        error.value = undefined;
-                        if (next === 1) {
-                            seen.clear();
-                            loadedRows = 0;
-                            items.value = [];
-                        }
-                        const rows =
-                            page < next
-                                ? res.items.filter((row) => !seen.has(rowId(row)))
-                                : res.items;
-                        rows.forEach((row) => seen.add(rowId(row)));
-                        loadedRows += rows.length;
-                        items.value = [...items.value, ...rows];
-                        // Without a total, a short page is the last one.
-                        finished.value =
-                            res.total !== undefined
-                                ? size * page >= res.total
-                                : res.items.length < size;
-                        if (page === next) listOptions.page++;
+                const loaded = await fetchRows({ page, itemsPerPage: size }, (res) => {
+                    if (next === 1) {
+                        seen.clear();
+                        loadedRows = 0;
+                        items.value = [];
                     }
-                );
+                    const rows =
+                        page < next ? res.items.filter((row) => !seen.has(rowId(row))) : res.items;
+                    rows.forEach((row) => seen.add(rowId(row)));
+                    loadedRows += rows.length;
+                    items.value = [...items.value, ...rows];
+                    // Without a total, a short page is the last one.
+                    finished.value =
+                        res.total !== undefined
+                            ? size * page >= res.total
+                            : res.items.length < size;
+                    if (page === next) listOptions.page++;
+                });
                 if (!loaded || finished.value) return;
             }
         };
-
-        // Every reason to start over in one tick (filter, search, params, action) sends one
-        // request, and the first one waits for the mount.
-        const { request: reloadFromFirstPage, isMounted } = useQueuedLoad(async () => {
-            listOptions.page = 1;
-            await fetchPage();
-            // An infinite scroll stops asking for pages once told "empty"; the list restarted.
-            // Not after a failure: a reset scroll whose end is in view asks again at once,
-            // which would retry without end while the server is down.
-            if (error.value === undefined) infiniteScroll.value?.reset();
-        });
-
-        const { selected, select, query } = useListSource({
-            props,
-            filterId: () => filterId.value,
-            itemValue,
-            selection: () => props.selected,
-            onSelect: (value) => emit("update:selected", value),
-            isMounted,
-            onReload: reloadFromFirstPage,
-            reloadFromFirstPage
-        });
 
         watch(
             () => props.pageSize ?? 10,
             (val) => {
                 listOptions.itemsPerPage = val;
-                reloadFromFirstPage();
+                load();
             }
         );
 
@@ -264,12 +166,12 @@ const VqListImpl = defineComponent({
             if (finished.value) return "empty";
             if (loading.value) await pending;
             // Nothing loaded yet: join the first load instead of sending another.
-            else if (listOptions.page === 1) await reloadFromFirstPage();
+            else if (listOptions.page === 1) await load();
             else await fetchPage();
             return error.value !== undefined ? "error" : finished.value ? "empty" : "ok";
         };
 
-        expose({ reload: reloadFromFirstPage, loadMore });
+        expose({ reload, loadMore });
 
         // VqListLoadMoreBtns the app placed in the list, such as in the default slot as
         // 0.9 needed: while there is one, the list doesn't add its own.
@@ -279,7 +181,7 @@ const VqListImpl = defineComponent({
             finished,
             // A getter, so it follows a changed `id`.
             get tableListId() {
-                return listId.value;
+                return id.value;
             },
             loadMore,
             addLoadMoreBtn: () => {

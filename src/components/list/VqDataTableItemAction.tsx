@@ -19,10 +19,15 @@ import {
     VSpacer,
     VTooltip
 } from "vuetify/components";
-import { readErrorResponse, useAsyncAxios, type ApiResponse, type ApiResponseValue } from "@qnx/composables";
+import {
+    readErrorResponse,
+    useAsyncAxios,
+    type ApiResponse,
+    type ApiResponseValue
+} from "@qnx/composables";
 import { useMessageInstance } from "../../composables/useMessageInstance";
 import { injectTableListId } from "../../composables/context";
-import { useListFilterStore } from "../../stores/listFilter";
+import { useListStore } from "../../stores/list";
 import { isAbortError } from "../../utils/abort";
 import { isResponseBody, toApiResponse } from "../../utils/apiResponse";
 import { useVqText } from "../../config/locale";
@@ -104,7 +109,7 @@ const VqDataTableItemActionImpl = defineComponent({
     setup(ownProps, { attrs, emit }) {
         const useMessage = useMessageInstance();
         // Resolved in setup: once the request returns, the active Pinia may belong to another app.
-        const filterStore = useListFilterStore();
+        const store = useListStore();
         const enclosingListId = injectTableListId();
         const text = useVqText();
         const { props, defaults, inner } = useVqDefaults(ownProps, "VqDataTableItemAction", {
@@ -170,12 +175,11 @@ const VqDataTableItemActionImpl = defineComponent({
                     dialog.value = false;
                     // Read now, so a changed `id` reloads the table it names today.
                     const listId = props.id ?? enclosingListId?.value;
-                    if (listId) {
+                    const isDelete = props.method.toUpperCase() === "DELETE";
+                    for (const list of listId ? store.withId(listId) : []) {
                         // A deleted row can't stay selected.
-                        if (props.method.toUpperCase() === "DELETE") {
-                            filterStore.markRemoved(`${listId}_filter`, props.itemId);
-                        }
-                        filterStore.setReloadValue(`${listId}_filter`, true);
+                        if (isDelete) list.deselect(props.itemId);
+                        list.reload();
                     }
                     emit("success", response);
                 })

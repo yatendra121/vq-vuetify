@@ -1,5 +1,4 @@
-import { useListFilterStore } from "../stores/listFilter";
-import { useListRepository } from "./useListItems";
+import { useListStore } from "../stores/list";
 
 // A union of [key, value] pairs, so the value is checked against its own key's type.
 type KeyValueArgs<TItem> = {
@@ -23,25 +22,20 @@ type KeyValueArgs<TItem> = {
  * users.reload();
  */
 export const useVqListControls = <TItem = any>(id: string) => {
-    const filterKey = `${id}_filter`;
-    const store = useListFilterStore();
-    const rows = useListRepository(filterKey);
+    const store = useListStore();
 
     function updateItem(itemId: string | number, row: TItem): void;
     function updateItem(itemId: string | number, ...keyValue: KeyValueArgs<TItem>): void;
     function updateItem(itemId: string | number, ...args: unknown[]) {
-        if (args.length >= 2) rows.updateListItemValue(itemId, args[1], args[0] as string);
-        else rows.updateListItemValue(itemId, args[0]);
+        const key = args.length > 1 ? (args[0] as string) : undefined;
+        store.withId(id).forEach((list) => list.updateItem(itemId, args.at(-1), key));
     }
 
     return {
-        reload: () => store.setReloadValue(filterKey, true),
-        reset: () => store.setResetValue(filterKey, true),
+        reload: () => store.withId(id).forEach((list) => list.reload()),
+        reset: () => store.withId(id).forEach((list) => list.reset()),
         updateItem,
-        removeItem: (itemId: string | number) => {
-            const selectedAs = rows.deleteListItemValue(itemId);
-            store.ensureFilter(filterKey);
-            store.markRemoved(filterKey, selectedAs);
-        }
+        removeItem: (itemId: string | number) =>
+            store.withId(id).forEach((list) => list.removeItem(itemId))
     };
 };

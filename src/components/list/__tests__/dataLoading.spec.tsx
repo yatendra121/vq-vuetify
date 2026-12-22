@@ -277,7 +277,10 @@ describe("data loading", () => {
 
             await wrapper.find(".v-btn").trigger("click");
             await settle();
-            expect(urls()).toEqual(["posts?page=1&itemsPerPage=10", "posts?page=2&itemsPerPage=10"]);
+            expect(urls()).toEqual([
+                "posts?page=1&itemsPerPage=10",
+                "posts?page=2&itemsPerPage=10"
+            ]);
 
             own.value = false;
             await settle();

@@ -19,18 +19,15 @@ import {
 import { provideFormValidateOn } from "../../composables/context";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { VqValidateOn } from "../../composables/useVqField";
-import { useListFilterStore } from "../../stores/listFilter";
+import { useListStore } from "../../stores/list";
 import { copyData, isSameData } from "../../utils/equal";
 import type { Form as VeeFormType } from "vee-validate";
 import type { ComponentInstance, TemplateComponent } from "../../types";
 
-/**
- * Internal — renders inside VqTableFilter's form and keeps the filter store's entry for
- * the list in step with the form's values.
- */
+/** Internal — renders inside VqTableFilter's form and gives its values to the list. */
 const FilterValuesSync = defineComponent({
     props: {
-        filterKey: {
+        listId: {
             type: String,
             required: true
         },
@@ -39,28 +36,27 @@ const FilterValuesSync = defineComponent({
     setup(props, { slots }) {
         const form = inject(FormContextKey)!;
         const values = useFormValues();
-        const store = useListFilterStore();
+        const { filters } = useListStore();
 
-        // The entry holds the form's reactive values object, so the list sees every edit
-        // without copying. vee-validate keeps that one object for the form's lifetime,
-        // resets and setValues included, so nothing needs to replace it. With `valid-only`
-        // it holds a copy of the last values to send.
+        // The form's reactive values object itself, so the list sees every edit without
+        // copying. vee-validate keeps that one object for the form's lifetime, resets and
+        // setValues included, so nothing needs to replace it. With `valid-only`, a copy of
+        // the last values to send.
         const read = () => (props.validOnly ? copyData(values.value) : values.value);
         let sent = read();
         const send = () => {
-            sent = read();
-            store.filters[props.filterKey]!.values = sent;
+            filters[props.listId] = sent = read();
         };
 
         // Registered in setup, not on mount: a list or table placed after the filter
         // sends its first request before the filter would mount, and must see these values.
-        store.addFilter(props.filterKey, sent);
-        // Another `id` filters another list: move the values to its entry.
+        filters[props.listId] = sent;
+        // Another `id` filters another list.
         watch(
-            () => props.filterKey,
-            (key, oldKey) => {
-                store.removeFilter(oldKey);
-                store.addFilter(key, sent);
+            () => props.listId,
+            (id, oldId) => {
+                delete filters[oldId];
+                filters[id] = sent;
             }
         );
 
@@ -85,7 +81,7 @@ const FilterValuesSync = defineComponent({
         );
         onBeforeUnmount(() => {
             check++;
-            store.removeFilter(props.filterKey);
+            delete filters[props.listId];
         });
 
         return () => slots.default?.();
@@ -120,7 +116,6 @@ const VqTableFilterImpl = defineComponent({
     },
     setup(ownProps, { attrs, slots, expose }) {
         const { props, defaults } = useVqDefaults(ownProps, "VqTableFilter");
-        const filterKey = computed(() => `${props.id}_filter`);
         const form = ref<{ resetForm: () => void }>();
         provideFormValidateOn(computed(() => props.validateOn));
 
@@ -137,12 +132,12 @@ const VqTableFilterImpl = defineComponent({
             return (
                 <VeeForm
                     ref={form}
-                    {...{ id: filterKey.value }}
+                    {...{ id: `${props.id}_filter` }}
                     {...mergeProps(defaults.value, rest)}
                     onSubmit={(onSubmit as SubmissionHandler | undefined) ?? noopSubmit}
                 >
                     <FilterValuesSync
-                        filterKey={filterKey.value}
+                        listId={props.id}
                         validOnly={props.validOnly}
                         v-slots={slots}
                     />

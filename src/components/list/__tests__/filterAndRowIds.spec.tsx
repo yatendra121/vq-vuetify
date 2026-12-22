@@ -110,24 +110,27 @@ describe("rows found by item-value", () => {
     });
 });
 
-it.each([undefined, [1]])("removes an unselected row of a VqList (selected: %j)", async (selected) => {
-    const onSelect = vi.fn();
-    const wrapper = render(() => (
-        <VqList
-            id="users"
-            action="users"
-            itemTitle="name"
-            selected={selected}
-            {...{ "onUpdate:selected": onSelect }}
-        />
-    ));
-    await settle();
-    useVqListControls("users").removeItem(2);
-    await settle();
-    expect(wrapper.text()).toContain("Ann");
-    expect(wrapper.text()).not.toContain("Bob");
-    expect(onSelect).not.toHaveBeenCalled();
-});
+it.each([undefined, [1]])(
+    "removes an unselected row of a VqList (selected: %j)",
+    async (selected) => {
+        const onSelect = vi.fn();
+        const wrapper = render(() => (
+            <VqList
+                id="users"
+                action="users"
+                itemTitle="name"
+                selected={selected}
+                {...{ "onUpdate:selected": onSelect }}
+            />
+        ));
+        await settle();
+        useVqListControls("users").removeItem(2);
+        await settle();
+        expect(wrapper.text()).toContain("Ann");
+        expect(wrapper.text()).not.toContain("Bob");
+        expect(onSelect).not.toHaveBeenCalled();
+    }
+);
 
 describe("VqTableFilter", () => {
     const filtered = (props: Record<string, unknown>, before = true, defaults = {}) => {
@@ -232,9 +235,13 @@ describe("VqTableFilter", () => {
     });
 
     it("valid-only sends the starting values though they are invalid, first and on reset", async () => {
-        const { filter, input } = filtered({ initialValues: { search: "a", active: false } }, true, {
-            VqTableFilter: { validOnly: true }
-        });
+        const { filter, input } = filtered(
+            { initialValues: { search: "a", active: false } },
+            true,
+            {
+                VqTableFilter: { validOnly: true }
+            }
+        );
         await settle();
         expect(urls()[0]).toContain("search=a&");
         await input.setValue("abc");
@@ -346,15 +353,13 @@ describe("VqDataTableItemAction", () => {
         [{ VDialog: { maxWidth: 480 } }, 480],
         [{ VqDataTableItemAction: { VDialog: { maxWidth: 520 } } }, 520]
     ])("sizes its dialog from the app's defaults: %j", (defaults, width) => {
-        const wrapper = render(
-            () => <VqDataTableItemAction action="users" itemId={1} />,
-            defaults
-        );
+        const wrapper = render(() => <VqDataTableItemAction action="users" itemId={1} />, defaults);
         const dialog = wrapper.findComponent(VDialog);
         const style = async () => {
             await wrapper.find("button").trigger("click");
             await flushPromises();
-            return document.querySelector<HTMLElement>(".v-dialog .v-overlay__content")!.style.maxWidth;
+            return document.querySelector<HTMLElement>(".v-dialog .v-overlay__content")!.style
+                .maxWidth;
         };
         expect(dialog.exists()).toBe(true);
         return expect(style()).resolves.toBe(`${width}px`);

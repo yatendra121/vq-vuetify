@@ -334,7 +334,10 @@ describe("list & table behaviour", () => {
     describe("VqList", () => {
         it("reads a @qnx/response page and stops at its total", async () => {
             let loadMore = () => {};
-            vi.mocked(useAsyncAxios).mockResolvedValue({ data: [{ title: "Hello" }], total: 1 } as never);
+            vi.mocked(useAsyncAxios).mockResolvedValue({
+                data: [{ title: "Hello" }],
+                total: 1
+            } as never);
             const wrapper = mountList(
                 {},
                 {
@@ -532,9 +535,9 @@ describe("list & table behaviour", () => {
         ) => {
             const filter = <VqTableFilter id="t" initialValues={initialValues} />;
             const target = <Target id="t" action="users" />;
-            const Page = defineComponent(
-                () => () => <div>{filterFirst ? [filter, target] : [target, filter]}</div>
-            );
+            const Page = defineComponent(() => () => (
+                <div>{filterFirst ? [filter, target] : [target, filter]}</div>
+            ));
             return mount(Page, plugins());
         };
 

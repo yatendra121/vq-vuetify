@@ -1,4 +1,4 @@
-import { computed, defineComponent, onMounted, ref, shallowRef, watch, type PropType } from "vue";
+import { computed, defineComponent, onMounted, shallowRef, watch, type PropType } from "vue";
 import { VAutocomplete } from "vuetify/components";
 import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
@@ -67,16 +67,11 @@ const VqAutocompleteImpl = defineComponent({
         const { props, defaults, inner } = useVqDefaults(ownProps, "VqAutocomplete");
         const field = useVqField(props, attrs);
         const text = useVqText();
-        const loading = ref(false);
-        const error = shallowRef<unknown>();
         const fetchedItems = shallowRef<unknown[]>();
         // `?? []`: a `null` prop (`:items="null"`) gets no default from Vue.
-        const options = computed(
-            () => (props.action && fetchedItems.value) || (props.items ?? [])
-        );
+        const options = computed(() => (props.action && fetchedItems.value) || (props.items ?? []));
 
-        const { fetchPage, abort } = useListFetch(loading, (e) => {
-            error.value = e;
+        const { loading, error, fetchPage, abort } = useListFetch((e) => {
             // Options of another search would pass for matches of this one.
             if (props.serverSearch) fetchedItems.value = [];
             emit("error", e);
@@ -88,10 +83,7 @@ const VqAutocompleteImpl = defineComponent({
             options: () => options.value,
             givenItems: () => props.items ?? [],
             attr: (name, kebab) =>
-                attrs[name] ??
-                attrs[kebab] ??
-                defaults.value[name] ??
-                inner("VAutocomplete")[name],
+                attrs[name] ?? attrs[kebab] ?? defaults.value[name] ?? inner("VAutocomplete")[name],
             onSearch: () => fetchItems()
         });
         const fetchItems = async () => {
@@ -104,10 +96,7 @@ const VqAutocompleteImpl = defineComponent({
                     action: props.action,
                     params: { ...props.params, ...search.params() }
                 },
-                (res) => {
-                    error.value = undefined;
-                    fetchedItems.value = res.items;
-                }
+                (res) => (fetchedItems.value = res.items)
             );
         };
 

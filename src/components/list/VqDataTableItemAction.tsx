@@ -61,9 +61,11 @@ const VqDataTableItemActionImpl = defineComponent({
             type: String as PropType<HttpMethod>,
             default: "DELETE"
         },
-        /** Icon of the button. Defaults to a delete icon. */
+        /** Icon of the button, in any form Vuetify takes one. Defaults to a delete icon. */
         icon: {
-            type: String as PropType<string>,
+            type: [String, Array, Object, Function] as PropType<
+                Exclude<VBtnProps["icon"], boolean>
+            >,
             default: DELETE_ICON
         },
         /** Id of the row, appended to `action`. */
@@ -253,7 +255,7 @@ const VqDataTableItemActionImpl = defineComponent({
                                 {...{ onClick: () => (dialog.value = false) }}
                             />
                             <VBtn
-                                color={defaults.value.color}
+                                color={(attrs.color as string | undefined) ?? defaults.value.color}
                                 loading={loading.value}
                                 {...{ onClick: onConfirm }}
                             >

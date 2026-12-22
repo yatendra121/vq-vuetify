@@ -14,6 +14,7 @@ Fixes
 - Types: `VqSelect`, `VqCombobox`, `VqCheckbox`, `VqSwitch`, `VqRadioGroup` and `VqDatePicker` report a missing `name`, an unsupported `validate-on` and Vuetify's rule aliases (`['required', 1]`) in templates, as the other fields do, and `VqDatePicker` accepts its own `date-only`
 - `VqMessageQueue` follows `closable` and `close-text`, set on it or in Vuetify's `defaults`, and the app's `defaults: { VSnackbarQueue }`. Before, its button was always shown with the library's text, and its `location` and `transition` won over those defaults
 - A `default` slot on `VqTimePicker` shows next to its menu, as in `VDateInput`. Before, it replaced the menu, so the picker didn't open
+- `VqDataTableItemAction`'s Confirm button has the `color` set on the component, such as `color="error"`, and its `icon` takes every kind of icon Vuetify does, a component included. Before, Confirm stayed `primary`, and an icon that isn't a string gave a warning
 
 Performance
 

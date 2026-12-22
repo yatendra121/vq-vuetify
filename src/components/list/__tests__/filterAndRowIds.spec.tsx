@@ -341,6 +341,31 @@ describe("VqDataTableItemAction", () => {
         return expect(style()).resolves.toBe(`${width}px`);
     });
 
+    it.each([
+        ["the attr", { color: "error" }, {}, "text-error"],
+        ["the defaults", {}, { VqDataTableItemAction: { color: "warning" } }, "text-warning"],
+        ["the library", {}, {}, "text-primary"]
+    ])("gives Confirm the button's color, from %s", async (_name, attrs, defaults, name) => {
+        const wrapper = render(
+            () => <VqDataTableItemAction action="users" itemId={1} {...attrs} />,
+            defaults
+        );
+        const button = wrapper.find("button");
+        await button.trigger("click");
+        await flushPromises();
+        const confirm = [...document.querySelectorAll(".v-dialog .v-btn")].at(-1)!;
+        expect(button.classes()).toContain(name);
+        expect([...confirm.classList]).toContain(name);
+    });
+
+    it("takes a component as its icon", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const Bin = () => <i class="bin" />;
+        const wrapper = render(() => <VqDataTableItemAction action="a" itemId={1} icon={Bin} />);
+        expect(wrapper.find("button .bin").exists()).toBe(true);
+        expect(warn).not.toHaveBeenCalled();
+    });
+
     it("doesn't cap a width set in VDialog's defaults", async () => {
         const wrapper = render(() => <VqDataTableItemAction action="users" itemId={1} />, {
             VDialog: { width: 600 }

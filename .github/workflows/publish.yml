@@ -31,7 +31,7 @@ jobs:
                   registry-url: https://registry.npmjs.org/
 
             - name: Install
-              run: pnpm install --no-frozen-lockfile --ignore-scripts
+              run: pnpm install --frozen-lockfile --ignore-scripts
 
             - name: Typecheck
               run: pnpm type-check
@@ -58,4 +58,3 @@ jobs:
                   pnpm publish --no-git-checks --access public --tag "$DIST_TAG"
               env:
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-                  NODE_OPTIONS: "--max-old-space-size=61440"

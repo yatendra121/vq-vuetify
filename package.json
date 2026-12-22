@@ -10,9 +10,7 @@
         "url": "https://github.com/yatendra121/vq-vuetify.git"
     },
     "scripts": {
-        "serve": "vite preview",
         "build": "vite build && vue-tsc --pretty  --declaration --emitDeclarationOnly",
-        "dev": "vite",
         "build:types": "rollup --config build/rollup.types.config.js",
         "build-force": "pnpm build && pnpm build:types",
         "test:unit": "vitest",

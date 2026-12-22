@@ -31,7 +31,13 @@ import { isAbortError } from "../../utils/abort";
 import { isResponseBody, toApiResponse } from "../../utils/apiResponse";
 import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import type { ComponentInstance, HttpMethod, TemplateComponent } from "../../types";
+import type {
+    ComponentInstance,
+    EmitsOf,
+    HttpMethod,
+    OwnComponent,
+    TemplateComponent
+} from "../../types";
 
 type VBtnProps = ComponentInstance<typeof VBtn>["$props"];
 /** Vuetify's icon value, whose own type it doesn't export. */
@@ -44,68 +50,73 @@ type ActivatorSlotProps = { props: Record<string, unknown> };
 const DELETE_ICON =
     "svg:M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z";
 
+const itemActionProps = {
+    /** Title of the confirmation dialog. Defaults to the locale's `confirmTitle`. */
+    title: {
+        type: String,
+        default: undefined
+    },
+    /** Text of the confirmation dialog. Defaults to the locale's `confirmDeleteDescription`. */
+    description: {
+        type: String,
+        default: undefined
+    },
+    /** URL of the request; `/{itemId}` is appended to its path. */
+    action: {
+        type: String,
+        required: true as const
+    },
+    /** HTTP method of the request. Set it, with `icon` and `tooltip`, for an action other than delete. */
+    method: {
+        type: String as PropType<HttpMethod>,
+        default: "DELETE"
+    },
+    /** Icon of the button, in any form Vuetify takes one. Defaults to a delete icon. */
+    icon: {
+        type: [String, Array, Object, Function] as PropType<Icon>,
+        default: DELETE_ICON
+    },
+    /** Id of the row, appended to `action`. */
+    itemId: {
+        type: [String, Number] as PropType<string | number>,
+        required: true as const
+    },
+    /** Tooltip and accessible label of the button. Defaults to the locale's `deleteTooltip`. */
+    tooltip: {
+        type: String,
+        default: undefined
+    },
+    /**
+     * `id` of the `VqDataTable` or `VqList` to reload once the request succeeds.
+     * Defaults to the table or list the button is in.
+     */
+    id: {
+        type: String,
+        default: undefined
+    },
+    /**
+     * Props for the confirmation VDialog, such as `{ maxWidth: 600 }`. It is 400px wide
+     * unless these, or the app's `defaults: { VDialog }`, set a width.
+     */
+    dialogProps: {
+        type: Object as PropType<VDialogProps>
+    }
+};
+
+interface ItemActionEvents {
+    /** The request succeeded. The table or list is about to reload. */
+    onSuccess?: (response: ApiResponse) => any;
+    /** The request failed, with what it threw, usually an AxiosError. Its message is shown either way. */
+    onError?: (error: unknown) => any;
+}
+const itemActionEmits: EmitsOf<ItemActionEvents> = { success: () => true, error: () => true };
+
 const VqDataTableItemActionImpl = defineComponent({
     name: "VqDataTableItemAction",
     // Attrs go to the trigger button, which renders inside the tooltip's slot.
     inheritAttrs: false,
-    props: {
-        /** Title of the confirmation dialog. Defaults to the locale's `confirmTitle`. */
-        title: {
-            type: String,
-            default: undefined
-        },
-        /** Text of the confirmation dialog. Defaults to the locale's `confirmDeleteDescription`. */
-        description: {
-            type: String,
-            default: undefined
-        },
-        /** URL of the request; `/{itemId}` is appended to its path. */
-        action: {
-            type: String,
-            required: true
-        },
-        /** HTTP method of the request. Set it, with `icon` and `tooltip`, for an action other than delete. */
-        method: {
-            type: String as PropType<HttpMethod>,
-            default: "DELETE"
-        },
-        /** Icon of the button, in any form Vuetify takes one. Defaults to a delete icon. */
-        icon: {
-            type: [String, Array, Object, Function] as PropType<Icon>,
-            default: DELETE_ICON
-        },
-        /** Id of the row, appended to `action`. */
-        itemId: {
-            type: [String, Number] as PropType<string | number>,
-            required: true
-        },
-        /** Tooltip and accessible label of the button. Defaults to the locale's `deleteTooltip`. */
-        tooltip: {
-            type: String,
-            default: undefined
-        },
-        /**
-         * `id` of the `VqDataTable` or `VqList` to reload once the request succeeds.
-         * Defaults to the table or list the button is in.
-         */
-        id: {
-            type: String,
-            default: undefined
-        },
-        /**
-         * Props for the confirmation VDialog, such as `{ maxWidth: 600 }`. It is 400px wide
-         * unless these, or the app's `defaults: { VDialog }`, set a width.
-         */
-        dialogProps: {
-            type: Object as PropType<VDialogProps>
-        }
-    },
-    emits: {
-        /** The request succeeded. The table or list is about to reload. */
-        success: (_response: ApiResponse) => true,
-        /** The request failed, with what it threw, usually an AxiosError. Its message is shown either way. */
-        error: (_error: unknown) => true
-    },
+    props: itemActionProps,
+    emits: itemActionEmits,
     setup(ownProps, { attrs, emit }) {
         const useMessage = useMessageInstance();
         // Resolved in setup: once the request returns, the active Pinia may belong to another app.
@@ -250,7 +261,7 @@ const VqDataTableItemActionImpl = defineComponent({
             </VDialog>
         );
     }
-});
+}) as OwnComponent<typeof itemActionProps, ItemActionEvents>;
 
 /**
  * An icon button for a table row that asks for confirmation, then sends a request for

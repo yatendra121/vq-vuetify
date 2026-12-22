@@ -17,55 +17,59 @@ import { listProps, useList } from "../../composables/useList";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { readItemKey } from "../../utils/itemValue";
 import { vqListKey, type VqListLoadStatus } from "../../composables/context";
-import type { ComponentInstance, TemplateComponent } from "../../types";
+import type { ComponentInstance, EmitsOf, OwnComponent, TemplateComponent } from "../../types";
+
+const ownListProps = {
+    /** Items fetched per page; changing it reloads from the first page. */
+    pageSize: {
+        type: Number,
+        default: 10
+    },
+    /** VList's selected items' values, for `v-model:selected` with `selectable`. */
+    selected: {
+        type: Array as PropType<unknown[]>,
+        default: undefined
+    },
+    /**
+     * Shows a "Load more" button below the list until every item is loaded. Ignored
+     * when a `load-more` slot is given, with `infinite`, or while a `VqListLoadMoreBtn`
+     * is in the list; turn it off to load pages yourself with the `loadMore` slot prop.
+     */
+    loadMoreBtn: {
+        type: Boolean,
+        default: true
+    },
+    /**
+     * Loads the next page as the end of the list scrolls into view, with Vuetify's
+     * `VInfiniteScroll`, instead of showing a load-more button. Its `loading`, `empty`
+     * and `error` slots can be given to VqList.
+     */
+    infinite: {
+        type: Boolean,
+        default: false
+    },
+    /** Props for the VInfiniteScroll of `infinite`, such as `{ height: 400 }` or `{ mode: "manual" }`. */
+    infiniteProps: {
+        type: Object as PropType<VInfiniteScrollProps>
+    }
+};
+
+interface ListEvents {
+    /** A request failed. Superseded (aborted) requests don't emit. Logged to the console when nothing listens. */
+    onError?: (error: unknown) => any;
+    /** The selection changed. */
+    // `any[]`, as VqDataTable's `update:modelValue`: `v-model:selected` binds the values
+    // `item-value` picks to the app's own array.
+    "onUpdate:selected"?: (value: any[]) => any;
+}
+const listEmits: EmitsOf<ListEvents> = { error: () => true, "update:selected": () => true };
 
 const VqListImpl = defineComponent({
     name: "VqList",
     // Attrs go to the VList, not to the load-more button rendered beside it.
     inheritAttrs: false,
-    props: {
-        ...listProps,
-        /** Items fetched per page; changing it reloads from the first page. */
-        pageSize: {
-            type: Number,
-            default: 10
-        },
-        /** VList's selected items' values, for `v-model:selected` with `selectable`. */
-        selected: {
-            type: Array as PropType<unknown[]>,
-            default: undefined
-        },
-        /**
-         * Shows a "Load more" button below the list until every item is loaded. Ignored
-         * when a `load-more` slot is given, with `infinite`, or while a `VqListLoadMoreBtn`
-         * is in the list; turn it off to load pages yourself with the `loadMore` slot prop.
-         */
-        loadMoreBtn: {
-            type: Boolean,
-            default: true
-        },
-        /**
-         * Loads the next page as the end of the list scrolls into view, with Vuetify's
-         * `VInfiniteScroll`, instead of showing a load-more button. Its `loading`, `empty`
-         * and `error` slots can be given to VqList.
-         */
-        infinite: {
-            type: Boolean,
-            default: false
-        },
-        /** Props for the VInfiniteScroll of `infinite`, such as `{ height: 400 }` or `{ mode: "manual" }`. */
-        infiniteProps: {
-            type: Object as PropType<VInfiniteScrollProps>
-        }
-    },
-    emits: {
-        /** A request failed. Superseded (aborted) requests don't emit. Logged to the console when nothing listens. */
-        error: (_error: unknown) => true,
-        /** The selection changed. */
-        // `any[]`, as VqDataTable's `update:modelValue`: `v-model:selected` binds the values
-        // `item-value` picks to the app's own array.
-        "update:selected": (_value: any[]) => true
-    },
+    props: { ...listProps, ...ownListProps },
+    emits: listEmits,
     setup(ownProps, { attrs, slots, emit, expose }) {
         const { props, defaults, given } = useVqDefaults(ownProps, "VqList");
         const itemValue = () => given("VList", "itemValue");
@@ -102,10 +106,11 @@ const VqListImpl = defineComponent({
 
         const { t } = useLocale();
 
+        // A `null` prop gets no default from Vue; it means the default here.
+        const pageSizeProp = () => props.pageSize ?? 10;
         const listOptions = reactive({
             page: 1,
-            // A `null` prop gets no default from Vue; it means the default here.
-            itemsPerPage: props.pageSize ?? 10
+            itemsPerPage: pageSizeProp()
         });
 
         // The latest page request, which a repeat loadMore waits for instead of sending another.
@@ -146,13 +151,10 @@ const VqListImpl = defineComponent({
             }
         };
 
-        watch(
-            () => props.pageSize ?? 10,
-            (val) => {
-                listOptions.itemsPerPage = val;
-                load();
-            }
-        );
+        watch(pageSizeProp, (val) => {
+            listOptions.itemsPerPage = val;
+            load();
+        });
 
         // Public: a repeat call (scroll handlers fire often) must not abort the
         // in-flight page or request past the end. Resolves once the page is in.
@@ -275,7 +277,7 @@ const VqListImpl = defineComponent({
             ];
         };
     }
-});
+}) as OwnComponent<typeof listProps & typeof ownListProps, ListEvents>;
 
 type VInfiniteScrollInstance = ComponentInstance<typeof VInfiniteScroll>;
 type VInfiniteScrollProps = Omit<VInfiniteScrollInstance["$props"], "onLoad">;

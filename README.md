@@ -279,7 +279,7 @@ A search field or a fixed filter needs no `VqTableFilter`: `search` is sent as `
 <VqDataTable action="users" :headers="headers" :search="search" :params="{ status }" :filter-debounce="300" show-select v-model="selected" />
 ```
 
-For typed rows in slots, use `useVqDataTable<User>()`. With an `item` slot (a whole custom row), add the column with `collectVqHeaders(headers)` and render `<VqSerialNo :index="..." />` in the row.
+For typed rows in slots, use `useVqDataTable<User>()`. With an `item` slot (a whole custom row), add the column with `collectVqHeaders(headers)` and render `<VqSerialNo :index="index + 1" />` in the row, with the `index` of the slot.
 
 ### Infinite-scroll list
 

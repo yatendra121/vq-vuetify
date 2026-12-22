@@ -48,6 +48,7 @@ Fixes
 - `VqForm` / `useVqForm` with `method="GET"` sends its values as the query. Before, they were in the body, which browsers drop
 - `VqAutocomplete` says "Loading items..." while its options load, and so does a server-rendered `VqDataTable`, instead of "No data available"
 - `useVqListControls(id)` and `VqDataTableItemAction` warn in the console when there is no mounted table or list with that `id`. Before, `reload()` and `reset()` did nothing, and `updateItem()` and `removeItem()` logged that the row was missing
+- Types: hovering a prop or event in an editor shows its description. Before, those of events and of every prop with a default, such as `method`, `serial-no` or `page-size`, were missing from the package
 
 Performance
 

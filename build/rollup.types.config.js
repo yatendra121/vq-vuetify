@@ -31,6 +31,13 @@ const checkTypeImports = (code, file) => {
     }
 };
 
+// A component typed by what `defineComponent` infers has its props spelled out here, where
+// those with a default lose their JSDoc. `OwnComponent` in src/types keeps it.
+const checkComponentTypes = (code, file) => {
+    const [, name] = code.match(/const (\w+): vue\.DefineComponent<vue\.ExtractPropTypes</) ?? [];
+    if (name) throw new Error(`${file}: type ${name} with OwnComponent, to keep its docs`);
+};
+
 const typesConfig = (name, barrel) => ({
     input: `temp-types/${name}.d.ts`,
     output: { file: `dist/${name}.d.ts`, format: "es" },
@@ -39,6 +46,7 @@ const typesConfig = (name, barrel) => ({
         {
             async renderChunk(code, { fileName }) {
                 checkTypeImports(code, fileName);
+                checkComponentTypes(code, fileName);
                 return `${code}\n${await globalComponents(barrel)}`;
             }
         }

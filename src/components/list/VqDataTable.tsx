@@ -6,7 +6,7 @@ import { listProps, useList } from "../../composables/useList";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { useVqText } from "../../config/locale";
 import { renderLoadError, type VqLoadErrorSlotProps } from "../loadError";
-import type { ComponentInstance, TemplateComponent } from "../../types";
+import type { ComponentInstance, EmitsOf, OwnComponent, TemplateComponent } from "../../types";
 
 const SERIAL_KEY = "__vqSerialNo";
 const SERIAL_HEADER: DataTableHeader = {
@@ -19,59 +19,67 @@ interface SortByValue {
     order: "asc" | "desc";
 }
 
+const dataTableProps = {
+    /** Page shown first; later changes move the table to that page. */
+    page: {
+        type: Number,
+        default: 1
+    },
+    /** Rows per page. */
+    itemsPerPage: {
+        type: Number,
+        default: 10
+    },
+    /** Initial sort, e.g. `[{ key: "name", order: "asc" }]`; the user can change it from the column headers. */
+    sortBy: {
+        type: Array as PropType<SortByValue[]>,
+        default: () => []
+    },
+    /**
+     * Adds a first `#` column numbering the rows across pages (11, 12, ... on page 2
+     * of 10). Needs `headers`; with an `item` slot, render `VqSerialNo` in it instead.
+     */
+    serialNo: {
+        type: Boolean,
+        default: false
+    },
+    /**
+     * Colour of the progress bar shown while a page loads. Defaults to `primary`, or to
+     * `createVuetify({ defaults: { VqDataTable: { loadingColor } } })`.
+     */
+    loadingColor: {
+        type: String,
+        default: undefined
+    },
+    /** The selected rows' `item-value`s, for `v-model` with `show-select`. */
+    modelValue: {
+        type: Array as PropType<unknown[]>,
+        default: undefined
+    }
+};
+
+interface DataTableEvents {
+    /** A request failed. Superseded (aborted) requests don't emit. Logged to the console when nothing listens. */
+    onError?: (error: unknown) => any;
+    /** The table moved to another page, for `v-model:page`: the user did, or its rows changed. */
+    "onUpdate:page"?: (page: number) => any;
+    /** The selection changed. */
+    // `any[]`: the values are whatever `item-value` picks, which nothing here can check,
+    // and `v-model` must still bind them to the app's own array, such as `number[]`.
+    "onUpdate:modelValue"?: (value: any[]) => any;
+}
+const dataTableEmits: EmitsOf<DataTableEvents> = {
+    error: () => true,
+    "update:page": () => true,
+    "update:modelValue": () => true
+};
+
 const VqDataTableImpl = defineComponent({
     name: "VqDataTable",
     // Attrs are spread by hand, so `headers` can be extended with the serial column.
     inheritAttrs: false,
-    props: {
-        ...listProps,
-        /** Page shown first; later changes move the table to that page. */
-        page: {
-            type: Number,
-            default: 1
-        },
-        /** Rows per page. */
-        itemsPerPage: {
-            type: Number,
-            default: 10
-        },
-        /** Initial sort, e.g. `[{ key: "name", order: "asc" }]`; the user can change it from the column headers. */
-        sortBy: {
-            type: Array as PropType<SortByValue[]>,
-            default: () => []
-        },
-        /**
-         * Adds a first `#` column numbering the rows across pages (11, 12, ... on page 2
-         * of 10). Needs `headers`; with an `item` slot, render `VqSerialNo` in it instead.
-         */
-        serialNo: {
-            type: Boolean,
-            default: false
-        },
-        /**
-         * Colour of the progress bar shown while a page loads. Defaults to `primary`, or to
-         * `createVuetify({ defaults: { VqDataTable: { loadingColor } } })`.
-         */
-        loadingColor: {
-            type: String,
-            default: undefined
-        },
-        /** The selected rows' `item-value`s, for `v-model` with `show-select`. */
-        modelValue: {
-            type: Array as PropType<unknown[]>,
-            default: undefined
-        }
-    },
-    emits: {
-        /** A request failed. Superseded (aborted) requests don't emit. Logged to the console when nothing listens. */
-        error: (_error: unknown) => true,
-        /** The table moved to another page, for `v-model:page`: the user did, or its rows changed. */
-        "update:page": (_page: number) => true,
-        /** The selection changed. */
-        // `any[]`: the values are whatever `item-value` picks, which nothing here can check,
-        // and `v-model` must still bind them to the app's own array, such as `number[]`.
-        "update:modelValue": (_value: any[]) => true
-    },
+    props: { ...listProps, ...dataTableProps },
+    emits: dataTableEmits,
     setup(ownProps, { attrs, slots, emit, expose }) {
         const { props, defaults, given } = useVqDefaults(ownProps, "VqDataTable");
         // A `null` prop (`:sort-by="null"`) gets no default from Vue; it means the default here.
@@ -197,7 +205,7 @@ const VqDataTableImpl = defineComponent({
             );
         };
     }
-});
+}) as OwnComponent<typeof listProps & typeof dataTableProps, DataTableEvents>;
 
 type VDataTableServerProps = InstanceType<typeof VDataTableServer>["$props"];
 

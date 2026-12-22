@@ -5,6 +5,10 @@ export const config = reactive({
     baseUrl: "/"
 });
 
+/**
+ * Sets where every `VqTextEditor` loads TinyMCE from: `baseUrl` + its `files-path`. The
+ * plugin's `baseUrl` option does the same.
+ */
 export const setConfig = (obj: { baseUrl: string }) => {
     if (obj.baseUrl) config.baseUrl = obj.baseUrl;
 };

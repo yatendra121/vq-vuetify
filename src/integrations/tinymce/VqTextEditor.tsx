@@ -11,7 +11,7 @@ import {
     type VInputSlotProps
 } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import type { ComponentInstance } from "../../types";
+import type { ComponentInstance, OwnComponent } from "../../types";
 
 /**
  * TinyMCE options for `VqTextEditor`'s `init`. The common ones are typed; any other
@@ -39,6 +39,53 @@ export interface VqTextEditorInit {
     [option: string]: unknown;
 }
 
+const textEditorProps = {
+    /** The editor's HTML, for `v-model`; kept in step with the form's value at `name`. */
+    modelValue: {
+        type: String
+    },
+    /** Label shown above the editor. */
+    label: {
+        type: String,
+        default: ""
+    },
+    /** Placeholder shown while the editor is empty. */
+    placeholder: {
+        type: String,
+        default: ""
+    },
+    /** Height of the editor in pixels. */
+    height: {
+        type: Number,
+        default: 250
+    },
+    /** Use TinyMCE's dark skin and content styles. Defaults to the current Vuetify theme's. */
+    isDark: {
+        type: Boolean,
+        default: undefined
+    },
+    /** Base URL `filesPath` is resolved against. Defaults to the one given to `setConfig`. */
+    baseUrl: {
+        type: String,
+        default: () => config.baseUrl
+    },
+    /** Path of the TinyMCE script, relative to `baseUrl`. */
+    filesPath: {
+        type: String,
+        default: "static/tinymce/tinymce.min.js"
+    },
+    /** Extra TinyMCE options, merged over the defaults. */
+    init: {
+        type: Object as PropType<VqTextEditorInit>,
+        default: undefined
+    }
+};
+
+interface TextEditorEvents {
+    /** The editor's HTML changed, from typing or from the form. */
+    "onUpdate:modelValue"?: (value: string) => any;
+}
+
 /**
  * A TinyMCE rich-text editor bound to the form field `name`, showing its validation
  * error. Needs the TinyMCE script served at `baseUrl` + `filesPath`.
@@ -47,53 +94,8 @@ export const VqTextEditor = defineComponent({
     name: "VqTextEditor",
     // Attrs go to the editor, not to the label and VInput around it.
     inheritAttrs: false,
-    props: {
-        ...vqFieldProps,
-        /** The editor's HTML, for `v-model`; kept in step with the form's value at `name`. */
-        modelValue: {
-            type: String
-        },
-        /** Label shown above the editor. */
-        label: {
-            type: String,
-            default: ""
-        },
-        /** Placeholder shown while the editor is empty. */
-        placeholder: {
-            type: String,
-            default: ""
-        },
-        /** Height of the editor in pixels. */
-        height: {
-            type: Number,
-            default: 250
-        },
-        /** Use TinyMCE's dark skin and content styles. Defaults to the current Vuetify theme's. */
-        isDark: {
-            type: Boolean,
-            default: undefined
-        },
-        /** Base URL `filesPath` is resolved against. Defaults to the one given to `setConfig`. */
-        baseUrl: {
-            type: String,
-            default: () => config.baseUrl
-        },
-        /** Path of the TinyMCE script, relative to `baseUrl`. */
-        filesPath: {
-            type: String,
-            default: "static/tinymce/tinymce.min.js"
-        },
-        /** Extra TinyMCE options, merged over the defaults. */
-        init: {
-            type: Object as PropType<VqTextEditorInit>,
-            default: undefined
-        }
-    },
-    emits: {
-        ...vqFieldEmits,
-        /** The editor's HTML changed, from typing or from the form. */
-        "update:modelValue": (_value: string) => true
-    },
+    props: { ...vqFieldProps, ...textEditorProps },
+    emits: vqFieldEmits,
     setup(ownProps, { attrs }) {
         const { props, defaults } = useVqDefaults(ownProps, "VqTextEditor");
         const field = useVqField<string | undefined>(props, attrs, {
@@ -163,7 +165,10 @@ export const VqTextEditor = defineComponent({
             );
         };
     }
-});
+}) as OwnComponent<
+    Omit<typeof vqFieldProps, "modelValue"> & typeof textEditorProps,
+    TextEditorEvents
+>;
 
 /** The instance a template ref to `VqTextEditor` holds. */
 export type VqTextEditor = ComponentInstance<typeof VqTextEditor>;

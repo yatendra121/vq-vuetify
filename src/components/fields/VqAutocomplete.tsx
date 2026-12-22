@@ -1,68 +1,75 @@
 import { computed, defineComponent, onMounted, shallowRef, watch, type PropType } from "vue";
 import { VAutocomplete } from "vuetify/components";
-import { useVqField, vqFieldEmits, vqFieldProps } from "../../composables/useVqField";
+import { useVqField, vqFieldProps } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { useListFetch } from "../../composables/useListFetch";
 import { useServerSearch } from "../../composables/useServerSearch";
 import { useVqText } from "../../config/locale";
 import { renderLoadError } from "../loadError";
-import type { ComponentInstance } from "../../types";
+import type { ComponentInstance, EmitsOf, OwnComponent } from "../../types";
+
+const autocompleteProps = {
+    // Untyped, as VAutocomplete's own `v-model` is: its value depends on `item-value`,
+    // `return-object` and `multiple`, which its generic type can't follow here.
+    modelValue: {
+        type: null as unknown as PropType<any>,
+        default: undefined
+    },
+    /**
+     * URL the options are fetched from (on mount and when it changes). The response is
+     * `{ data: Item[] }` or `{ data: { data: Item[] } }`, and those items are used as
+     * `items`. Without it, the `items` prop is used. Only the options in the response can
+     * be found by typing, unless `server-search` is set.
+     */
+    action: {
+        type: String
+    },
+    /**
+     * Options when there is no `action`, or until its options arrive. With `server-search`,
+     * also the options of saved values, so their titles show: `:items="[user.role]"`.
+     */
+    items: {
+        type: Array,
+        default: () => []
+    },
+    /** Extra query values sent to `action`, e.g. `{ active: 1 }`. A change fetches again. */
+    params: {
+        type: Object as PropType<Record<string, unknown>>,
+        default: undefined
+    },
+    /**
+     * Sends the typed text to `action` as `search`, and shows the options the server
+     * answers with, for an endpoint that returns only some of them. Selected options stay
+     * known when later answers leave them out.
+     */
+    serverSearch: {
+        type: Boolean,
+        default: false
+    },
+    /** Delay in ms before typed text is sent with `server-search`. */
+    filterDebounce: {
+        type: Number,
+        default: 300
+    }
+};
+
+interface AutocompleteEvents {
+    /** The field's value changed, from the input or from the form. */
+    "onUpdate:modelValue"?: (value: any) => any;
+    /** Fetching the options from `action` failed. Logged to the console when nothing listens. */
+    onError?: (error: unknown) => any;
+}
+const autocompleteEmits: EmitsOf<AutocompleteEvents> = {
+    "update:modelValue": () => true,
+    error: () => true
+};
 
 const VqAutocompleteImpl = defineComponent({
     name: "VqAutocomplete",
     // Attrs are spread by hand onto the inner component, after the bindings.
     inheritAttrs: false,
-    props: {
-        ...vqFieldProps,
-        // Untyped, as VAutocomplete's own `v-model` is: its value depends on `item-value`,
-        // `return-object` and `multiple`, which its generic type can't follow here.
-        modelValue: {
-            type: null as unknown as PropType<any>,
-            default: undefined
-        },
-        /**
-         * URL the options are fetched from (on mount and when it changes). The response is
-         * `{ data: Item[] }` or `{ data: { data: Item[] } }`, and those items are used as
-         * `items`. Without it, the `items` prop is used. Only the options in the response can
-         * be found by typing, unless `server-search` is set.
-         */
-        action: {
-            type: String
-        },
-        /**
-         * Options when there is no `action`, or until its options arrive. With `server-search`,
-         * also the options of saved values, so their titles show: `:items="[user.role]"`.
-         */
-        items: {
-            type: Array,
-            default: () => []
-        },
-        /** Extra query values sent to `action`, e.g. `{ active: 1 }`. A change fetches again. */
-        params: {
-            type: Object as PropType<Record<string, unknown>>,
-            default: undefined
-        },
-        /**
-         * Sends the typed text to `action` as `search`, and shows the options the server
-         * answers with, for an endpoint that returns only some of them. Selected options stay
-         * known when later answers leave them out.
-         */
-        serverSearch: {
-            type: Boolean,
-            default: false
-        },
-        /** Delay in ms before typed text is sent with `server-search`. */
-        filterDebounce: {
-            type: Number,
-            default: 300
-        }
-    },
-    emits: {
-        ...vqFieldEmits,
-        "update:modelValue": (_value: any) => true,
-        /** Fetching the options from `action` failed. Logged to the console when nothing listens. */
-        error: (_error: unknown) => true
-    },
+    props: { ...vqFieldProps, ...autocompleteProps },
+    emits: autocompleteEmits,
     setup(ownProps, { attrs, slots, emit }) {
         const { props, defaults, given } = useVqDefaults(ownProps, "VqAutocomplete");
         const field = useVqField(props, attrs);
@@ -133,7 +140,10 @@ const VqAutocompleteImpl = defineComponent({
             />
         );
     }
-});
+}) as OwnComponent<
+    Omit<typeof vqFieldProps, "modelValue"> & typeof autocompleteProps,
+    AutocompleteEvents
+>;
 
 /**
  * A `v-autocomplete` bound to the form field `name`: it shows the field's value and its

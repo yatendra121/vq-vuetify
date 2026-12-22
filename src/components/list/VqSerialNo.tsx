@@ -1,6 +1,6 @@
 import { defineComponent } from "vue";
 import type { DataTableHeader } from "vuetify";
-import type { ComponentInstance } from "../../types";
+import type { ComponentInstance, OwnComponent } from "../../types";
 
 /**
  * Prepends the `#` column that `VqSerialNo` renders. Each header is a Vuetify
@@ -16,20 +16,25 @@ export function collectVqHeaders<T extends DataTableHeader[]>(headers: T) {
     return [{ title: "#", sortable: false }, ...headers];
 }
 
+const serialNoProps = {
+    /**
+     * The number to show: `index + 1` in an `item` slot, whose `index` starts at 0 on every
+     * page. To number across pages, use the table's `serial-no` instead.
+     */
+    index: {
+        type: Number,
+        required: true as const
+    }
+};
+
 /** A `<td>` with the row's serial number, for the column `collectVqHeaders` adds. */
 export const VqSerialNo = defineComponent({
     name: "VqSerialNo",
-    props: {
-        /** The number to show. */
-        index: {
-            type: Number,
-            required: true
-        }
-    },
+    props: serialNoProps,
     setup(props) {
         return () => <td>{props.index}</td>;
     }
-});
+}) as OwnComponent<typeof serialNoProps>;
 
 /** The instance a template ref to `VqSerialNo` holds. */
 export type VqSerialNo = ComponentInstance<typeof VqSerialNo>;

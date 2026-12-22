@@ -3,6 +3,7 @@ import { useForm, type GenericObject } from "vee-validate";
 import {
     submitEmits,
     submitProps,
+    type SubmitEvents,
     useFormSubmit,
     type VqFormSlots
 } from "../../composables/useFormSubmit";
@@ -11,6 +12,7 @@ import { isSameData } from "../../utils/equal";
 import { useAutoId } from "../../composables/context";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { FormContext, FormOptions } from "vee-validate";
+import type { OwnComponent } from "../../types";
 
 /** The form component `useVqForm` returns, bound to the form it created. */
 const defineFormWrapper = <TValues extends GenericObject>(
@@ -25,15 +27,17 @@ const defineFormWrapper = <TValues extends GenericObject>(
         // The same form as VqForm, so the same defaults.
         setup: (ownProps, context) =>
             useFormSubmit(() => formId, form, useVqDefaults(ownProps, "VqForm"), context)
-    });
+    }) as VqFormWrapper<TValues>;
 
 /**
  * The form component of `useVqForm`: a `<form>` that submits the values of the form
  * `useVqForm` created to `action`, with VqForm's submit props and events. Its default
  * slot's `values` and `errors` are typed by `TValues`.
  */
-export type VqFormWrapper<TValues extends GenericObject = any> = ReturnType<
-    typeof defineFormWrapper<TValues>
+export type VqFormWrapper<TValues extends GenericObject = any> = OwnComponent<
+    typeof submitProps,
+    SubmitEvents,
+    VqFormSlots<TValues>
 >;
 
 /**
@@ -54,6 +58,7 @@ export interface VqFormOption<TValues extends GenericObject = any> extends FormO
     valuesSchema?: Record<string, string>;
 }
 
+/** What `useVqForm` returns: the form component to render, and the form's values and helpers. */
 export interface UseVqFormReturn<TValues extends GenericObject = any> extends Pick<
     FormContext<TValues>,
     | "resetForm"

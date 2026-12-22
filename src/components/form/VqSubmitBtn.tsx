@@ -4,24 +4,26 @@ import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { formIdKey } from "../../composables/context";
 import { VBtn } from "vuetify/components";
-import type { ComponentInstance } from "../../types";
+import type { ComponentInstance, OwnComponent } from "../../types";
+
+const submitBtnProps = {
+    /** `id` of the form to submit, for a button placed outside that form. */
+    form: {
+        type: String,
+        default: undefined
+    },
+    /** Button text, when there is no default slot. Defaults to the locale's `submit`. */
+    text: {
+        type: String,
+        default: undefined
+    }
+};
 
 const VqSubmitBtnImpl = defineComponent({
     name: "VqSubmitBtn",
     // Attrs are spread by hand onto the inner component, after the bindings.
     inheritAttrs: false,
-    props: {
-        /** `id` of the form to submit, for a button placed outside that form. */
-        form: {
-            type: String,
-            default: undefined
-        },
-        /** Button text, when there is no default slot. Defaults to the locale's `submit`. */
-        text: {
-            type: String,
-            default: undefined
-        }
-    },
+    props: submitBtnProps,
     setup(ownProps, { attrs, slots }) {
         const formStore = useFormStore();
         const text = useVqText();
@@ -47,7 +49,7 @@ const VqSubmitBtnImpl = defineComponent({
             />
         );
     }
-});
+}) as OwnComponent<typeof submitBtnProps>;
 
 /**
  * A submit `v-btn` that shows a loading state while its form's request is running.

@@ -3,6 +3,7 @@ import { useForm } from "vee-validate";
 import {
     submitEmits,
     submitProps,
+    type SubmitEvents,
     useFormSubmit,
     type VqFormExposed,
     type VqFormSlots
@@ -11,7 +12,39 @@ import { applyValuesSchema } from "../../utils/values";
 import { isSameData } from "../../utils/equal";
 import { useAutoId } from "../../composables/context";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import type { ComponentInstance } from "../../types";
+import type { ComponentInstance, OwnComponent } from "../../types";
+
+const formProps = {
+    /**
+     * Id of the form, needed only for a `VqSubmitBtn` outside the form, which targets
+     * it with `form`. Generated when not set.
+     */
+    id: {
+        type: String,
+        default: undefined
+    },
+    /**
+     * Starting values. Values with other content reset the form to them; an equal
+     * object, such as an inline `{ ... }` made again on a parent render, does nothing.
+     */
+    initialValues: {
+        type: Object as PropType<object | undefined>,
+        default: undefined
+    },
+    /**
+     * Maps form fields to paths in `initialValues`, e.g. `{ city: "address.city" }`
+     * or `{ tagIds: "tags.*.id" }`.
+     */
+    valuesSchema: {
+        type: Object as PropType<Record<string, string>>,
+        default: undefined
+    },
+    /** vee-validate schema: a yup/zod typed schema or an object of rules per field. */
+    validationSchema: {
+        type: Object,
+        default: undefined
+    }
+};
 
 /**
  * A form that validates its Vq* fields with vee-validate, then submits their values to
@@ -22,38 +55,7 @@ export const VqForm = defineComponent({
     name: "VqForm",
     // Attrs go to the <form>, after its own id and submit handler.
     inheritAttrs: false,
-    props: {
-        /**
-         * Id of the form, needed only for a `VqSubmitBtn` outside the form, which targets
-         * it with `form`. Generated when not set.
-         */
-        id: {
-            type: String,
-            default: undefined
-        },
-        ...submitProps,
-        /**
-         * Starting values. Values with other content reset the form to them; an equal
-         * object, such as an inline `{ ... }` made again on a parent render, does nothing.
-         */
-        initialValues: {
-            type: Object as PropType<object | undefined>,
-            default: undefined
-        },
-        /**
-         * Maps form fields to paths in `initialValues`, e.g. `{ city: "address.city" }`
-         * or `{ tagIds: "tags.*.id" }`.
-         */
-        valuesSchema: {
-            type: Object as PropType<Record<string, string>>,
-            default: undefined
-        },
-        /** vee-validate schema: a yup/zod typed schema or an object of rules per field. */
-        validationSchema: {
-            type: Object,
-            default: undefined
-        }
-    },
+    props: { ...submitProps, ...formProps },
     emits: submitEmits,
     slots: Object as VqFormSlots,
     setup(ownProps, context) {
@@ -82,7 +84,7 @@ export const VqForm = defineComponent({
 
         return useFormSubmit(() => formId.value, form, given, context);
     }
-});
+}) as OwnComponent<typeof submitProps & typeof formProps, SubmitEvents, VqFormSlots>;
 
 /**
  * The instance a template ref to `VqForm` holds, with `submit()`, `validate()`, `reset()`,

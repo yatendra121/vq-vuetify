@@ -33,7 +33,7 @@ import type {
 } from "vee-validate";
 import type { AxiosError } from "axios";
 import type { ApiResponseValue, ErrorResponse } from "@qnx/composables";
-import type { HttpMethod } from "../types";
+import type { EmitsOf, HttpMethod } from "../types";
 
 /** Internal — the submit props VqForm and useVqForm's form component share. */
 export const submitProps = {
@@ -84,21 +84,22 @@ export const submitProps = {
     }
 };
 
-export const submitEmits = {
+/** Internal — the events VqForm and useVqForm's form component share. */
+export interface SubmitEvents {
     /** The request succeeded. */
-    success: (_response: ApiResponse) => true,
+    onSuccess?: (response: ApiResponse) => any;
     /**
      * The server answered with an error body: a 400 or 422, or a `@qnx/response` error (one
      * with an `errorCode`) at any other status, such as 401, 403, 404 or 409. Its field errors
      * are already shown. Logged to the console when nothing listens and the fields don't
      * show all of it.
      */
-    error: (_response: ApiResponse) => true,
+    onError?: (response: ApiResponse) => any;
     /**
      * Client-side validation failed, so nothing was sent. Gets vee-validate's
      * invalid-submission context: the `values`, the `errors` by field and the `results`.
      */
-    invalid: (_context: InvalidSubmissionContext) => true,
+    onInvalid?: (context: InvalidSubmissionContext) => any;
     /**
      * The request failed without a usable error body (a network error, a 5xx without an
      * `errorCode`, a 400/422 with no body). Gets the error: an `AxiosError` when the
@@ -106,7 +107,13 @@ export const submitEmits = {
      * redirect to the login page, is the app's to set, in an axios interceptor. Logged to
      * the console when nothing listens for this event.
      */
-    requestError: (_error: Error) => true
+    onRequestError?: (error: Error) => any;
+}
+export const submitEmits: EmitsOf<SubmitEvents> = {
+    success: () => true,
+    error: () => true,
+    invalid: () => true,
+    requestError: () => true
 };
 
 /** Props of the default slot of VqForm and of useVqForm's form component. */

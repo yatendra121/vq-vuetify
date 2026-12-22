@@ -22,7 +22,7 @@ import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { VqValidateOn } from "../../composables/useVqField";
 import { useListStore } from "../../stores/list";
 import { copyData, isSameData } from "../../utils/equal";
-import type { ComponentInstance, TemplateComponent } from "../../types";
+import type { ComponentInstance, OwnComponent, TemplateComponent } from "../../types";
 
 /** Internal — renders inside VqTableFilter's form and gives its values to the list. */
 const FilterValuesSync = defineComponent({
@@ -88,32 +88,34 @@ const FilterValuesSync = defineComponent({
     }
 });
 
+const tableFilterProps = {
+    /** `id` of the `VqDataTable` or `VqList` to filter. */
+    id: {
+        type: String,
+        required: true as const
+    },
+    /**
+     * Sends only valid values: while a field has an error, the table or list keeps the
+     * last ones. The starting values are always sent.
+     */
+    validOnly: {
+        type: Boolean,
+        default: false
+    },
+    /**
+     * When its fields validate: `"input"` (every change), `"blur"`, or `"submit"` (the
+     * default), as on `VqForm`. A field's own `validate-on` wins.
+     */
+    validateOn: {
+        type: String as PropType<VqValidateOn>,
+        default: undefined
+    }
+};
+
 const VqTableFilterImpl = defineComponent({
     name: "VqTableFilter",
     inheritAttrs: false,
-    props: {
-        /** `id` of the `VqDataTable` or `VqList` to filter. */
-        id: {
-            type: String,
-            required: true
-        },
-        /**
-         * Sends only valid values: while a field has an error, the table or list keeps the
-         * last ones. The starting values are always sent.
-         */
-        validOnly: {
-            type: Boolean,
-            default: false
-        },
-        /**
-         * When its fields validate: `"input"` (every change), `"blur"`, or `"submit"` (the
-         * default), as on `VqForm`. A field's own `validate-on` wins.
-         */
-        validateOn: {
-            type: String as PropType<VqValidateOn>,
-            default: undefined
-        }
-    },
+    props: tableFilterProps,
     setup(ownProps, { attrs, slots, expose }) {
         const { props, defaults } = useVqDefaults(ownProps, "VqTableFilter");
         const form = ref<{ resetForm: () => void }>();
@@ -148,7 +150,7 @@ const VqTableFilterImpl = defineComponent({
             );
         };
     }
-});
+}) as OwnComponent<typeof tableFilterProps>;
 
 /**
  * A form whose field values filter the `VqDataTable` or `VqList` with the same `id`:

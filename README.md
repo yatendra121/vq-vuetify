@@ -6,11 +6,11 @@
 
 [![npm version](https://img.shields.io/npm/v/@qnx/vuetify.svg?color=42b883)](https://www.npmjs.com/package/@qnx/vuetify)
 [![npm downloads](https://img.shields.io/npm/dm/@qnx/vuetify.svg)](https://www.npmjs.com/package/@qnx/vuetify)
-[![license](https://img.shields.io/npm/l/@qnx/vuetify.svg)](https://github.com/yatendra121/vq-vuetify/blob/main/LICENSE.md)
+[![license](https://img.shields.io/npm/l/@qnx/vuetify.svg)](https://github.com/yatendra121/vq-vuetify/blob/main/LICENSE)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883.svg)](https://vuejs.org/)
 [![Vuetify 4](https://img.shields.io/badge/Vuetify-4-1867c0.svg)](https://vuetifyjs.com/)
 
-📖 [Documentation](https://qnx-vuetify-docs.vercel.app/) · 🤖 MCP Server: `npx @qnx/vuetify-mcp`
+📖 [Documentation](https://qnx-vuetify-docs.vercel.app/)
 <!-- · 🎮 [Live Examples](https://qnx-vuetify-sample.vercel.app/) -->
 
 </div>
@@ -47,7 +47,7 @@
 | Framework        | [Vue 3](https://vuejs.org/)                 |
 | UI               | [Vuetify 4](https://vuetifyjs.com/)         |
 | Validation       | [vee-validate 4](https://vee-validate.logaretm.com/) + [Yup](https://github.com/jquense/yup) *(optional)* |
-| State            | [Pinia 3](https://pinia.vuejs.org/)         |
+| State            | [Pinia 3 or 4](https://pinia.vuejs.org/)    |
 | HTTP             | [axios](https://axios-http.com/) via [`@qnx/composables`](https://www.npmjs.com/package/@qnx/composables) |
 | Language         | [TypeScript](https://www.typescriptlang.org/) |
 | Rich text *(opt)*| [TinyMCE](https://www.tiny.cloud/)          |
@@ -294,7 +294,7 @@ A "Load more" button below the list fetches the next page and hides once everyth
 </template>
 ```
 
-To load on scroll instead, set `infinite`. The list is wrapped in Vuetify's `VInfiniteScroll`, which asks for the next page as the end of the list comes into view (in the window, or in the list's own box when it has a `height`). `infinite-props` go to it, and VqList's `#loading`, `#empty` and `#error` slots replace its own; after a failed page a "Load more" button retries:
+To load on scroll instead, set `infinite`. The list is wrapped in Vuetify's `VInfiniteScroll`, which asks for the next page as the end of the list comes into view (in the window, or in the list's own box when it has a `height`). `infinite-props` go to it, and VqList's `#loading`, `#empty` and `#error` slots replace its own; after a failed page a message and a Retry button show at the end:
 
 ```vue
 <VqList action="posts" infinite :infinite-props="{ height: 400 }" v-slot="{ items }">
@@ -356,7 +356,7 @@ message.success('Saved')
 </template>
 ```
 
-It renders Vuetify's `VSnackbarQueue`, so it takes the same props and slots: `<VqMessageQueue location="bottom end" :timeout="5000" />`.
+It renders Vuetify's `VSnackbarQueue`, so it takes the same props and slots: `<VqMessageQueue location="bottom end" :timeout="5000" />`. `close-text` changes the text of its button, and `:closable="false"` leaves the button out.
 
 ### API responses
 
@@ -517,6 +517,7 @@ Every field takes `name` (its path in the form's values) and the props of the Vu
 - **`VqCheckbox`** and **`VqSwitch`** submit `false` (or their `false-value`) when left unchecked. A group (`value` or `multiple`) has no default, so its value is whatever the app sets.
 - **`VqSlider`** starts at its `min` (0 by default) and **`VqRangeSlider`** at `[min, max]` (`[0, 100]` by default) when the form has no value for them, so an untouched slider is submitted as it shows.
 - **`VqNumberInput`** stores a number, or `null` once cleared.
+- **Clearing** a field stores `null` (`clearable` text fields, selects, dates and times), so the server gets the cleared value: JSON leaves `undefined` out. A yup schema rejects `null` in an optional field ("cannot be null") unless it says `.nullable()`: `birthday: string().nullable()`. Required fields need nothing; `required()` covers `null`.
 
 ```vue
 <VqForm action="users" validate-on="blur">
@@ -792,7 +793,7 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. It
 | `method`      | `string` | `"DELETE"`                        | HTTP method                               |
 | `title`       | `string` | `locale.confirmTitle`             | Dialog title                              |
 | `description` | `string` | `locale.confirmDeleteDescription` | Dialog message                            |
-| `icon`        | `string` | Delete icon                       | Icon name or SVG path                     |
+| `icon`        | Vuetify icon | Delete icon                   | Icon name, SVG path or component          |
 | `tooltip`     | `string` | `locale.deleteTooltip` ("Delete") | Tooltip and accessible label              |
 | `dialogProps` | `object` | `{ maxWidth: 400 }`               | Props for the confirmation `VDialog`. Its 400px gives way to a width in `defaults: { VDialog }` |
 
@@ -837,6 +838,7 @@ A response without a `total` still pages: a page shorter than `page-size` is the
 | ---- | -------- | ------- | ---------------------------------------------- |
 | `id` | `string` | —       | Must match the paired table/list *(required)*  |
 | `validOnly` | `boolean` | `false` | Sends only valid values: while a field has an error, the table or list keeps the last ones. The starting values are always sent |
+| `validateOn` | `"input" \| "blur" \| "submit"` | `"submit"` | When its fields validate, as on `VqForm`. With `valid-only`, `"input"` or `"blur"` shows why a value isn't sent |
 
 It is a vee-validate form, so it also takes `initial-values` and `validation-schema`, and holds any `Vq*` field. Its default slot is the fields; there are no events of its own. A template ref's `reset()`, or a `type="reset"` button inside it, puts the fields back to their starting values. Values are sent as query parameters (`status=active`), merged with the table's `search` and `params`.
 
@@ -998,32 +1000,6 @@ setVqLocale({
 })
 ```
 
-## 🤖 MCP Server
-
-AI assistants can query this library's docs through the `@qnx/vuetify-mcp` server.
-
-| Tool                     | Description                                            |
-| ------------------------ | ----------------------------------------------------- |
-| `get_component_list`     | List all components grouped by category               |
-| `get_component_docs`     | Full docs for a component: props, events, examples    |
-| `get_composable_list`    | List all composables with descriptions                |
-| `get_composable_docs`    | Full docs for a composable                            |
-| `get_installation_guide` | Installation steps and peer dependencies              |
-| `get_usage_guide`        | Practical usage examples                              |
-
-**Supported clients:** Claude Desktop · Claude Code · Cursor · Windsurf · Cline · Continue.dev · Codex CLI · ChatGPT Desktop
-
-```json
-{
-  "mcpServers": {
-    "qnx-vuetify": {
-      "command": "npx",
-      "args": ["-y", "@qnx/vuetify-mcp"]
-    }
-  }
-}
-```
-
 ## 🤝 Contributing
 
 Contributions are welcome! For major changes, open an issue first to discuss the direction.
@@ -1041,4 +1017,4 @@ Please keep changes focused and update tests as appropriate.
 
 ## 📄 License
 
-[MIT](https://github.com/yatendra121/vq-vuetify/blob/main/LICENSE.md) © 2023–PRESENT [Yatendra Kushwaha](https://github.com/yatendra121)
+[MIT](https://github.com/yatendra121/vq-vuetify/blob/main/LICENSE) © 2023–PRESENT [Yatendra Kushwaha](https://github.com/yatendra121)

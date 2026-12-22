@@ -7,13 +7,17 @@
 import { ref } from "vue";
 import {
     VqCheckbox,
+    VqCombobox,
     VqDataTable,
+    VqDatePicker,
     VqFileInput,
     VqForm,
     VqList,
     VqNumberInput,
+    VqRadioGroup,
     VqRangeSlider,
     VqSelect,
+    VqSwitch,
     VqTextField,
     useVqDataTable,
     useVqForm,
@@ -32,6 +36,7 @@ const text = ref("");
 const count = ref(0);
 const files = ref<File | File[]>([]);
 const ids = ref<number[]>([]);
+const users: User[] = [];
 </script>
 
 <template>
@@ -59,6 +64,41 @@ const ids = ref<number[]>([]);
     <VqNumberInput name="age" v-model="text" />
     <!-- @vue-expect-error VRangeSlider's min is a number or string -->
     <VqRangeSlider name="price" :min="[]" />
+
+    <!-- Every field needs a name, those on a generic Vuetify input too. -->
+    <!-- @vue-expect-error no name -->
+    <VqTextField label="Email" />
+    <!-- @vue-expect-error no name -->
+    <VqCheckbox label="Agree" />
+    <!-- @vue-expect-error no name -->
+    <VqSwitch label="Active" />
+    <!-- @vue-expect-error no name -->
+    <VqRadioGroup label="Plan" />
+    <!-- @vue-expect-error no name -->
+    <VqSelect label="Role" />
+    <!-- @vue-expect-error no name -->
+    <VqCombobox label="Tags" />
+    <!-- @vue-expect-error no name -->
+    <VqDatePicker label="Birthday" />
+
+    <!-- Rules are functions, and validate-on has the form's modes, not all of Vuetify's. -->
+    <VqSelect name="role" :rules="[(v: unknown) => !!v || 'Pick one']" validate-on="blur" />
+    <!-- @vue-expect-error Vuetify's rule aliases don't reach a field -->
+    <VqSelect name="role" :rules="[['required', 1]]" />
+    <!-- @vue-expect-error not a mode of the form -->
+    <VqCheckbox name="agree" validate-on="eager" />
+    <!-- @vue-expect-error not a mode of the form -->
+    <VqDatePicker name="birthday" validate-on="eager" />
+
+    <!-- The wrapper's own props sit next to the input's, and slots keep their item type. -->
+    <VqDatePicker name="birthday" date-only min="2024-01-01" />
+    <VqSelect name="users" v-model="ids" :items="users" item-value="id" multiple>
+        <template #item="{ item, props }">
+            <span v-bind="props">{{ item.name }}</span>
+            <!-- @vue-expect-error not a key of User -->
+            {{ item.nope }}
+        </template>
+    </VqSelect>
 
     <!-- useVqForm's form component types its slot by the form's values. -->
     <Login action="login" v-slot="{ values, errors }">

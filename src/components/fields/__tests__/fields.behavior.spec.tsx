@@ -469,6 +469,63 @@ describe("field wrappers behaviour", () => {
             expect(input.props("modelValue")).toBe("#ff0000");
             expect(input.props("label")).toBe("Colour");
         });
+
+        it("isn't left while the user picks a colour in its menu", async () => {
+            const onMenu = vi.fn();
+            const wrapper = mount(VqForm, {
+                props: { action: "x", validateOn: "blur" },
+                slots: {
+                    default: () => (
+                        <VqColorPicker
+                            name="c"
+                            rules={[(v: unknown) => !!v || "Required"]}
+                            // The app's own menu props still reach the menu.
+                            menu-props={{ location: "top", "onUpdate:modelValue": onMenu }}
+                        />
+                    )
+                },
+                global: { plugins: [vuetify, pinia] },
+                attachTo: document.body
+            });
+            const form = wrapper.vm as unknown as VqFormExposed;
+            wrapper.find("input").element.focus();
+            await wrapper.find("input").trigger("click");
+            await settle();
+            expect(wrapper.findComponent(VMenu).props("location")).toBe("top");
+            const hue = document.querySelector<HTMLInputElement>(".v-color-picker input")!;
+            hue.focus();
+            await settle();
+            expect(document.activeElement).toBe(hue);
+            expect(form.meta.touched).toBe(false);
+            expect(wrapper.text()).not.toContain("Required");
+
+            wrapper.findComponent(VMenu).vm.$emit("update:modelValue", false);
+            await settle();
+            expect(onMenu).toHaveBeenCalledWith(false);
+            expect(form.meta.touched).toBe(true);
+            expect(wrapper.text()).toContain("Required");
+            wrapper.unmount();
+        });
+
+        it("is left when its text field loses focus with the menu closed", async () => {
+            const wrapper = mount(VqForm, {
+                props: { action: "x", validateOn: "blur" },
+                slots: {
+                    default: () => (
+                        <VqColorPicker name="c" rules={[(v: unknown) => !!v || "Required"]} />
+                    )
+                },
+                global: { plugins: [vuetify, pinia] },
+                attachTo: document.body
+            });
+            wrapper.find("input").element.focus();
+            await settle();
+            expect(wrapper.text()).not.toContain("Required");
+            wrapper.find("input").element.blur();
+            await settle();
+            expect(wrapper.text()).toContain("Required");
+            wrapper.unmount();
+        });
     });
 
     describe("VqOtpInput", () => {

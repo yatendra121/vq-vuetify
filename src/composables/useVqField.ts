@@ -102,6 +102,27 @@ export const splitInputAttrs = (attrs: Record<string, unknown>) => {
     };
 };
 
+/**
+ * Internal — for an input whose menu takes the focus, such as a time picker's: moving there
+ * isn't leaving the field, or `validate-on="blur"` would show "Required" while the user picks
+ * a value. Calls `onFocused` with whether the text or the open menu is in use.
+ */
+export const menuFocus = (onFocused: (focused: boolean) => void) => {
+    let inText = false;
+    let inMenu = false;
+    return {
+        onTextFocused: (focused: boolean) => {
+            inText = focused;
+            onFocused(inText || inMenu);
+        },
+        onMenuOpen: (open: boolean) => {
+            if (open === inMenu) return;
+            inMenu = open;
+            onFocused(inText || inMenu);
+        }
+    };
+};
+
 const asList = (value: unknown): string[] =>
     value == null || value === "" ? [] : Array.isArray(value) ? value : [String(value)];
 

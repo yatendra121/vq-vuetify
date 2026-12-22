@@ -1,6 +1,7 @@
 import { computed, defineComponent } from "vue";
 import { VTimeInput } from "vuetify/components";
 import {
+    menuFocus,
     useVqField,
     vqFieldEmits,
     vqFieldProps,
@@ -42,18 +43,8 @@ export const VqTimePicker = defineComponent({
             if (!val || !time.value?.startsWith(val)) field.update(val);
         };
 
-        // The hour and minute are typed in the menu, so moving there isn't leaving the field:
-        // with `validate-on="blur"` it would show "Required" while the user picks a time.
-        let inText = false;
-        let inMenu = false;
-        const onTextFocused = (focused: boolean) => {
-            inText = focused;
-            field.onFocused(inText || inMenu);
-        };
-        const onMenuOpen = (open: boolean) => {
-            inMenu = open;
-            field.onFocused(inText || inMenu);
-        };
+        // The hour and minute are typed in the menu.
+        const { onTextFocused, onMenuOpen } = menuFocus(field.onFocused);
 
         return () => (
             <VTimeInput

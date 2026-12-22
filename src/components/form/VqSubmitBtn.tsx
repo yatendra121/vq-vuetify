@@ -4,7 +4,7 @@ import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { formIdKey } from "../../composables/context";
 import { VBtn } from "vuetify/components";
-import type { ComponentInstance, OwnComponent } from "../../types";
+import type { OwnComponent } from "../../types";
 
 const submitBtnProps = {
     /** `id` of the form to submit, for a button placed outside that form. */
@@ -60,4 +60,4 @@ const VqSubmitBtnImpl = defineComponent({
  */
 export const VqSubmitBtn = VqSubmitBtnImpl as typeof VqSubmitBtnImpl & typeof VBtn;
 /** The instance a template ref to `VqSubmitBtn` holds. */
-export type VqSubmitBtn = ComponentInstance<typeof VqSubmitBtnImpl>;
+export type VqSubmitBtn = InstanceType<typeof VqSubmitBtnImpl>;

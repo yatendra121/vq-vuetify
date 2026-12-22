@@ -913,7 +913,7 @@ const { wrapper: EditUser, values, setFieldValue } = useVqForm<{ name: string; e
 </template>
 ```
 
-**`useVqDataTable<T>()`** and **`useVqList<T>()`** return the same components with `T` as the row type, so slots are typed:
+**`useVqDataTable<T>()`** and **`useVqList<T>()`** return the same components with `T` as the row type, so slots are typed, and so are the props that take a function of a row, such as `item-value`, `row-props` or `VqList`'s `item-title`:
 
 ```vue
 <script setup lang="ts">
@@ -965,7 +965,7 @@ Every type is exported from `@qnx/vuetify` (`import type { … }`), and `VqTextE
 | Type | What it is |
 | ---- | ---------- |
 | `HttpMethod` | `"GET" \| "POST" \| "PUT" \| "PATCH" \| "DELETE"`, or any other string |
-| `VqFieldRule` | A field rule: `(value) => true \| "message"`, or a promise of one |
+| `VqFieldRule` | A field rule, as Vuetify's inputs take: `(value) => true \| "message"`, an `async` one, or a named rule |
 | `VqValidateOn` | `"input" \| "blur" \| "submit"` |
 | `VqFormSlotProps<T>` | `VqForm`'s default slot: `{ values, errors, meta, loading }` |
 | `VqFormExposed<T>` | A `VqForm` template ref: `submit`, `validate`, `reset`, `resetValidation`, `setValues`, `setFieldValue`, `setErrors`, `values`, `errors`, `meta`, `loading` |

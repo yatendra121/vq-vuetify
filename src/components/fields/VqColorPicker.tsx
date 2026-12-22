@@ -5,8 +5,7 @@ import {
     useVqField,
     vqFieldEmits,
     vqFieldProps,
-    type VqFieldComponent,
-    type VqFieldInstance
+    type VqFieldComponent
 } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 
@@ -44,4 +43,4 @@ export const VqColorPicker = defineComponent({
     }
 }) as unknown as VqFieldComponent<typeof VColorInput>;
 /** The instance a template ref to `VqColorPicker` holds. */
-export type VqColorPicker = VqFieldInstance<typeof VColorInput>;
+export type VqColorPicker = InstanceType<typeof VqColorPicker>;

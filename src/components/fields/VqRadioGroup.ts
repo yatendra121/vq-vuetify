@@ -1,6 +1,6 @@
 import { VRadioGroup } from "vuetify/components";
 import { defineVqField } from "./defineVqField";
-import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqField";
+import type { VqFieldComponent } from "../../composables/useVqField";
 
 /**
  * A `v-radio-group` bound to the form field `name`: put `v-radio` components in it, each
@@ -12,4 +12,4 @@ export const VqRadioGroup: VqFieldComponent<typeof VRadioGroup> = defineVqField(
     VRadioGroup
 );
 /** The instance a template ref to `VqRadioGroup` holds. */
-export type VqRadioGroup = VqFieldInstance<typeof VRadioGroup>;
+export type VqRadioGroup = InstanceType<typeof VqRadioGroup>;

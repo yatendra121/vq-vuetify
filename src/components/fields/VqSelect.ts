@@ -1,6 +1,6 @@
 import { VSelect } from "vuetify/components";
 import { defineVqField } from "./defineVqField";
-import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqField";
+import type { VqFieldComponent } from "../../composables/useVqField";
 
 /**
  * A `v-select` bound to the form field `name`: it shows the field's value and its
@@ -10,4 +10,4 @@ import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqF
  */
 export const VqSelect: VqFieldComponent<typeof VSelect> = defineVqField("VqSelect", VSelect);
 /** The instance a template ref to `VqSelect` holds. */
-export type VqSelect = VqFieldInstance<typeof VSelect>;
+export type VqSelect = InstanceType<typeof VqSelect>;

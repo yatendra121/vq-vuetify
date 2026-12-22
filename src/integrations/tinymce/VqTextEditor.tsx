@@ -8,11 +8,10 @@ import {
     useVqField,
     vqFieldEmits,
     vqFieldProps,
-    type VInputSlotProps,
     type VqInputProps
 } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import type { ComponentInstance, OwnComponent, TemplateComponent } from "../../types";
+import type { OwnComponent, TemplateComponent } from "../../types";
 
 /**
  * TinyMCE options for `VqTextEditor`'s `init`. The common ones are typed; any other
@@ -116,7 +115,7 @@ const VqTextEditorImpl = defineComponent({
                     focused={field.focused.value}
                     {...split.input}
                     v-slots={{
-                        default: ({ isDisabled, isReadonly }: VInputSlotProps) => (
+                        default: ({ isDisabled, isReadonly }) => (
                             <div class="flex-grow-1">
                                 {props.label && (
                                     <VLabel
@@ -173,6 +172,6 @@ const VqTextEditorImpl = defineComponent({
  * `disabled` and `readonly`.
  */
 export const VqTextEditor = VqTextEditorImpl as typeof VqTextEditorImpl &
-    TemplateComponent<VqInputProps, Record<never, never>>;
+    TemplateComponent<VqInputProps>;
 /** The instance a template ref to `VqTextEditor` holds. */
-export type VqTextEditor = ComponentInstance<typeof VqTextEditorImpl>;
+export type VqTextEditor = InstanceType<typeof VqTextEditor>;

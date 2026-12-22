@@ -1,6 +1,6 @@
 import { VCheckbox } from "vuetify/components";
 import { defineVqField, toggleEmptyValue } from "./defineVqField";
-import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqField";
+import type { VqFieldComponent } from "../../composables/useVqField";
 
 /**
  * A `v-checkbox` bound to the form field `name`: it shows the field's value and its
@@ -15,4 +15,4 @@ export const VqCheckbox: VqFieldComponent<typeof VCheckbox> = defineVqField(
     }
 );
 /** The instance a template ref to `VqCheckbox` holds. */
-export type VqCheckbox = VqFieldInstance<typeof VCheckbox>;
+export type VqCheckbox = InstanceType<typeof VqCheckbox>;

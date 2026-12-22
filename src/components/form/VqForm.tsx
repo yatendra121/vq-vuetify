@@ -1,4 +1,4 @@
-import { computed, defineComponent, toRef, watch, type PropType } from "vue";
+import { computed, defineComponent, toRef, watch, type PropType, type SlotsType } from "vue";
 import { useForm } from "vee-validate";
 import {
     submitEmits,
@@ -12,7 +12,7 @@ import { applyValuesSchema } from "../../utils/values";
 import { isSameData } from "../../utils/equal";
 import { useAutoId } from "../../composables/context";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import type { ComponentInstance, OwnComponent } from "../../types";
+import type { OwnComponent, TemplateComponent, VSlots } from "../../types";
 
 const formProps = {
     /**
@@ -57,7 +57,7 @@ export const VqForm = defineComponent({
     inheritAttrs: false,
     props: { ...submitProps, ...formProps },
     emits: submitEmits,
-    slots: Object as VqFormSlots,
+    slots: Object as SlotsType<VqFormSlots>,
     setup(ownProps, context) {
         const given = useVqDefaults(ownProps);
         const { props } = given;
@@ -84,10 +84,11 @@ export const VqForm = defineComponent({
 
         return useFormSubmit(() => formId.value, form, given, context);
     }
-}) as OwnComponent<typeof submitProps & typeof formProps, SubmitEvents, VqFormSlots>;
+}) as OwnComponent<typeof submitProps & typeof formProps, SubmitEvents, VqFormExposed> &
+    TemplateComponent<VSlots<VqFormSlots>, VqFormSlots>;
 
 /**
  * The instance a template ref to `VqForm` holds, with `submit()`, `validate()`, `reset()`,
  * `resetValidation()`, the setters, and the form's `values`, `errors`, `meta` and `loading`.
  */
-export type VqForm = ComponentInstance<typeof VqForm> & VqFormExposed;
+export type VqForm = InstanceType<typeof VqForm>;

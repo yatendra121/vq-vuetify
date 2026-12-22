@@ -1,10 +1,11 @@
-import { defineComponent, isReactive, isRef, toValue, watch } from "vue";
+import { defineComponent, isReactive, isRef, toValue, watch, type SlotsType } from "vue";
 import { useForm, type GenericObject } from "vee-validate";
 import {
     submitEmits,
     submitProps,
     type SubmitEvents,
     useFormSubmit,
+    type VqFormExposed,
     type VqFormSlots
 } from "../../composables/useFormSubmit";
 import { applyValuesSchema } from "../../utils/values";
@@ -12,7 +13,7 @@ import { isSameData } from "../../utils/equal";
 import { useAutoId } from "../../composables/context";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { FormContext, FormOptions } from "vee-validate";
-import type { OwnComponent } from "../../types";
+import type { OwnComponent, TemplateComponent, VSlots } from "../../types";
 
 /** The form component `useVqForm` returns, bound to the form it created. */
 const defineFormWrapper = <TValues extends GenericObject>(
@@ -25,7 +26,7 @@ const defineFormWrapper = <TValues extends GenericObject>(
         inheritAttrs: false,
         props: submitProps,
         emits: submitEmits,
-        slots: Object as VqFormSlots<TValues>,
+        slots: Object as SlotsType<VqFormSlots<TValues>>,
         setup: (ownProps, context) =>
             useFormSubmit(() => formId, form, useVqDefaults(ownProps), context)
     }) as VqFormWrapper<TValues>;
@@ -38,8 +39,9 @@ const defineFormWrapper = <TValues extends GenericObject>(
 export type VqFormWrapper<TValues extends GenericObject = any> = OwnComponent<
     typeof submitProps,
     SubmitEvents,
-    VqFormSlots<TValues>
->;
+    VqFormExposed<TValues>
+> &
+    TemplateComponent<VSlots<VqFormSlots<TValues>>, VqFormSlots<TValues>>;
 
 /**
  * Pass a type argument to type the form's values: `useVqForm<MyValues>({...})`.

@@ -1,6 +1,6 @@
 import { VTextField } from "vuetify/components";
 import { defineVqField } from "./defineVqField";
-import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqField";
+import type { VqFieldComponent } from "../../composables/useVqField";
 
 /**
  * A `v-text-field` bound to the form field `name`: it shows the field's value and its
@@ -11,4 +11,4 @@ export const VqTextField: VqFieldComponent<typeof VTextField> = defineVqField(
     VTextField
 );
 /** The instance a template ref to `VqTextField` holds. */
-export type VqTextField = VqFieldInstance<typeof VTextField>;
+export type VqTextField = InstanceType<typeof VqTextField>;

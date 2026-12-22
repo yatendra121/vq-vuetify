@@ -1,6 +1,6 @@
 import { VSlider } from "vuetify/components";
 import { defineVqField, numberAttr } from "./defineVqField";
-import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqField";
+import type { VqFieldComponent } from "../../composables/useVqField";
 
 /**
  * A `v-slider` bound to the form field `name`: it shows the field's value and its
@@ -12,4 +12,4 @@ export const VqSlider: VqFieldComponent<typeof VSlider> = defineVqField("VqSlide
     emptyValue: (attrs) => numberAttr(attrs, "min", 0)
 });
 /** The instance a template ref to `VqSlider` holds. */
-export type VqSlider = VqFieldInstance<typeof VSlider>;
+export type VqSlider = InstanceType<typeof VqSlider>;

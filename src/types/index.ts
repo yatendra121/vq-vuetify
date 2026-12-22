@@ -1,21 +1,23 @@
 import type {
     ComponentOptionsMixin,
-    ComputedOptions,
     DefineComponent,
     ExtractDefaultPropTypes,
     ExtractPropTypes,
-    MethodOptions,
-    PublicProps,
-    SlotsType
+    PublicProps
 } from "vue";
 
-/** Internal — the instance type of a component constructor, generic ones included. */
-// Vue has a type of this name, but the one of Vue 3.5.2, which the library supports, fails on
-// VDataTableServer, VList and VBtn.
-export type ComponentInstance<C> = C extends abstract new (...args: any) => infer I ? I : never;
+/** Internal — no props, events, slots or exposed members. */
+export type None = Record<never, never>;
+
+/** Internal — a component's slots in TSX: `<VqForm v-slots={{ default: ... }}>`. */
+export interface VSlots<Slots> {
+    /** For TSX: the component's slots. */
+    "v-slots"?: Slots;
+}
 
 /**
- * Internal — a template-facing component type with the given props and slots.
+ * Internal — a template-facing component type with the given props and slots, and what a
+ * template ref to it has besides them.
  * Exported components are typed as `typeof Impl & TemplateComponent<...>` when the
  * Vuetify component they wrap can't be used as-is (it requires props the wrapper
  * supplies, or promises slot props the wrapper doesn't pass).
@@ -25,10 +27,10 @@ export type ComponentInstance<C> = C extends abstract new (...args: any) => infe
  * own, which a generic input (`VSelect`, `VCheckbox`) never gets to, so a missing `name`
  * isn't reported.
  */
-export type TemplateComponent<Props, Slots> = new (...args: any[]) => {
+export type TemplateComponent<Props, Slots = None, Exposed = None> = new (...args: any[]) => {
     $props: Props;
     $slots: Slots;
-};
+} & Exposed;
 
 /**
  * Internal — the `emits` option of a component with the given events, written as an interface
@@ -40,27 +42,27 @@ export type EmitsOf<Events> = {
     ) => boolean;
 };
 
-type None = Record<never, never>;
 /**
- * Internal — a component with the given props option, events and slots. The same type
- * `defineComponent` infers, but by reference to them: spelled out in the published
- * declarations, it loses the JSDoc of every event and of every prop with a default, which
- * editors show on hover.
+ * Internal — a component with the given props option and events, and what it passes to
+ * `expose()`. The type `defineComponent` infers, but by reference to them: spelled out in the
+ * published declarations, it loses the JSDoc of every event and of every prop with a default,
+ * which editors show on hover. `defineComponent` also leaves out what is exposed.
  */
-export type OwnComponent<Props, Events = None, Slots extends SlotsType = None> = DefineComponent<
+// No computed or methods: Vue's defaults for the two, `ComputedOptions` and `MethodOptions`,
+// give a template ref every name there is, so a misspelled one isn't reported.
+export type OwnComponent<Props, Events = None, Exposed = None> = DefineComponent<
     Props,
+    Exposed,
     None,
     None,
-    ComputedOptions,
-    MethodOptions,
+    None,
     ComponentOptionsMixin,
     ComponentOptionsMixin,
     EmitsOf<Events>,
     string,
     PublicProps,
     Readonly<ExtractPropTypes<Props>> & Readonly<Events>,
-    ExtractDefaultPropTypes<Props>,
-    Slots
+    ExtractDefaultPropTypes<Props>
 >;
 
 /**

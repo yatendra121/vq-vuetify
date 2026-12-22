@@ -6,10 +6,8 @@ import {
     vqFieldEmits,
     vqFieldProps,
     type VqFieldComponent,
-    type VqFieldInstance,
     type VqFieldProps,
-    type VqInputProps,
-    type VInputSlotProps
+    type VqInputProps
 } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 
@@ -44,7 +42,7 @@ export const VqOtpInput = defineComponent({
                     focused={field.focused.value}
                     {...split.input}
                     v-slots={{
-                        default: ({ isDisabled, isReadonly, messagesId }: VInputSlotProps) => (
+                        default: ({ isDisabled, isReadonly, messagesId }) => (
                             <VOtpInput
                                 class="flex-grow-1"
                                 error={messages.length > 0}
@@ -73,4 +71,4 @@ export const VqOtpInput = defineComponent({
     }
 }) as unknown as VqFieldComponent<typeof VOtpInput, VqFieldProps & VqInputProps>;
 /** The instance a template ref to `VqOtpInput` holds. */
-export type VqOtpInput = VqFieldInstance<typeof VOtpInput, VqFieldProps & VqInputProps>;
+export type VqOtpInput = InstanceType<typeof VqOtpInput>;

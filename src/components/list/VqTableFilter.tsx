@@ -22,7 +22,7 @@ import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { VqValidateOn } from "../../composables/useVqField";
 import { useListStore } from "../../stores/list";
 import { copyData, isSameData } from "../../utils/equal";
-import type { ComponentInstance, OwnComponent, TemplateComponent } from "../../types";
+import type { None, OwnComponent, TemplateComponent } from "../../types";
 
 /** Internal — renders inside VqTableFilter's form and gives its values to the list. */
 const FilterValuesSync = defineComponent({
@@ -112,6 +112,11 @@ const tableFilterProps = {
     }
 };
 
+interface TableFilterExposed {
+    /** Puts every field back to its starting value, which refetches. */
+    reset: () => void;
+}
+
 const VqTableFilterImpl = defineComponent({
     name: "VqTableFilter",
     inheritAttrs: false,
@@ -128,7 +133,6 @@ const VqTableFilterImpl = defineComponent({
         // so pressing Enter in a filter field would reload the page.
         const noopSubmit = () => {};
 
-        /** Puts every field back to its starting value, which refetches. */
         const reset = () => form.value?.resetForm();
         expose({ reset });
 
@@ -150,7 +154,7 @@ const VqTableFilterImpl = defineComponent({
             );
         };
     }
-}) as OwnComponent<typeof tableFilterProps>;
+}) as OwnComponent<typeof tableFilterProps, None, TableFilterExposed>;
 
 /**
  * A form whose field values filter the `VqDataTable` or `VqList` with the same `id`:
@@ -158,9 +162,11 @@ const VqTableFilterImpl = defineComponent({
  */
 export const VqTableFilter = VqTableFilterImpl as typeof VqTableFilterImpl &
     TemplateComponent<
-        ComponentInstance<typeof VeeForm>["$props"] &
-            ComponentInstance<typeof VqTableFilterImpl>["$props"],
-        { default?: () => VNode[] }
+        InstanceType<typeof VeeForm>["$props"] & InstanceType<typeof VqTableFilterImpl>["$props"],
+        {
+            /** The filter's fields. */
+            default?: () => VNode[];
+        }
     >;
 /** The instance a template ref to `VqTableFilter` holds, with `reset()` to put its fields back to their starting values. */
-export type VqTableFilter = ComponentInstance<typeof VqTableFilterImpl> & { reset: () => void };
+export type VqTableFilter = InstanceType<typeof VqTableFilter>;

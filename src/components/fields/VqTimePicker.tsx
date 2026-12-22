@@ -5,8 +5,7 @@ import {
     useVqField,
     vqFieldEmits,
     vqFieldProps,
-    type VqFieldComponent,
-    type VqFieldInstance
+    type VqFieldComponent
 } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 
@@ -61,4 +60,4 @@ export const VqTimePicker = defineComponent({
     }
 }) as unknown as VqFieldComponent<typeof VTimeInput>;
 /** The instance a template ref to `VqTimePicker` holds. */
-export type VqTimePicker = VqFieldInstance<typeof VTimeInput>;
+export type VqTimePicker = InstanceType<typeof VqTimePicker>;

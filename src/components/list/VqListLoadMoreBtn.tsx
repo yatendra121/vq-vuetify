@@ -3,7 +3,6 @@ import { VBtn } from "vuetify/components";
 import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { vqListKey } from "../../composables/context";
-import type { ComponentInstance } from "../../types";
 
 // `builtIn` is the button VqList renders itself. One the app places in the list
 // counts with the list, which then leaves its own out instead of showing two.
@@ -49,4 +48,4 @@ export const BuiltInLoadMoreBtn = defineLoadMoreBtn(true);
 export const VqListLoadMoreBtn = VqListLoadMoreBtnImpl as typeof VqListLoadMoreBtnImpl &
     typeof VBtn;
 /** The instance a template ref to `VqListLoadMoreBtn` holds. */
-export type VqListLoadMoreBtn = ComponentInstance<typeof VqListLoadMoreBtnImpl>;
+export type VqListLoadMoreBtn = InstanceType<typeof VqListLoadMoreBtnImpl>;

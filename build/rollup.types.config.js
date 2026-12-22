@@ -21,7 +21,12 @@ async function globalComponents(barrel) {
 // inferred type that TypeScript spells out can pull in Vuetify internals (vuetify/lib/...)
 // or vue-router, which break or go missing in an app; fail the build instead.
 const peers = Object.keys(JSON.parse(await read("../package.json")).peerDependencies);
-const allowedTypeImports = new Set([...peers, "vue/jsx-runtime", "vuetify/components"]);
+const allowedTypeImports = new Set([
+    ...peers,
+    "vue/jsx-runtime",
+    "vuetify/components",
+    "vuetify/types"
+]);
 const checkTypeImports = (code, file) => {
     const bad = [...code.matchAll(/from\s+['"]([^'"]+)['"]/g)]
         .map((match) => match[1])

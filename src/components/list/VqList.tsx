@@ -8,8 +8,9 @@ import {
     type VNodeChild
 } from "vue";
 
-import { useLocale } from "vuetify";
+import { useLocale, type ComponentSlots } from "vuetify";
 import { VInfiniteScroll, VList, VListItem } from "vuetify/components";
+import type { VInfiniteScrollSlots } from "vuetify/types";
 import { renderLoadError, type VqLoadErrorSlotProps } from "../loadError";
 import { useVqText } from "../../config/locale";
 import { BuiltInLoadMoreBtn } from "./VqListLoadMoreBtn";
@@ -17,7 +18,7 @@ import { listProps, useList } from "../../composables/useList";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { readItemKey } from "../../utils/itemValue";
 import { vqListKey, type VqListLoadStatus } from "../../composables/context";
-import type { ComponentInstance, EmitsOf, OwnComponent, TemplateComponent } from "../../types";
+import type { EmitsOf, OwnComponent, TemplateComponent, VSlots } from "../../types";
 
 const ownListProps = {
     /** Items fetched per page; changing it reloads from the first page. */
@@ -63,6 +64,16 @@ interface ListEvents {
     "onUpdate:selected"?: (value: any[]) => any;
 }
 const listEmits: EmitsOf<ListEvents> = { error: () => true, "update:selected": () => true };
+
+interface ListExposed {
+    /** Fetches from the first page again. */
+    reload: () => Promise<void>;
+    /**
+     * Fetches the next page; while one is loading it waits for that one instead, and once
+     * finished it does nothing. Resolves to `"ok"`, `"empty"` or `"error"`.
+     */
+    loadMore: () => Promise<VqListLoadStatus>;
+}
 
 const VqListImpl = defineComponent({
     name: "VqList",
@@ -277,14 +288,15 @@ const VqListImpl = defineComponent({
             ];
         };
     }
-}) as OwnComponent<typeof listProps & typeof ownListProps, ListEvents>;
+}) as OwnComponent<typeof listProps & typeof ownListProps, ListEvents, ListExposed>;
 
-type VInfiniteScrollInstance = ComponentInstance<typeof VInfiniteScroll>;
-type VInfiniteScrollProps = Omit<VInfiniteScrollInstance["$props"], "onLoad">;
+type VInfiniteScrollProps = Omit<InstanceType<typeof VInfiniteScroll>["$props"], "onLoad">;
 
-type VListInstance<TItem = any> = ComponentInstance<
-    typeof VList<unknown, unknown, unknown, readonly TItem[]>
->;
+/** VList for items of type `TItem`. Its props are only those the item type is in. */
+type TypedVList<TItem> = InstanceType<typeof VList<unknown, unknown, unknown, readonly TItem[]>>;
+
+// The props that take a function of an item.
+type ItemCallbackProps = "itemTitle" | "itemValue" | "itemChildren" | "itemProps";
 
 /** Props of VqList's `default` and `load-more` slots. */
 export interface VqListSlotProps<TItem = any> {
@@ -304,30 +316,38 @@ export interface VqListSlotProps<TItem = any> {
     error: unknown;
 }
 
-// Props come from the plain type: instantiating Vuetify's generic constructor keeps only
-// some of them (no `show-select`, `density`...). The instantiated type still types slots.
-type VqListSlots<TItem> = Omit<VListInstance<TItem>["$slots"], "default"> & {
+interface VqListOwnSlots<TItem> {
+    /** Renders the loaded items itself, instead of VList. */
     default?: (props: VqListSlotProps<TItem>) => VNodeChild;
+    /** Replaces the "Load more" button below the list. */
     "load-more"?: (props: VqListSlotProps<TItem>) => VNodeChild;
     /** Replaces the "No data available" row shown when the list loaded no items. */
     "no-data"?: () => VNodeChild;
     /** Replaces the message and retry button shown when a page fails to load. */
     error?: (props: VqLoadErrorSlotProps) => VNodeChild;
-} & Pick<VInfiniteScrollInstance["$slots"], "loading" | "empty">;
+    /** With `infinite`, replaces the progress circle shown while a page loads. */
+    loading?: ComponentSlots<VInfiniteScrollSlots>["loading"];
+    /** With `infinite`, replaces the "No more" text shown once every item is loaded. */
+    empty?: ComponentSlots<VInfiniteScrollSlots>["empty"];
+}
 
-/** VqList's template type, with items of type `TItem` in its slots. */
+/**
+ * VqList's template type, with items of type `TItem` in its slots and in the props that take
+ * a function of an item, such as `item-title`.
+ */
 export type VqListComponent<TItem = any> = typeof VqListImpl &
     TemplateComponent<
-        // VList's `selected` comes out as `undefined` from its uninstantiated generic type.
         Omit<
             InstanceType<typeof VList>["$props"],
-            "items" | "v-slots" | "selected" | "onUpdate:selected"
+            "items" | "v-slots" | "selected" | "onUpdate:selected" | ItemCallbackProps
         > &
-            ComponentInstance<typeof VqListImpl>["$props"] & {
-                /** VqList's slots, for TSX. */
-                "v-slots"?: Partial<VqListSlots<TItem>>;
-            },
-        VqListSlots<TItem>
+            Pick<TypedVList<TItem>["$props"], ItemCallbackProps> &
+            InstanceType<typeof VqListImpl>["$props"] &
+            VSlots<
+                Omit<NonNullable<TypedVList<TItem>["$props"]["v-slots"]>, "default"> &
+                    VqListOwnSlots<TItem>
+            >,
+        Omit<TypedVList<TItem>["$slots"], "default"> & VqListOwnSlots<TItem>
     >;
 
 /**
@@ -342,10 +362,7 @@ export const VqList = VqListImpl as VqListComponent;
  * The instance a template ref to `VqList` holds, with `reload()` to fetch from the first
  * page again and `loadMore()` to append the next page.
  */
-export type VqList = ComponentInstance<typeof VqListImpl> & {
-    reload: () => Promise<void>;
-    loadMore: () => Promise<VqListLoadStatus>;
-};
+export type VqList = InstanceType<typeof VqList>;
 
 /**
  * Returns `VqList` typed for items of `TItem`, so `items` in the `default` and

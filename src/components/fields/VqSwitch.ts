@@ -1,6 +1,6 @@
 import { VSwitch } from "vuetify/components";
 import { defineVqField, toggleEmptyValue } from "./defineVqField";
-import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqField";
+import type { VqFieldComponent } from "../../composables/useVqField";
 
 /**
  * A `v-switch` bound to the form field `name`: it shows the field's value and its
@@ -11,4 +11,4 @@ export const VqSwitch: VqFieldComponent<typeof VSwitch> = defineVqField("VqSwitc
     emptyValue: toggleEmptyValue
 });
 /** The instance a template ref to `VqSwitch` holds. */
-export type VqSwitch = VqFieldInstance<typeof VSwitch>;
+export type VqSwitch = InstanceType<typeof VqSwitch>;

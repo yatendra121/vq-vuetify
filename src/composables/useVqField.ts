@@ -9,7 +9,6 @@ import {
     ref,
     shallowRef,
     watch,
-    type ComponentPublicInstance,
     type ExtractPublicPropTypes,
     type PropType,
     type Ref,
@@ -17,22 +16,17 @@ import {
 } from "vue";
 import { FormContextKey, useField } from "vee-validate";
 import { useRules } from "vuetify";
-import type { VInput } from "vuetify/components";
+import type { VInputProps } from "vuetify/types";
 import { formResettingKey, formValidateOnKey } from "./context";
 import { camelizeKeys } from "../utils/attrs";
-import type { ComponentInstance, TemplateComponent } from "../types";
+import type { None, TemplateComponent } from "../types";
 
-type RuleResult = string | boolean;
 /**
- * A validation rule, as Vuetify's inputs take it: `(value) => true | "message"` (or a
- * Promise of one), or a fixed result. With Vuetify's `createRulesPlugin` in the app, a
+ * A validation rule, the type Vuetify's inputs take: `(value) => true | "message"`, an
+ * `async` function of one, or a fixed result. With Vuetify's `createRulesPlugin` in the app, a
  * string is the name of a rule instead: `"required"` or `["minLength", 8, "Too short"]`.
  */
-export type VqFieldRule =
-    | RuleResult
-    | PromiseLike<RuleResult>
-    | ((value: any) => RuleResult | PromiseLike<RuleResult>)
-    | [name: string, options: any, message?: string];
+export type VqFieldRule = NonNullable<VInputProps["rules"]>[number];
 /** When a field validates: on every change (`input`), when it loses focus (`blur`), or on submit. */
 export type VqValidateOn = "input" | "blur" | "submit";
 
@@ -84,7 +78,7 @@ export type VqFieldProps = Omit<ExtractPublicPropTypes<typeof vqFieldProps>, "mo
  * Internal — the methods on a template ref to a Vq* field that aren't the Vuetify input's, as
  * the form validates the field and holds its value. Their signatures are Vuetify's.
  */
-interface VqFieldMethods {
+export interface VqFieldMethods {
     /** Validates the value and resolves to its errors. The field shows them, unless `silent`. */
     validate: (silent?: boolean) => Promise<string[]>;
     /** Puts the starting value back, without an error. */
@@ -99,16 +93,7 @@ interface VqFieldMethods {
  * props, and its methods for `useTemplateRef()`.
  */
 export type VqFieldComponent<Input, OwnProps = VqFieldProps> = Input &
-    TemplateComponent<OwnProps, Record<never, never>> &
-    (new (...args: any[]) => VqFieldMethods);
-
-/** Internal — what a template ref to a Vq* field has besides its props: all of the Vuetify input's. */
-export type VqFieldRef<Input> = VqFieldMethods &
-    Omit<ComponentInstance<Input>, keyof ComponentPublicInstance | keyof VqFieldMethods>;
-
-/** Internal — what a template ref to a Vq* field holds. */
-export type VqFieldInstance<Input, OwnProps = VqFieldProps> = ComponentPublicInstance<OwnProps> &
-    VqFieldRef<Input>;
+    TemplateComponent<OwnProps, None, VqFieldMethods>;
 
 /**
  * Internal — a boolean attr as the app set it: `disabled` and `disabled=""` are `true`,
@@ -133,10 +118,7 @@ const vInputProps = [
  * Internal — the VInput props of a field whose input has no message area or form state of
  * its own, so it is drawn inside a `VInput`. Vuetify's other inputs have them already.
  */
-export type VqInputProps = Pick<
-    ComponentInstance<typeof VInput>["$props"],
-    (typeof vInputProps)[number] | "errorMessages"
->;
+export type VqInputProps = Pick<VInputProps, (typeof vInputProps)[number] | "errorMessages">;
 
 /** Internal — for a field drawn inside a `VInput`: the attrs that go to it, and those for the input. */
 export const splitInputAttrs = (attrs: Record<string, unknown>) => {
@@ -149,14 +131,6 @@ export const splitInputAttrs = (attrs: Record<string, unknown>) => {
     }
     return { input: input as VqInputProps, rest };
 };
-
-/** Internal — what VInput's default slot gives the input drawn in it. */
-export interface VInputSlotProps {
-    isDisabled: Readonly<Ref<boolean>>;
-    isReadonly: Readonly<Ref<boolean>>;
-    /** Id of the message row, while it is shown. */
-    messagesId: Readonly<Ref<string | undefined>>;
-}
 
 /**
  * Internal — for a text field with a menu that takes the focus, such as a time picker's:
@@ -236,8 +210,7 @@ export const useVqField = <T = unknown>(
     // `:rules="[v => ...]"` is a new array on every render, so that would never settle.
     // A rule is a function or a fixed result, as in Vuetify; the first failure wins.
     // Vuetify looks up the named ones, when the app has its rules plugin.
-    // Its type wants a rule to be either sync or async; one here may be both.
-    const rules = useRules(() => (props.rules ?? []) as []) as Ref<VqFieldRule[]>;
+    const rules = useRules(() => props.rules ?? []);
     const validate = async (value: unknown) => {
         for (const rule of rules.value) {
             const result = await (typeof rule === "function" ? rule(value) : rule);
@@ -251,7 +224,7 @@ export const useVqField = <T = unknown>(
         );
     }
 
-    const field = useField<T>(() => props.name, validate as never, {
+    const field = useField<T>(() => props.name, validate, {
         validateOnValueUpdate: false,
         syncVModel: true,
         label

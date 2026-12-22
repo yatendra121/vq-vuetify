@@ -1,12 +1,12 @@
 import { computed, defineComponent, onMounted, shallowRef, watch, type PropType } from "vue";
 import { VAutocomplete } from "vuetify/components";
-import { useVqField, vqFieldProps, type VqFieldRef } from "../../composables/useVqField";
+import { useVqField, vqFieldProps, type VqFieldMethods } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { useListFetch } from "../../composables/useListFetch";
 import { useServerSearch } from "../../composables/useServerSearch";
 import { useVqText } from "../../config/locale";
 import { renderLoadError } from "../loadError";
-import type { ComponentInstance, EmitsOf, OwnComponent } from "../../types";
+import type { EmitsOf, OwnComponent } from "../../types";
 
 const autocompleteProps = {
     // Untyped, as VAutocomplete's own `v-model` is: its value depends on `item-value`,
@@ -143,7 +143,8 @@ const VqAutocompleteImpl = defineComponent({
     }
 }) as OwnComponent<
     Omit<typeof vqFieldProps, "modelValue"> & typeof autocompleteProps,
-    AutocompleteEvents
+    AutocompleteEvents,
+    VqFieldMethods
 >;
 
 /**
@@ -155,5 +156,4 @@ const VqAutocompleteImpl = defineComponent({
 export const VqAutocomplete = VqAutocompleteImpl as typeof VqAutocompleteImpl &
     typeof VAutocomplete;
 /** The instance a template ref to `VqAutocomplete` holds. */
-export type VqAutocomplete = ComponentInstance<typeof VqAutocompleteImpl> &
-    VqFieldRef<typeof VAutocomplete>;
+export type VqAutocomplete = InstanceType<typeof VqAutocomplete>;

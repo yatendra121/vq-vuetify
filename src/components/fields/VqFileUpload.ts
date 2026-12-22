@@ -1,6 +1,6 @@
 import { VFileUpload } from "vuetify/components";
 import { defineVqField } from "./defineVqField";
-import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqField";
+import type { VqFieldComponent } from "../../composables/useVqField";
 
 /**
  * A `v-file-upload` bound to the form field `name`: it shows the field's value and its
@@ -11,4 +11,4 @@ export const VqFileUpload: VqFieldComponent<typeof VFileUpload> = defineVqField(
     VFileUpload
 );
 /** The instance a template ref to `VqFileUpload` holds. */
-export type VqFileUpload = VqFieldInstance<typeof VFileUpload>;
+export type VqFileUpload = InstanceType<typeof VqFileUpload>;

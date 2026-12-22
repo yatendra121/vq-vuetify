@@ -1,6 +1,6 @@
 import { VRangeSlider } from "vuetify/components";
 import { defineVqField, numberAttr } from "./defineVqField";
-import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqField";
+import type { VqFieldComponent } from "../../composables/useVqField";
 
 /**
  * A `v-range-slider` bound to the form field `name`: it stores a `[start, end]` pair and
@@ -16,4 +16,4 @@ export const VqRangeSlider: VqFieldComponent<typeof VRangeSlider> = defineVqFiel
     }
 );
 /** The instance a template ref to `VqRangeSlider` holds. */
-export type VqRangeSlider = VqFieldInstance<typeof VRangeSlider>;
+export type VqRangeSlider = InstanceType<typeof VqRangeSlider>;

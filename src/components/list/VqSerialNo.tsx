@@ -1,7 +1,6 @@
 import { defineComponent, inject, provide, toRef } from "vue";
 import type { DataTableHeader } from "vuetify";
 import { rowNumberKey } from "../../composables/context";
-import type { ComponentInstance } from "../../types";
 
 /**
  * Prepends the `#` column that `VqSerialNo` renders, as the table's `serial-no` does. Each
@@ -45,4 +44,4 @@ export const VqSerialNo = defineComponent({
 });
 
 /** The instance a template ref to `VqSerialNo` holds. */
-export type VqSerialNo = ComponentInstance<typeof VqSerialNo>;
+export type VqSerialNo = InstanceType<typeof VqSerialNo>;

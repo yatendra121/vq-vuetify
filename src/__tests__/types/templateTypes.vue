@@ -20,11 +20,13 @@ import {
     VqRangeSlider,
     VqSelect,
     VqSwitch,
+    VqTableFilter,
     VqTextField,
     VqTimePicker,
     useVqDataTable,
     useVqForm,
-    useVqList
+    useVqList,
+    type VqFieldRule
 } from "../..";
 import { VqTextEditor } from "../../integrations";
 
@@ -42,6 +44,11 @@ const files = ref<File | File[]>([]);
 const ids = ref<number[]>([]);
 const users: User[] = [];
 
+// Typed as VqFieldRule, a rule fits the `rules` of every field.
+const required: VqFieldRule = (value) => !!value || "Required";
+const free: VqFieldRule = async (value: string) => value !== "admin" || "Taken";
+const rules: VqFieldRule[] = [required, free, "email", ["minLength", 3]];
+
 // A template ref to a field has what one to its Vuetify input has, and the form's validation.
 const email = ref<VqTextField>();
 const role = ref<VqSelect>();
@@ -56,6 +63,33 @@ const useRefs = async () => {
     code.value?.focus();
     // @ts-expect-error not on VTextField
     email.value?.nope();
+};
+
+// So has one to a form, table, list or filter what the component exposes, and nothing else.
+const form = useTemplateRef("form");
+const login = useTemplateRef("login");
+const table = useTemplateRef("table");
+const list = useTemplateRef("list");
+const filter = ref<VqTableFilter>();
+const useExposed = async () => {
+    await form.value?.submit();
+    form.value?.setErrors({ email: "Taken" });
+    login.value?.values.email.toUpperCase();
+    // @ts-expect-error not a field of the form
+    login.value?.values.nope.trim();
+    await table.value?.reload();
+    const status: "ok" | "empty" | "error" | undefined = await list.value?.loadMore();
+    if (status === "empty") filter.value?.reset();
+    // @ts-expect-error misspelled
+    form.value?.sumbit();
+    // @ts-expect-error misspelled
+    table.value?.relaod();
+    // @ts-expect-error misspelled
+    list.value?.laodMore();
+    // @ts-expect-error misspelled
+    filter.value?.rest();
+    // @ts-expect-error misspelled
+    city.value?.foucs();
 };
 </script>
 
@@ -128,6 +162,20 @@ const useRefs = async () => {
         </template>
     </VqSelect>
 
+    <VqTextField name="email" :rules="rules" />
+    <VqCheckbox name="agree" :rules="rules" />
+    <VqSelect name="role" :rules="rules" />
+    <VqAutocomplete name="city" :rules="rules" />
+    <VqTimePicker name="at" :rules="rules" />
+    <VqOtpInput name="code" :rules="rules" />
+    <VqTextEditor name="content" :rules="rules" />
+
+    <VqForm ref="form" action="users" @success="useExposed" />
+    <Login ref="login" action="login" />
+    <VqDataTable ref="table" action="users" />
+    <VqList ref="list" action="users" />
+    <VqTableFilter ref="filter" id="users" />
+
     <VqTextField ref="email" name="email" @click:append="useRefs" />
     <VqSelect ref="role" name="role" />
     <VqAutocomplete ref="city" name="city" action="cities" />
@@ -162,7 +210,16 @@ const useRefs = async () => {
             {{ items[0]?.nope }}
         </template>
     </UserList>
-    <VqDataTable action="users" @error="(e) => e" />
+    <!-- The props that take a function of a row or item have its type too. -->
+    <UserTable action="users" :item-value="(user) => user.id" item-selectable="id" />
+    <UserList action="users" :item-title="(user) => user.name" item-value="id" />
+    <!-- @vue-expect-error not a key of User -->
+    <UserTable action="users" :item-value="(user) => user.nope" />
+    <!-- @vue-expect-error not a key of User -->
+    <UserTable action="users" :row-props="({ item }) => ({ class: item.nope })" />
+    <!-- @vue-expect-error not a key of User -->
+    <UserList action="users" :item-title="(user) => user.nope" />
+    <VqDataTable action="users" :item-value="(row) => row.id" @error="(e) => e" />
     <!-- Numbers can be attributes, and a sort item leave out its order, as in Vuetify. -->
     <VqDataTable action="users" page="2" items-per-page="25" :sort-by="[{ key: 'name' }]" />
     <VqList action="users" items-per-page="25" filter-debounce="300" />

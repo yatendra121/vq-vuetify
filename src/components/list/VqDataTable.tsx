@@ -1,25 +1,21 @@
 import { computed, defineComponent, reactive, watch, type PropType, type VNodeChild } from "vue";
 
 import { VDataTableServer } from "vuetify/components";
-import type { DataTableHeader } from "vuetify";
+import type { ComponentSlots, DataTableHeader, DataTableSortItem } from "vuetify";
+import type { VDataTableSlots } from "vuetify/types";
 import { listProps, useList } from "../../composables/useList";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { useVqText } from "../../config/locale";
 import { NumberedRow } from "./VqSerialNo";
 import { renderLoadError, type VqLoadErrorSlotProps } from "../loadError";
-import type { ComponentInstance, EmitsOf, OwnComponent, TemplateComponent } from "../../types";
+import type { EmitsOf, OwnComponent, TemplateComponent, VSlots } from "../../types";
 
 const SERIAL_KEY = "__vqSerialNo";
-const SERIAL_HEADER: DataTableHeader = {
+const SERIAL_HEADER: DataTableHeader<unknown> = {
     title: "#",
     key: SERIAL_KEY,
     sortable: false
 };
-/** Vuetify's sort item, whose own type it doesn't export. */
-interface SortItem {
-    key: string;
-    order?: boolean | "asc" | "desc";
-}
 
 const dataTableProps = {
     /** Page shown first; later changes move the table to that page. */
@@ -34,7 +30,7 @@ const dataTableProps = {
     },
     /** Initial sort, e.g. `[{ key: "name", order: "asc" }]`; the user can change it from the column headers. */
     sortBy: {
-        type: Array as PropType<readonly SortItem[]>,
+        type: Array as PropType<readonly DataTableSortItem[]>,
         default: () => []
     },
     /**
@@ -75,6 +71,11 @@ const dataTableEmits: EmitsOf<DataTableEvents> = {
     "update:page": () => true,
     "update:modelValue": () => true
 };
+
+interface DataTableExposed {
+    /** Fetches the current page again. */
+    reload: () => Promise<void>;
+}
 
 const VqDataTableImpl = defineComponent({
     name: "VqDataTable",
@@ -178,7 +179,7 @@ const VqDataTableImpl = defineComponent({
         const serialSlot = { [`item.${SERIAL_KEY}`]: serialNumber };
 
         return () => {
-            const headers = attrs.headers as any[] | undefined;
+            const headers = attrs.headers as DataTableHeader<unknown>[] | undefined;
             const serial = props.serialNo && headers;
             const { error: errorSlot, item: itemSlot, ...tableSlots } = slots;
             const rowSlot = itemSlot && {
@@ -206,7 +207,9 @@ const VqDataTableImpl = defineComponent({
                     itemsLength={total.value}
                     onUpdate:page={goToPage}
                     onUpdate:itemsPerPage={setItemsPerPage}
-                    onUpdate:sortBy={(val: readonly SortItem[]) => (defaultOptions.sortBy = val)}
+                    onUpdate:sortBy={(val: readonly DataTableSortItem[]) =>
+                        (defaultOptions.sortBy = val)
+                    }
                     modelValue={selected.value}
                     onUpdate:modelValue={select}
                     v-slots={{
@@ -225,29 +228,36 @@ const VqDataTableImpl = defineComponent({
             );
         };
     }
-}) as OwnComponent<typeof listProps & typeof dataTableProps, DataTableEvents>;
+}) as OwnComponent<typeof listProps & typeof dataTableProps, DataTableEvents, DataTableExposed>;
 
 type VDataTableServerProps = InstanceType<typeof VDataTableServer>["$props"];
 
-type VDataTableServerInstance<TItem = any> = ComponentInstance<
+/** VDataTableServer for rows of type `TItem`. Its props are only those the row type is in. */
+type TypedVDataTableServer<TItem> = InstanceType<
     typeof VDataTableServer<readonly TItem[], unknown>
 >;
 
-type VqDataTableSlots<TItem> = VDataTableServerInstance<TItem>["$slots"] & {
+type VqDataTableSlots<TItem> = ComponentSlots<VDataTableSlots<TItem>> & {
     /** Replaces the message and retry button shown when a page fails to load. */
     error?: (props: VqLoadErrorSlotProps) => VNodeChild;
 };
 
-/** VqDataTable's template type, with rows of type `TItem` in VDataTableServer's slots. */
-// Props come from the plain type: instantiating Vuetify's generic constructor keeps only
-// some of them (no `show-select`, `density`...). The instantiated type still types slots.
+// The props that take a function of a row.
+type RowCallbackProps = "itemValue" | "itemSelectable" | "rowProps" | "cellProps";
+
+/**
+ * VqDataTable's template type, with rows of type `TItem` in VDataTableServer's slots and in
+ * the props that take a function of a row, such as `item-value`.
+ */
 export type VqDataTableComponent<TItem = any> = typeof VqDataTableImpl &
     TemplateComponent<
-        Omit<VDataTableServerProps, "items" | "itemsLength" | "modelValue"> &
-            ComponentInstance<typeof VqDataTableImpl>["$props"] & {
-                /** For TSX: VDataTableServer's slots, and `error`. */
-                "v-slots"?: { error?: VqDataTableSlots<TItem>["error"] };
-            },
+        Omit<
+            VDataTableServerProps,
+            "items" | "itemsLength" | "modelValue" | "v-slots" | RowCallbackProps
+        > &
+            Pick<TypedVDataTableServer<TItem>["$props"], RowCallbackProps> &
+            InstanceType<typeof VqDataTableImpl>["$props"] &
+            VSlots<VqDataTableSlots<TItem>>,
         VqDataTableSlots<TItem>
     >;
 
@@ -260,9 +270,7 @@ export type VqDataTableComponent<TItem = any> = typeof VqDataTableImpl &
  */
 export const VqDataTable = VqDataTableImpl as VqDataTableComponent;
 /** The instance a template ref to `VqDataTable` holds, with `reload()` to fetch the current page again. */
-export type VqDataTable = ComponentInstance<typeof VqDataTableImpl> & {
-    reload: () => Promise<void>;
-};
+export type VqDataTable = InstanceType<typeof VqDataTable>;
 
 /**
  * Returns `VqDataTable` typed for rows of `TItem`, so slot props such as `item` in

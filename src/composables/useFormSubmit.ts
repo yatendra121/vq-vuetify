@@ -148,9 +148,10 @@ export interface VqFormExposed<
 }
 
 /** Internal — the slots VqForm and useVqForm's form component share. */
-export type VqFormSlots<TValues extends GenericObject = any> = SlotsType<{
+export type VqFormSlots<TValues extends GenericObject = any> = {
+    /** The form's fields and buttons. */
     default?: (props: VqFormSlotProps<TValues>) => VNodeChild;
-}>;
+};
 
 /**
  * Internal — what VqForm and useVqForm's form component share: validation, the request, and
@@ -169,7 +170,12 @@ export const useFormSubmit = <TValues extends GenericObject>(
         props: Readonly<ExtractPropTypes<typeof submitProps>>;
         defaults: Readonly<Ref<Record<string, unknown>>>;
     },
-    { attrs, emit, slots, expose }: SetupContext<typeof submitEmits, VqFormSlots<TValues>>
+    {
+        attrs,
+        emit,
+        slots,
+        expose
+    }: SetupContext<typeof submitEmits, SlotsType<VqFormSlots<TValues>>>
 ) => {
     const { forms } = useFormStore();
     const reportError = useReportError("requestError");

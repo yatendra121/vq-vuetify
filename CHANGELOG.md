@@ -65,6 +65,10 @@ Fixes
 - `VqAutocomplete` says "Loading items..." while its options load, and so does a server-rendered `VqDataTable`, instead of "No data available"
 - `useVqListControls(id)` and `VqDataTableItemAction` warn in the console when there is no mounted table or list with that `id`. Before, `reload()` and `reset()` did nothing, and `updateItem()` and `removeItem()` logged that the row was missing
 - Types: hovering a prop or event in an editor shows its description. Before, those of events and of every prop with a default, such as `method`, `serial-no` or `items-per-page`, were missing from the package
+- Types: rules typed as `VqFieldRule` fit the `rules` of every field. Before, only `VqOtpInput` and `VqTextEditor` accepted them. `VqFieldRule` is now the type Vuetify's inputs take, so a rule that returns either a value or a promise is a type error on those two as well: make it `async`
+- Types: `useTemplateRef('form')` and `InstanceType<typeof VqForm>` have the component's own methods: `submit()`, `reload()`, `loadMore()`, `reset()`, ... Before, only `ref<VqForm>()` had them
+- Types: with `useVqDataTable<User>()` and `useVqList<User>()`, functions given to `item-value`, `row-props`, `cell-props`, `item-title` and the like get a `User`. Before, they got `any`
+- Types: in TSX, `v-slots` on `VqForm` and `useVqForm`'s form, and on `useVqDataTable<User>()`, types its slot props. Before, they were `any`
 - `VqOtpInput` and `VqTextEditor` take the message props of the other fields: `hint`, `persistent-hint`, `messages` and `max-errors`, and their types know `hide-details`, `error-messages`, `disabled` and `readonly`. Before, a hint ended up as an attribute in the HTML
 - `page`, `items-per-page`, `filter-debounce` and `VqTextEditor`'s `height` can be written as attributes, `items-per-page="25"`, as on Vuetify's components. Before, that gave a type error and a warning
 - `VqDataTable`'s `sort-by` takes a sort item without an `order`, as `VDataTableServer` does, and requests it ascending. Before, the header showed the column as sorted but the request left it out

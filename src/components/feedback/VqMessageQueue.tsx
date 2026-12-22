@@ -3,7 +3,7 @@ import { VBtn, VSnackbarQueue } from "vuetify/components";
 import { useMessageStore } from "../../stores/message";
 import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import type { ComponentInstance, TemplateComponent } from "../../types";
+import type { TemplateComponent } from "../../types";
 
 const VqMessageQueueImpl = defineComponent({
     name: "VqMessageQueue",
@@ -51,8 +51,8 @@ const VqMessageQueueImpl = defineComponent({
  */
 export const VqMessageQueue = VqMessageQueueImpl as typeof VqMessageQueueImpl &
     TemplateComponent<
-        Omit<ComponentInstance<typeof VSnackbarQueue>["$props"], "modelValue">,
-        ComponentInstance<typeof VSnackbarQueue>["$slots"]
+        Omit<InstanceType<typeof VSnackbarQueue>["$props"], "modelValue">,
+        InstanceType<typeof VSnackbarQueue>["$slots"]
     >;
 /** The instance a template ref to `VqMessageQueue` holds. */
-export type VqMessageQueue = ComponentInstance<typeof VqMessageQueueImpl>;
+export type VqMessageQueue = InstanceType<typeof VqMessageQueue>;

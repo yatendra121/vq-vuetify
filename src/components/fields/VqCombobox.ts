@@ -1,6 +1,6 @@
 import { VCombobox } from "vuetify/components";
 import { defineVqField } from "./defineVqField";
-import type { VqFieldComponent, VqFieldInstance } from "../../composables/useVqField";
+import type { VqFieldComponent } from "../../composables/useVqField";
 
 /**
  * A `v-combobox` bound to the form field `name`: the user picks from `items` or types a
@@ -12,4 +12,4 @@ export const VqCombobox: VqFieldComponent<typeof VCombobox> = defineVqField(
     VCombobox
 );
 /** The instance a template ref to `VqCombobox` holds. */
-export type VqCombobox = VqFieldInstance<typeof VCombobox>;
+export type VqCombobox = InstanceType<typeof VqCombobox>;

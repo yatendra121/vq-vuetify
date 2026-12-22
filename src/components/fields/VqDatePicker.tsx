@@ -7,7 +7,6 @@ import {
     vqFieldEmits,
     vqFieldProps,
     type VqFieldComponent,
-    type VqFieldInstance,
     type VqFieldProps
 } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
@@ -95,4 +94,4 @@ export const VqDatePicker = defineComponent({
     }
 }) as unknown as VqFieldComponent<typeof VDateInput, VqDatePickerProps>;
 /** The instance a template ref to `VqDatePicker` holds. */
-export type VqDatePicker = VqFieldInstance<typeof VDateInput, VqDatePickerProps>;
+export type VqDatePicker = InstanceType<typeof VqDatePicker>;

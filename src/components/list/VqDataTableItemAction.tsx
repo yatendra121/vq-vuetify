@@ -1,13 +1,4 @@
-import {
-    computed,
-    defineComponent,
-    inject,
-    onBeforeUnmount,
-    PropType,
-    ref,
-    useId,
-    type Component
-} from "vue";
+import { computed, defineComponent, inject, onBeforeUnmount, PropType, ref, useId } from "vue";
 import {
     VBtn,
     VCard,
@@ -31,18 +22,10 @@ import { isAbortError } from "../../utils/abort";
 import { isResponseBody, toApiResponse } from "../../utils/apiResponse";
 import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import type {
-    ComponentInstance,
-    EmitsOf,
-    HttpMethod,
-    OwnComponent,
-    TemplateComponent
-} from "../../types";
+import type { EmitsOf, HttpMethod, OwnComponent, TemplateComponent } from "../../types";
 
-type VBtnProps = ComponentInstance<typeof VBtn>["$props"];
-/** Vuetify's icon value, whose own type it doesn't export. */
-type Icon = string | (string | [path: string, opacity: number])[] | Component;
-type VDialogProps = ComponentInstance<typeof VDialog>["$props"];
+type VBtnProps = InstanceType<typeof VBtn>["$props"];
+type VDialogProps = InstanceType<typeof VDialog>["$props"];
 type ActivatorSlotProps = { props: Record<string, unknown> };
 
 // The mdiDelete path, inlined so the component doesn't need @mdi/js installed. `svg:` makes
@@ -73,7 +56,7 @@ const itemActionProps = {
     },
     /** Icon of the button, in any form Vuetify takes one. Defaults to a delete icon. */
     icon: {
-        type: [String, Array, Object, Function] as PropType<Icon>,
+        type: [String, Array, Object, Function] as PropType<VBtnProps["prependIcon"]>,
         default: DELETE_ICON
     },
     /** Id of the row, appended to `action`. */
@@ -225,7 +208,7 @@ const VqDataTableItemActionImpl = defineComponent({
                                         {...showsTooltip}
                                         color={color()}
                                         {...defaults.value}
-                                        icon={props.icon as VBtnProps["icon"]}
+                                        icon={props.icon}
                                         aria-label={tooltipText.value}
                                         {...attrs}
                                     />
@@ -272,8 +255,7 @@ const VqDataTableItemActionImpl = defineComponent({
  */
 export const VqDataTableItemAction = VqDataTableItemActionImpl as typeof VqDataTableItemActionImpl &
     TemplateComponent<
-        Omit<VBtnProps, "icon"> & ComponentInstance<typeof VqDataTableItemActionImpl>["$props"],
-        Record<never, never>
+        Omit<VBtnProps, "icon"> & InstanceType<typeof VqDataTableItemActionImpl>["$props"]
     >;
 /** The instance a template ref to `VqDataTableItemAction` holds. */
-export type VqDataTableItemAction = ComponentInstance<typeof VqDataTableItemActionImpl>;
+export type VqDataTableItemAction = InstanceType<typeof VqDataTableItemAction>;

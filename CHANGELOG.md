@@ -10,6 +10,7 @@ Fixes
 - `VqDataTable`'s `v-model:page` follows the table when it goes back to page 1 for a filter, `search`, `params`, `items-per-page` or `reset()`. Before, the parent kept the old page, so asking for that page again did nothing
 - `VqList` no longer skips a row after `useVqListControls(id).removeItem()`. When the row is gone from the server too, the next ones move up a place, so loading more now reads the last loaded page again first, for the row that moved into it
 - `useVqListControls(id).reload()`, and the reload of a `VqDataTableItemAction`, during `filter-debounce` goes to page 1 and clears the selection, as the waiting filter change would have. Before, a table showed the new filter's rows on its old page and kept the selection
+- `VqForm` / `useVqForm` log a failed submit when nothing listens for `error` and it isn't fully shown on the fields: an error body without field errors, such as a 403 with an `errorCode`, or an error for a name no field has, such as `tags.0`. Before, the submit seemed to do nothing
 
 ## 1.0.0-beta.1 (2026-12-21)
 

@@ -101,7 +101,8 @@ export const submitEmits = {
     /**
      * The server answered with an error body: a 400 or 422, or a `@qnx/response` error (one
      * with an `errorCode`) at any other status, such as 401, 403, 404 or 409. Its field errors
-     * are already shown.
+     * are already shown. Logged to the console when nothing listens and the fields don't
+     * show all of it.
      */
     error: (_response: ApiResponse) => true,
     /**
@@ -172,6 +173,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
 ) => {
     const formStore = useFormStore();
     const reportError = useReportError("requestError");
+    const reportUnshown = useReportError("error");
     const loading = computed(() => !!formStore.forms[getFormId()]?.busy);
     // The same form, keyed by plain field names: the server's field errors and the
     // handler props name fields as strings, not as paths of `TValues`.
@@ -213,7 +215,14 @@ export const useFormSubmit = <TValues extends GenericObject>(
 
         if (isResponseBody(error.data)) {
             const apiResponse = toApiResponse(error.data);
-            actions.setErrors(apiResponse.getErrors());
+            const errors = apiResponse.getErrors();
+            actions.setErrors(errors);
+            // A body without field errors, such as a 403's, or an error for a name no field
+            // has (`tags.0`) is on screen only if the app puts it there.
+            const names = Object.keys(errors);
+            if (!names.length || names.some((name) => byName.isFieldValid(name))) {
+                reportUnshown(response);
+            }
             emit("error", apiResponse);
             return;
         }

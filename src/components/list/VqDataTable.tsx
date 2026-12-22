@@ -73,7 +73,7 @@ const VqDataTableImpl = defineComponent({
         "update:modelValue": (_value: any[]) => true
     },
     setup(ownProps, { attrs, slots, emit, expose }) {
-        const { props, defaults, inner } = useVqDefaults(ownProps, "VqDataTable");
+        const { props, defaults, given } = useVqDefaults(ownProps, "VqDataTable");
         // A `null` prop (`:sort-by="null"`) gets no default from Vue; it means the default here.
         const pageProp = () => props.page ?? 1;
         const itemsPerPageProp = () => props.itemsPerPage ?? 10;
@@ -123,11 +123,7 @@ const VqDataTableImpl = defineComponent({
         const { items, total, loading, error, fetchRows, selected, select, load, reload } = useList(
             {
                 props,
-                itemValue: () =>
-                    attrs.itemValue ??
-                    attrs["item-value"] ??
-                    defaults.value.itemValue ??
-                    inner("VDataTableServer").itemValue,
+                itemValue: () => given("VDataTableServer", "itemValue"),
                 selection: () => props.modelValue,
                 onSelect: (value) => emit("update:modelValue", value),
                 load: async () => {
@@ -174,13 +170,7 @@ const VqDataTableImpl = defineComponent({
             // VDataTableServer shows `no-data` when there are no rows and nothing loading.
             const errorSlots = error.value
                 ? {
-                      "no-data": () =>
-                          renderLoadError(
-                              text,
-                              errorSlot as ((p: VqLoadErrorSlotProps) => VNodeChild) | undefined,
-                              error.value,
-                              reload
-                          )
+                      "no-data": () => renderLoadError(text, errorSlot, error.value, reload)
                   }
                 : {};
             return (

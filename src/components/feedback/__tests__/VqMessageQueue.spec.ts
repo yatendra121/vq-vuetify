@@ -1,10 +1,10 @@
 import { mount, flushPromises } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
 
 import { VqMessageQueue } from "../VqMessageQueue";
-import { useMessageStore } from "../../../stores/message";
+import { useMessageInstance } from "../../../composables/useMessageInstance";
 import { resetVqLocale, setVqLocale } from "../../../config/locale";
 
 // VqMessageQueue feeds the message store to Vuetify's VSnackbarQueue, which shows one
@@ -32,7 +32,7 @@ describe("VqMessageQueue", () => {
 
     it("shows a message pushed onto the store", async () => {
         mountQueue();
-        useMessageStore().addMessage({ message: "Hello there", color: "success" });
+        useMessageInstance().success("Hello there");
         await flushPromises();
 
         expect(document.body.textContent).toContain("Hello there");
@@ -40,7 +40,7 @@ describe("VqMessageQueue", () => {
 
     it("labels the action 'Close' when nothing is waiting", async () => {
         mountQueue();
-        useMessageStore().addMessage({ message: "only", color: "success" });
+        useMessageInstance().success("only");
         await flushPromises();
 
         expect(actionButton()?.textContent).toContain("Close");
@@ -48,11 +48,11 @@ describe("VqMessageQueue", () => {
 
     it("labels the action 'Next (n)' with the number of messages waiting", async () => {
         mountQueue();
-        const store = useMessageStore();
-        store.addMessage({ message: "first", color: "success" });
+        const messages = useMessageInstance();
+        messages.success("first");
         await flushPromises();
-        store.addMessage({ message: "second", color: "error" });
-        store.addMessage({ message: "third", color: "error" });
+        messages.error("second");
+        messages.error("third");
         await flushPromises();
 
         expect(document.body.textContent).toContain("first");
@@ -76,14 +76,14 @@ describe("VqMessageQueue", () => {
     ])("labels the last message's action from %s, over the locale's", async (_, attrs, plugin) => {
         setVqLocale({ close: "Dismiss" });
         mountQueue(attrs, plugin);
-        const store = useMessageStore();
-        store.addMessage({ message: "first", color: "success" });
+        const messages = useMessageInstance();
+        messages.success("first");
         await flushPromises();
         const labels = () =>
             Array.from(document.body.querySelectorAll(".v-btn"), (button) => button.textContent);
         expect(labels()).toEqual(["Got it"]);
 
-        store.addMessage({ message: "second", color: "success" });
+        messages.success("second");
         await flushPromises();
         expect(labels()).toEqual(["Next (1)"]);
     });
@@ -91,38 +91,25 @@ describe("VqMessageQueue", () => {
     it("labels it with the locale's `close`", async () => {
         setVqLocale({ close: "Dismiss" });
         mountQueue();
-        useMessageStore().addMessage({ message: "only", color: "success" });
+        useMessageInstance().success("only");
         await flushPromises();
         expect(document.body.querySelector(".v-btn")?.textContent).toBe("Dismiss");
     });
 
     it.each([
         ["the closable attr", { closable: false }, vuetify],
-        [
-            "its defaults",
-            {},
-            createVuetify({ defaults: { VqMessageQueue: { closable: false } } })
-        ]
+        ["its defaults", {}, createVuetify({ defaults: { VqMessageQueue: { closable: false } } })]
     ])("has no action with closable false in %s", async (_, attrs, plugin) => {
         mountQueue(attrs, plugin);
-        useMessageStore().addMessage({ message: "Saved", color: "success" });
+        useMessageInstance().success("Saved");
         await flushPromises();
         expect(document.body.textContent).toContain("Saved");
         expect(document.body.querySelector(".v-btn")).toBeNull();
     });
 
-    it("takes a shown message out of the store", async () => {
-        mountQueue();
-        const store = useMessageStore();
-        store.addMessage({ message: "shown", color: "success" });
-        await flushPromises();
-
-        expect(store.items).toHaveLength(0);
-    });
-
     it("dismisses the message when the action is clicked", async () => {
         mountQueue();
-        useMessageStore().addMessage({ message: "dismiss me", color: "success" });
+        useMessageInstance().success("dismiss me");
         await flushPromises();
 
         actionButton()!.click();
@@ -131,17 +118,30 @@ describe("VqMessageQueue", () => {
         expect(document.querySelector(".v-snackbar--active")).toBeNull();
     });
 
-    it("removes a message by id, and ignores an id that is already gone", () => {
-        const store = useMessageStore();
-        store.addMessage({ message: "a", color: "success" });
-        store.addMessage({ message: "b", color: "success" });
-        const [first, second] = store.items;
+    it("shows the messages one after the other, in order and in their colours", async () => {
+        // The queue shows the next message once the last one's transition has ended.
+        mount(VqMessageQueue, {
+            global: { plugins: [vuetify, pinia], stubs: { transition: false } }
+        });
+        const messages = useMessageInstance();
+        for (const color of ["success", "info", "warning", "error"] as const)
+            messages[color](`a ${color} message`);
+        await flushPromises();
 
-        store.removeMessage(second.id);
-        store.removeMessage(second.id);
-        expect(store.items.map((item) => item.id)).toEqual([first.id]);
-
-        store.removeMessage();
-        expect(store.items).toHaveLength(0);
+        const shown = () => document.body.querySelector<HTMLElement>(".v-snackbar--active");
+        const expectShown = (text: string) =>
+            vi.waitFor(() => expect(shown()?.textContent ?? "").toContain(text));
+        const next = () => shown()!.querySelector<HTMLElement>(".v-btn")!.click();
+        for (const color of ["success", "info", "warning", "error"]) {
+            await expectShown(`a ${color} message`);
+            expect(shown()!.querySelector(`.bg-${color}`)).not.toBeNull();
+            // A message pushed while others wait stays behind them.
+            if (color === "success") messages.info("the last one");
+            next();
+        }
+        await expectShown("the last one");
+        next();
+        await flushPromises();
+        expect(shown()).toBeNull();
     });
 });

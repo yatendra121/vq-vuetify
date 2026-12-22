@@ -16,7 +16,7 @@ import { ApiResponse } from "@qnx/composables";
 import { VqForm } from "../VqForm";
 import { useVqForm } from "../useVqForm";
 import { VqTextField } from "../../fields/VqTextField";
-import { useFormStore } from "../../../stores/form";
+import { VqSubmitBtn } from "../VqSubmitBtn";
 import { httpError } from "../../../__tests__/httpError";
 
 const required = object({ email: string().required("Email is required") });
@@ -41,9 +41,13 @@ describe("VqForm behaviour", () => {
     const mountForm = (props: Record<string, unknown> = {}) =>
         mount(VqForm, {
             props: { id: "f", action: "users", ...props },
-            slots: { default: () => <VqTextField name="email" /> },
+            slots: {
+                default: () => [<VqTextField name="email" />, <VqSubmitBtn />]
+            },
             global: { plugins: [vuetify, pinia] }
         });
+    const isBusy = (wrapper: ReturnType<typeof mountForm>) =>
+        wrapper.find(".v-btn").classes().includes("v-btn--loading");
 
     it("emits invalid when client validation fails, without a request", async () => {
         const wrapper = mountForm({ validationSchema: required });
@@ -67,21 +71,32 @@ describe("VqForm behaviour", () => {
         await flushPromises();
 
         expect(wrapper.emitted("requestError")?.[0]).toEqual([failure]);
-        expect(useFormStore().forms["f"].busy).toBe(false);
+        expect(isBusy(wrapper)).toBe(false);
         errorSpy.mockRestore();
     });
 
     it("moves its busy and disabled state to a new id, so its submit button follows", async () => {
         const id = ref("a");
-        mount(() => <VqForm id={id.value} action="users" disabled />, {
-            global: { plugins: [vuetify, pinia] }
-        });
+        const show = ref(true);
+        const wrapper = mount(
+            () => [
+                show.value && <VqForm id={id.value} action="users" disabled />,
+                <VqSubmitBtn form="a" />,
+                <VqSubmitBtn form="b" />
+            ],
+            { global: { plugins: [vuetify, pinia] } }
+        );
+        const disabled = () => wrapper.findAll("button").map((b) => b.element.disabled);
         await flushPromises();
-        expect(Object.keys(useFormStore().forms)).toEqual(["a"]);
+        expect(disabled()).toEqual([true, false]);
 
         id.value = "b";
         await flushPromises();
-        expect(useFormStore().forms).toEqual({ b: { busy: false, disabled: true } });
+        expect(disabled()).toEqual([false, true]);
+
+        show.value = false;
+        await flushPromises();
+        expect(disabled()).toEqual([false, false]);
     });
 
     // An inline `:initial-values="{ ... }"` is a new object on every parent render.
@@ -255,7 +270,7 @@ describe("VqForm behaviour", () => {
         await flushPromises();
 
         expect(wrapper.emitted("requestError")?.[0]).toEqual([bare]);
-        expect(useFormStore().forms["f"].busy).toBe(false);
+        expect(isBusy(wrapper)).toBe(false);
         errorSpy.mockRestore();
     });
 
@@ -311,10 +326,11 @@ describe("VqForm behaviour", () => {
         await flushPromises();
 
         expect(useAsyncAxios).toHaveBeenCalledTimes(1);
+        expect(isBusy(wrapper)).toBe(true);
 
         resolve({ data: {} });
         await flushPromises();
-        expect(useFormStore().forms["f"].busy).toBe(false);
+        expect(isBusy(wrapper)).toBe(false);
     });
 
     it("does not report a throwing success handler as a failed request", async () => {
@@ -337,7 +353,7 @@ describe("VqForm behaviour", () => {
         process.off("unhandledRejection", onRejection);
 
         expect(errorResponseHandler).not.toHaveBeenCalled();
-        expect(useFormStore().forms["f"].busy).toBe(false);
+        expect(isBusy(wrapper)).toBe(false);
     });
 
     it("follows a validationSchema that changes after mount", async () => {

@@ -1,8 +1,8 @@
-import { defineComponent, onBeforeUnmount } from "vue";
+import { defineComponent, inject, onBeforeUnmount } from "vue";
 import { VBtn } from "vuetify/components";
 import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import { injectVqList } from "../../composables/context";
+import { vqListKey } from "../../composables/context";
 import type { ComponentInstance } from "../../types";
 
 // `builtIn` is the button VqList renders itself. One the app places in the list
@@ -13,7 +13,7 @@ const defineLoadMoreBtn = (builtIn: boolean) =>
         // Attrs go to the button, which isn't rendered once the list is finished.
         inheritAttrs: false,
         setup(ownProps, { attrs, slots }) {
-            const vqList = injectVqList();
+            const vqList = inject(vqListKey, undefined);
             if (vqList && !builtIn) onBeforeUnmount(vqList.addLoadMoreBtn());
 
             const text = useVqText();

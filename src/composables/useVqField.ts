@@ -9,7 +9,7 @@ import {
     type PropType
 } from "vue";
 import { FormContextKey, useField } from "vee-validate";
-import { injectFormValidateOn } from "./context";
+import { formValidateOnKey } from "./context";
 import type { TemplateComponent } from "../types";
 
 type RuleResult = string | boolean;
@@ -130,7 +130,7 @@ export const useVqField = <T = unknown>(
         emptyValue?: () => unknown;
     } = {}
 ) => {
-    const formValidateOn = injectFormValidateOn();
+    const formValidateOn = inject(formValidateOnKey, undefined);
     const form = inject(FormContextKey, undefined);
     const label = options.label ?? (() => attrs.label as string | undefined);
 

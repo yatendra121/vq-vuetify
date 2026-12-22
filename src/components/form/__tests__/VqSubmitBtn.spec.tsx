@@ -1,11 +1,17 @@
-import { VqSubmitBtn } from "../VqSubmitBtn";
-import { useFormStore } from "../../../stores/form";
-
-import { mount } from "@vue/test-utils";
-import { beforeEach, describe, expect, it } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
 import { ref } from "vue";
+
+vi.mock("@qnx/composables", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@qnx/composables")>()),
+    useAsyncAxios: vi.fn()
+}));
+
+import { useAsyncAxios } from "@qnx/composables";
+import { VqForm } from "../VqForm";
+import { VqSubmitBtn } from "../VqSubmitBtn";
 
 describe("VqSubmitBtn", () => {
     const vuetify = createVuetify();
@@ -47,16 +53,23 @@ describe("VqSubmitBtn", () => {
         expect(wrapper.find(".v-btn").classes()).not.toContain("v-btn--loading");
     });
 
-    it("shows the loading state when the injected form is busy", () => {
-        const store = useFormStore();
-        store.addForm("create-user");
-        store.changeBusy("create-user", true);
-
-        const wrapper = mountBtn({
-            global: { plugins: [vuetify, pinia], provide: { formId: ref("create-user") } }
+    it.each([
+        ["the `form` prop", { form: "create-user" }, {}],
+        ["an injected `formId`", {}, { formId: ref("create-user") }]
+    ])("shows the loading state of the form named by %s", async (_, props, provide) => {
+        vi.mocked(useAsyncAxios).mockReturnValue(new Promise(() => {}) as never);
+        const form = mount(VqForm, {
+            props: { id: "create-user", action: "users" },
+            global: { plugins: [vuetify, pinia] }
         });
+        const wrapper = mountBtn({ props, global: { plugins: [vuetify, pinia], provide } });
+        const isLoading = () => wrapper.find(".v-btn").classes().includes("v-btn--loading");
+        expect(isLoading()).toBe(false);
 
-        expect(wrapper.find(".v-btn").classes()).toContain("v-btn--loading");
+        await form.find("form").trigger("submit");
+        await flushPromises();
+        expect(isLoading()).toBe(true);
+        expect(wrapper.find("button").attributes("form")).toBe((props as { form?: string }).form);
     });
 
     it("renders a submit-type button", () => {

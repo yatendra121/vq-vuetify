@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref, shallowRef } from "vue";
-import { objectToQueryString, useAsyncAxios } from "@qnx/composables";
+import { useAsyncAxios } from "@qnx/composables";
 import { withQuery } from "../utils/query";
 import { readListPage, type ListPage } from "../utils/listPage";
 import { isAbortError } from "../utils/abort";
@@ -35,7 +35,7 @@ export const useListFetch = (onError: (error: unknown) => void) => {
         const { action, params = {}, method } = request;
         loading.value = true;
         try {
-            const body = await useAsyncAxios(withQuery(action, objectToQueryString(params)), {
+            const body = await useAsyncAxios(withQuery(action, params), {
                 method,
                 signal: controller.signal
             });

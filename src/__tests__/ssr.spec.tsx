@@ -34,9 +34,9 @@ import {
     VqTableFilter,
     VqTextField,
     VqTextarea,
-    VqTimePicker
+    VqTimePicker,
+    useMessageInstance
 } from "..";
-import { useMessageStore } from "../stores/message";
 
 const render = (component: () => unknown, pinia = createPinia()) => {
     const app = createSSRApp({ render: component as () => never });
@@ -102,7 +102,7 @@ describe("server-side rendering", () => {
         const first = createPinia();
         const app = createSSRApp({ render: () => h("div") });
         app.use(first);
-        useMessageStore(first).addMessage({ message: "secret", color: "success" });
+        app.runWithContext(() => useMessageInstance().success("secret"));
 
         const html = await render(() => h(VqMessageQueue));
 

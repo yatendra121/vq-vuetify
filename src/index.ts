@@ -1,6 +1,6 @@
+import type { App } from "vue";
 import { createPinia } from "pinia";
 import * as components from "./components";
-import { createVqPlugin } from "./plugin";
 import { provideVqLocale, type VqLocale } from "./config/locale";
 
 // Components, all registered by the plugin
@@ -43,7 +43,10 @@ interface VqPluginOptions {
  * @example
  * app.use(createVuetify()).use(VqVuetify, { locale: { submit: "Save" } });
  */
-export default createVqPlugin<VqPluginOptions>(components, (app, options) => {
-    if (!app.config.globalProperties.$pinia) app.use(createPinia());
-    if (options?.locale) provideVqLocale(app, options.locale);
-});
+export default {
+    install(app: App, options?: VqPluginOptions) {
+        for (const [name, component] of Object.entries(components)) app.component(name, component);
+        if (!app.config.globalProperties.$pinia) app.use(createPinia());
+        if (options?.locale) provideVqLocale(app, options.locale);
+    }
+};

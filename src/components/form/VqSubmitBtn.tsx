@@ -1,8 +1,8 @@
-import { computed, defineComponent, PropType } from "vue";
+import { computed, defineComponent, inject, type PropType } from "vue";
 import { useFormStore } from "../../stores/form";
 import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import { injectFormId } from "../../composables/context";
+import { formIdKey } from "../../composables/context";
 import { VBtn } from "vuetify/components";
 import type { ComponentInstance } from "../../types";
 
@@ -27,7 +27,7 @@ const VqSubmitBtnImpl = defineComponent({
         const text = useVqText();
         const { props, defaults } = useVqDefaults(ownProps, "VqSubmitBtn", { color: "primary" });
 
-        const injectedFormId = injectFormId();
+        const injectedFormId = inject(formIdKey, undefined);
 
         // `form` targets a form from outside it, where nothing is injected.
         const state = computed(() => {

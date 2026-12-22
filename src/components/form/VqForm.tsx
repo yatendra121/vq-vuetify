@@ -1,20 +1,11 @@
-import {
-    computed,
-    defineComponent,
-    mergeProps,
-    toRef,
-    watch,
-    type PropType,
-    type SlotsType,
-    type VNodeChild
-} from "vue";
+import { computed, defineComponent, toRef, watch, type PropType } from "vue";
 import { useForm } from "vee-validate";
 import {
     submitEmits,
     submitProps,
     useFormSubmit,
     type VqFormExposed,
-    type VqFormSlotProps
+    type VqFormSlots
 } from "../../composables/useFormSubmit";
 import { applyValuesSchema } from "../../utils/values";
 import { isSameData } from "../../utils/equal";
@@ -64,9 +55,10 @@ export const VqForm = defineComponent({
         }
     },
     emits: submitEmits,
-    slots: Object as SlotsType<{ default?: (props: VqFormSlotProps) => VNodeChild }>,
-    setup(ownProps, { attrs, emit, slots, expose }) {
-        const { props, defaults } = useVqDefaults(ownProps, "VqForm");
+    slots: Object as VqFormSlots,
+    setup(ownProps, context) {
+        const given = useVqDefaults(ownProps, "VqForm");
+        const { props } = given;
         const autoId = useAutoId("vq-form");
         const formId = computed(() => props.id ?? autoId);
 
@@ -88,10 +80,7 @@ export const VqForm = defineComponent({
             }
         );
 
-        const { exposed, render } = useFormSubmit(() => formId.value, props, emit, form);
-        expose(exposed);
-
-        return () => render(mergeProps(defaults.value, attrs), slots);
+        return useFormSubmit(() => formId.value, form, given, context);
     }
 });
 

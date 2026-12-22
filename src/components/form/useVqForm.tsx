@@ -1,19 +1,10 @@
-import {
-    defineComponent,
-    isReactive,
-    isRef,
-    mergeProps,
-    toValue,
-    watch,
-    type SlotsType,
-    type VNodeChild
-} from "vue";
+import { defineComponent, isReactive, isRef, toValue, watch } from "vue";
 import { useForm, type GenericObject } from "vee-validate";
 import {
     submitEmits,
     submitProps,
     useFormSubmit,
-    type VqFormSlotProps
+    type VqFormSlots
 } from "../../composables/useFormSubmit";
 import { applyValuesSchema } from "../../utils/values";
 import { isSameData } from "../../utils/equal";
@@ -30,15 +21,10 @@ const defineFormWrapper = <TValues extends GenericObject>(
         inheritAttrs: false,
         props: submitProps,
         emits: submitEmits,
-        slots: Object as SlotsType<{ default?: (props: VqFormSlotProps<TValues>) => VNodeChild }>,
-        setup(ownProps, { attrs, emit, slots, expose }) {
-            // The same form as VqForm, so the same defaults.
-            const { props, defaults } = useVqDefaults(ownProps, "VqForm");
-            const { exposed, render } = useFormSubmit(() => formId, props, emit, form);
-            expose(exposed);
-
-            return () => render(mergeProps(defaults.value, attrs), slots);
-        }
+        slots: Object as VqFormSlots<TValues>,
+        // The same form as VqForm, so the same defaults.
+        setup: (ownProps, context) =>
+            useFormSubmit(() => formId, form, useVqDefaults(ownProps, "VqForm"), context)
     });
 
 /**
@@ -68,17 +54,19 @@ export interface VqFormOption<TValues extends GenericObject = any> extends FormO
     valuesSchema?: Record<string, string>;
 }
 
-export interface UseVqFormReturn<TValues extends GenericObject = any> {
+export interface UseVqFormReturn<TValues extends GenericObject = any> extends Pick<
+    FormContext<TValues>,
+    | "resetForm"
+    | "values"
+    | "errors"
+    | "meta"
+    | "setFieldValue"
+    | "setValues"
+    | "setErrors"
+    | "validate"
+> {
     /** The form component to render; its fields read and write this form's values. */
     wrapper: VqFormWrapper<TValues>;
-    resetForm: FormContext<TValues>["resetForm"];
-    values: FormContext<TValues>["values"];
-    errors: FormContext<TValues>["errors"];
-    meta: FormContext<TValues>["meta"];
-    setFieldValue: FormContext<TValues>["setFieldValue"];
-    setValues: FormContext<TValues>["setValues"];
-    setErrors: FormContext<TValues>["setErrors"];
-    validate: FormContext<TValues>["validate"];
 }
 
 /**
@@ -115,10 +103,8 @@ export const useVqForm = <TValues extends GenericObject = any>(
         });
     }
 
-    const wrapper = defineFormWrapper(formId, form);
-
     return {
-        wrapper,
+        wrapper: defineFormWrapper(formId, form),
         resetForm,
         values: form.values,
         errors: form.errors,

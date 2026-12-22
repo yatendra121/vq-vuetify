@@ -1,5 +1,6 @@
-import { computed, getCurrentInstance, inject, type ComputedRef, type Ref } from "vue";
+import { computed, getCurrentInstance, inject, useAttrs, type ComputedRef, type Ref } from "vue";
 import { useDefaults } from "vuetify";
+import { hyphenate } from "../utils/attrs";
 
 // Vuetify's own key for the defaults it provides; `vuetify` doesn't export it.
 const DefaultsKey = Symbol.for("vuetify:defaults");
@@ -24,6 +25,8 @@ const DefaultsKey = Symbol.for("vuetify:defaults");
  *   the component itself still win, as they are spread after these.
  * - `inner(component)` are the defaults the app set for a Vuetify component this one renders,
  *   such as `VDialog`, for a value of ours that must give way to them.
+ * - `given(component, prop)` is the value the app gave a prop of the Vuetify component the
+ *   attrs go to: as an attr, by either spelling, or in one of these defaults.
  */
 // `defaults` is loosely typed: the values are props of the rendered Vuetify component,
 // whose own prop types check them there.
@@ -35,7 +38,9 @@ export const useVqDefaults = <T extends object>(
     props: T;
     defaults: ComputedRef<Record<string, any>>;
     inner: (component: string) => Record<string, any>;
+    given: (component: string, prop: string) => any;
 } => {
+    const attrs = useAttrs();
     const own = new Set(Object.keys((getCurrentInstance()?.type as any)?.props ?? {}));
     const provided = inject<Ref<Record<string, any> | undefined> | undefined>(
         DefaultsKey,
@@ -61,5 +66,7 @@ export const useVqDefaults = <T extends object>(
         ...provided?.value?.[component],
         ...provided?.value?.[name]?.[component]
     });
-    return { props, defaults, inner };
+    const given = (component: string, prop: string) =>
+        attrs[prop] ?? attrs[hyphenate(prop)] ?? defaults.value[prop] ?? inner(component)[prop];
+    return { props, defaults, inner, given };
 };

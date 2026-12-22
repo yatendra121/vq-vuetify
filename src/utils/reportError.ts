@@ -1,4 +1,5 @@
 import { camelize, getCurrentInstance, toHandlerKey } from "vue";
+import { hyphenate } from "./attrs";
 
 /**
  * Internal — for a failure a component reports with `event`: returns a function that logs
@@ -10,7 +11,7 @@ export const useReportError = (event: string) => {
     const instance = getCurrentInstance();
     // `@request-error` and `@requestError` both compile to `onRequestError`; a render
     // function can also pass `onRequest-error`. `.once` adds `Once`.
-    const keys = [camelize(event), event.replace(/\B([A-Z])/g, "-$1").toLowerCase()]
+    const keys = [camelize(event), hyphenate(event)]
         .map(toHandlerKey)
         .flatMap((key) => [key, `${key}Once`]);
     return (error: unknown) => {

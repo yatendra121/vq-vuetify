@@ -1,4 +1,12 @@
-import { defineComponent, reactive, ref, watch, type PropType, type VNodeChild } from "vue";
+import {
+    defineComponent,
+    provide,
+    reactive,
+    ref,
+    watch,
+    type PropType,
+    type VNodeChild
+} from "vue";
 
 import { useLocale } from "vuetify";
 import { VInfiniteScroll, VList, VListItem } from "vuetify/components";
@@ -8,7 +16,7 @@ import { BuiltInLoadMoreBtn } from "./VqListLoadMoreBtn";
 import { listProps, useList } from "../../composables/useList";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { readItemKey } from "../../utils/itemValue";
-import { provideVqList, type VqListLoadStatus } from "../../composables/context";
+import { vqListKey, type VqListLoadStatus } from "../../composables/context";
 import type { ComponentInstance, TemplateComponent } from "../../types";
 
 const VqListImpl = defineComponent({
@@ -67,14 +75,8 @@ const VqListImpl = defineComponent({
         "update:selected": (_value: any[]) => true
     },
     setup(ownProps, { attrs, slots, emit, expose }) {
-        const { props, defaults, inner } = useVqDefaults(ownProps, "VqList");
-        // The key of a row's id: the `item-value` VList gets.
-        const itemValue = (): unknown =>
-            attrs.itemValue ??
-            attrs["item-value"] ??
-            defaults.value.itemValue ??
-            inner("VList").itemValue;
-
+        const { props, defaults, given } = useVqDefaults(ownProps, "VqList");
+        const itemValue = () => given("VList", "itemValue");
         const finished = ref(false);
         const { id, items, loading, error, fetchRows, selected, select, load, reload } =
             useList<unknown>({
@@ -176,7 +178,7 @@ const VqListImpl = defineComponent({
         // VqListLoadMoreBtns the app placed in the list, such as in the default slot as
         // 0.9 needed: while there is one, the list doesn't add its own.
         const appLoadMoreBtns = ref(0);
-        provideVqList({
+        provide(vqListKey, {
             loading,
             finished,
             // A getter, so it follows a changed `id`.
@@ -218,12 +220,7 @@ const VqListImpl = defineComponent({
                 }
             };
             const showError = (retry: () => void) =>
-                renderLoadError(
-                    text,
-                    errorSlot as ((p: VqLoadErrorSlotProps) => VNodeChild) | undefined,
-                    error.value,
-                    retry
-                );
+                renderLoadError(text, errorSlot, error.value, retry);
 
             // Loaded, and nothing came back.
             const noData =

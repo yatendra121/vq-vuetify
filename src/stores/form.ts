@@ -1,28 +1,15 @@
+import { ref } from "vue";
 import { defineStore } from "pinia";
 
-/** The state of one mounted VqForm / useVqForm form, keyed by its id. */
-export interface FormState {
-    /** Its request is running; VqSubmitBtn shows a loading state. */
+/** The state of a mounted form that its `VqSubmitBtn`s show, inside it or not. */
+interface FormState {
+    /** Its request is running. */
     busy: boolean;
-    /** The form is disabled; VqSubmitBtn is disabled too. */
     disabled: boolean;
 }
 
+/** The mounted VqForm / useVqForm forms, by id. */
 // Top-level calls are marked pure, so a bundler drops the stores an app never uses.
-export const useFormStore = /* @__PURE__ */ defineStore("form_data_lib", {
-    state: () => ({ forms: {} as Record<string, FormState> }),
-    actions: {
-        addForm(key: string, disabled = false) {
-            this.forms[key] = { busy: false, disabled };
-        },
-        removeForm(key: string) {
-            delete this.forms[key];
-        },
-        changeBusy(key: string, val: boolean) {
-            if (this.forms[key]) this.forms[key].busy = val;
-        },
-        changeDisabled(key: string, val: boolean) {
-            if (this.forms[key]) this.forms[key].disabled = val;
-        }
-    }
-});
+export const useFormStore = /* @__PURE__ */ defineStore("form_data_lib", () => ({
+    forms: ref<Record<string, FormState>>({})
+}));

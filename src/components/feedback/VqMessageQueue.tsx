@@ -1,9 +1,8 @@
-import { computed, defineComponent } from "vue";
+import { defineComponent } from "vue";
 import { VBtn, VSnackbarQueue } from "vuetify/components";
 import { useMessageStore } from "../../stores/message";
 import { useVqText } from "../../config/locale";
 import { useVqDefaults } from "../../composables/useVqDefaults";
-import { camelizeKeys } from "../../utils/attrs";
 import type { ComponentInstance, TemplateComponent } from "../../types";
 
 const VqMessageQueueImpl = defineComponent({
@@ -11,40 +10,27 @@ const VqMessageQueueImpl = defineComponent({
     // Attrs are spread by hand onto the inner component, after the bindings.
     inheritAttrs: false,
     setup(ownProps, { attrs, slots }) {
-        const messageStore = useMessageStore();
+        const store = useMessageStore();
         const text = useVqText();
-        const { defaults, inner } = useVqDefaults(ownProps, "VqMessageQueue");
+        const { defaults, given } = useVqDefaults(ownProps, "VqMessageQueue");
+        const set = (prop: string) => given("VSnackbarQueue", prop);
 
-        const queue = computed(() =>
-            messageStore.items.map(({ message, color }) => ({ text: message, color }))
-        );
-
-        // The queue takes a message out as it shows it, emitting the ones still waiting.
-        const onUpdate = (waiting: unknown[]) => {
-            while (messageStore.items.length > waiting.length) messageStore.removeMessage();
+        // VSnackbar styles the button in its actions slot, and VSnackbarQueue gives it the
+        // color of `closable` and the text of `close-text`.
+        const actions = ({ props }: { props: Record<string, unknown> }) => {
+            const waiting = store.items.length;
+            const label = waiting ? `${text("next")} (${waiting})` : text("close");
+            return <VBtn {...props} text={!waiting && set("closeText") ? undefined : label} />;
         };
 
         return () => {
-            // What the app set: here, or for either component in its Vuetify defaults.
-            const set: Record<string, any> = {
-                ...inner("VSnackbarQueue"),
-                ...defaults.value,
-                ...camelizeKeys(attrs)
-            };
-            const closable = set.closable ?? true;
-            // VSnackbar styles the button in its actions slot, and VSnackbarQueue gives it
-            // the color of `closable` and the text of `close-text`.
-            const actions = ({ props }: { props: Record<string, unknown> }) => {
-                const waiting = messageStore.items.length;
-                const label = waiting ? `${text("next")} (${waiting})` : text("close");
-                return <VBtn {...props} text={!waiting && set.closeText ? undefined : label} />;
-            };
+            const closable = set("closable") ?? true;
             return (
                 <VSnackbarQueue
-                    modelValue={queue.value}
-                    onUpdate:modelValue={onUpdate}
-                    location={set.location ?? "top center"}
-                    transition={set.transition ?? "scale-transition"}
+                    // The queue takes a message out as it shows it.
+                    v-model={store.items}
+                    location={set("location") ?? "top center"}
+                    transition={set("transition") ?? "scale-transition"}
                     closable={closable}
                     {...defaults.value}
                     {...attrs}

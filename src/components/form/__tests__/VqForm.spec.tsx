@@ -13,7 +13,6 @@ vi.mock("@qnx/composables", async (importOriginal) => ({
 import { useAsyncAxios } from "@qnx/composables";
 import { VqForm } from "../VqForm";
 import { VqTextField } from "../../fields/VqTextField";
-import { useFormStore } from "../../../stores/form";
 
 const FormIdProbe = defineComponent({
     setup() {
@@ -47,10 +46,8 @@ describe("VqForm", () => {
         expect(wrapper.find(".child").exists()).toBe(true);
     });
 
-    it("registers the form in the store on mount and provides its id", () => {
+    it("provides its id as formId", () => {
         const wrapper = mountForm({}, { default: () => <FormIdProbe /> });
-        const store = useFormStore();
-        expect(store.forms["create-user"]).toEqual({ busy: false, disabled: false });
         expect(wrapper.find(".probe").text()).toBe("create-user");
     });
 

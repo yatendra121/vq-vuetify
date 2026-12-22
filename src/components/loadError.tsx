@@ -1,5 +1,5 @@
 import { VBtn } from "vuetify/components";
-import type { VNodeChild } from "vue";
+import type { Slot, VNodeChild } from "vue";
 import { useVqText } from "../config/locale";
 
 /** Props of the `error` slot of `VqDataTable` and `VqList`. */
@@ -18,11 +18,11 @@ export interface VqLoadErrorSlotProps {
  */
 export const renderLoadError = (
     text: ReturnType<typeof useVqText>,
-    slot: ((props: VqLoadErrorSlotProps) => VNodeChild) | undefined,
+    slot: Slot | undefined,
     error: unknown,
     retry: () => void
 ): VNodeChild => {
-    const props = { error, retry, props: { onClick: retry } };
+    const props: VqLoadErrorSlotProps = { error, retry, props: { onClick: retry } };
     if (slot) return slot(props);
     return (
         <div class="d-flex flex-column align-center ga-2 pa-4 text-center" role="alert">

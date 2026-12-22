@@ -46,6 +46,8 @@ describe("VqDataTableItemAction", () => {
             global: { plugins: [vuetify, pinia] }
         });
 
+    const lastMessage = () => useMessageStore().items.at(-1)?.text;
+
     /** A table for the action to reload: its later requests, and its selection. */
     const mountTable = async (id = "users") => {
         vi.mocked(useAsyncAxios).mockResolvedValueOnce({ data: [{ id: 7 }], total: 1 } as never);
@@ -136,7 +138,7 @@ describe("VqDataTableItemAction", () => {
         const [calledAction, config] = vi.mocked(useAsyncAxios).mock.calls[0];
         expect(calledAction).toBe("users/delete/7");
         expect(config).toMatchObject({ method: "DELETE" });
-        expect(useMessageStore().items.at(-1)?.message).toBe("Deleted");
+        expect(lastMessage()).toBe("Deleted");
         wrapper.unmount();
     });
 
@@ -169,7 +171,7 @@ describe("VqDataTableItemAction", () => {
         const wrapper = mountAction();
         await confirm(wrapper);
 
-        expect(useMessageStore().items.at(-1)?.message).toBe("User has orders");
+        expect(lastMessage()).toBe("User has orders");
         wrapper.unmount();
     });
 
@@ -178,9 +180,7 @@ describe("VqDataTableItemAction", () => {
         const wrapper = mountAction();
         await confirm(wrapper);
 
-        expect(useMessageStore().items.at(-1)?.message).toBe(
-            "Something went wrong. Please try again."
-        );
+        expect(lastMessage()).toBe("Something went wrong. Please try again.");
         wrapper.unmount();
     });
 
@@ -189,9 +189,7 @@ describe("VqDataTableItemAction", () => {
         const wrapper = mountAction();
         await confirm(wrapper);
 
-        expect(useMessageStore().items.at(-1)?.message).toBe(
-            "Something went wrong. Please try again."
-        );
+        expect(lastMessage()).toBe("Something went wrong. Please try again.");
         wrapper.unmount();
     });
 
@@ -200,7 +198,7 @@ describe("VqDataTableItemAction", () => {
         const wrapper = mountAction();
         await confirm(wrapper);
 
-        expect(useMessageStore().items.at(-1)?.message).toBe("Please check input values.");
+        expect(lastMessage()).toBe("Please check input values.");
         wrapper.unmount();
     });
 
@@ -224,9 +222,7 @@ describe("VqDataTableItemAction", () => {
         const wrapper = mountAction();
         await confirm(wrapper);
 
-        expect(useMessageStore().items.at(-1)?.message).toBe(
-            "Something went wrong. Please try again."
-        );
+        expect(lastMessage()).toBe("Something went wrong. Please try again.");
         wrapper.unmount();
     });
 
@@ -359,7 +355,7 @@ describe("VqDataTableItemAction", () => {
         const wrapper = mountAction();
         await confirm(wrapper);
 
-        expect(useMessageStore().items.at(-1)?.message).toBe("Log in first");
+        expect(lastMessage()).toBe("Log in first");
         wrapper.unmount();
     });
 });

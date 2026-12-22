@@ -1,5 +1,5 @@
+import type { App } from "vue";
 import { VqTextEditor } from "./integrations/tinymce/VqTextEditor";
-import { createVqPlugin } from "./plugin";
 import { setConfig } from "./integrations/tinymce/config";
 
 // Components that need an optional dependency, kept out of the main entry.
@@ -19,6 +19,9 @@ export interface VqIntegrationsOptions {
  * @example
  * app.use(VqIntegrations, { baseUrl: "/tinymce" });
  */
-export default createVqPlugin<VqIntegrationsOptions>({ VqTextEditor }, (_app, options) => {
-    if (options?.baseUrl) setConfig({ baseUrl: options.baseUrl });
-});
+export default {
+    install(app: App, options?: VqIntegrationsOptions) {
+        app.component("VqTextEditor", VqTextEditor);
+        if (options?.baseUrl) setConfig({ baseUrl: options.baseUrl });
+    }
+};

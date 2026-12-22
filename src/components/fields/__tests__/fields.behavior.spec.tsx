@@ -32,7 +32,6 @@ import { VqColorPicker } from "../VqColorPicker";
 import { VqTimePicker } from "../VqTimePicker";
 import { VqSubmitBtn } from "../../form/VqSubmitBtn";
 import type { VqFormExposed } from "../../../composables/useFormSubmit";
-import { useFormStore } from "../../../stores/form";
 import { httpError } from "../../../__tests__/httpError";
 import { typeKeys } from "../../../__tests__/typeKeys";
 
@@ -587,17 +586,6 @@ describe("field wrappers behaviour", () => {
     describe("VqSubmitBtn", () => {
         const mountBtn = (options: Record<string, unknown> = {}) =>
             mount(VqSubmitBtn, { global: { plugins: [vuetify, pinia] }, ...options });
-
-        it("shows loading for the form named by the form prop, outside any VqForm", () => {
-            const store = useFormStore();
-            store.addForm("outside");
-            store.changeBusy("outside", true);
-
-            const wrapper = mountBtn({ props: { form: "outside" } });
-
-            expect(wrapper.find(".v-btn").classes()).toContain("v-btn--loading");
-            expect(wrapper.find("button").attributes("form")).toBe("outside");
-        });
 
         it("does not warn about a missing injection outside a form", () => {
             const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

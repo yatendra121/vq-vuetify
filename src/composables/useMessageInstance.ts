@@ -9,8 +9,8 @@ import { useMessageStore } from "../stores/message";
  * and with several apps on a page.
  */
 export const useMessageInstance = () => {
-    const messageStore = useMessageStore();
-    const show = (color: string) => (message: string) => messageStore.addMessage({ message, color });
+    const store = useMessageStore();
+    const show = (color: string) => (text: string) => void store.items.push({ text, color });
     return {
         success: show("success"),
         info: show("info"),

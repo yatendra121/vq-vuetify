@@ -5,9 +5,10 @@ import {
     mergeProps,
     onBeforeUnmount,
     onMounted,
-    PropType,
+    provide,
     ref,
     watch,
+    type PropType,
     type VNode
 } from "vue";
 import {
@@ -16,7 +17,7 @@ import {
     useFormValues,
     type SubmissionHandler
 } from "vee-validate";
-import { provideFormValidateOn } from "../../composables/context";
+import { formValidateOnKey } from "../../composables/context";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import type { VqValidateOn } from "../../composables/useVqField";
 import { useListStore } from "../../stores/list";
@@ -117,7 +118,10 @@ const VqTableFilterImpl = defineComponent({
     setup(ownProps, { attrs, slots, expose }) {
         const { props, defaults } = useVqDefaults(ownProps, "VqTableFilter");
         const form = ref<{ resetForm: () => void }>();
-        provideFormValidateOn(computed(() => props.validateOn));
+        provide(
+            formValidateOnKey,
+            computed(() => props.validateOn)
+        );
 
         // Without an onSubmit, vee-validate falls back to a native form.submit(),
         // so pressing Enter in a filter field would reload the page.

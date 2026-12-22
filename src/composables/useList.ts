@@ -3,6 +3,7 @@ import {
     nextTick,
     onBeforeUnmount,
     onMounted,
+    provide,
     ref,
     watch,
     type ExtractPropTypes,
@@ -10,7 +11,7 @@ import {
     type Ref
 } from "vue";
 import { objectToQueryString } from "@qnx/composables";
-import { provideTableListId, useAutoId } from "./context";
+import { tableListIdKey, useAutoId } from "./context";
 import { useListFetch } from "./useListFetch";
 import { useListStore, type MountedList } from "../stores/list";
 import { readItemKey } from "../utils/itemValue";
@@ -103,7 +104,7 @@ export const useList = <TItem>(options: UseListOptions) => {
     const store = useListStore();
     const autoId = useAutoId("vq-list");
     const id = computed(() => props.id ?? autoId);
-    provideTableListId(id);
+    provide(tableListIdKey, id);
 
     const items = ref([]) as Ref<TItem[]>;
     /** How many rows the server has. */

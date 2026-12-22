@@ -1,6 +1,7 @@
 import {
     computed,
     defineComponent,
+    inject,
     nextTick,
     onBeforeUnmount,
     PropType,
@@ -26,7 +27,7 @@ import {
     type ApiResponseValue
 } from "@qnx/composables";
 import { useMessageInstance } from "../../composables/useMessageInstance";
-import { injectTableListId } from "../../composables/context";
+import { tableListIdKey } from "../../composables/context";
 import { useListStore } from "../../stores/list";
 import { isAbortError } from "../../utils/abort";
 import { isResponseBody, toApiResponse } from "../../utils/apiResponse";
@@ -110,7 +111,7 @@ const VqDataTableItemActionImpl = defineComponent({
         const useMessage = useMessageInstance();
         // Resolved in setup: once the request returns, the active Pinia may belong to another app.
         const store = useListStore();
-        const enclosingListId = injectTableListId();
+        const enclosingListId = inject(tableListIdKey, undefined);
         const text = useVqText();
         const { props, defaults, inner } = useVqDefaults(ownProps, "VqDataTableItemAction", {
             color: "primary",

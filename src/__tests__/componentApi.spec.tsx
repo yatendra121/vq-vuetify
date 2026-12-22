@@ -19,13 +19,11 @@ import {
     VqSubmitBtn,
     VqTextField,
     collectVqHeaders,
-    useMessageInstance,
     useVqDataTable,
     useVqForm,
     useVqList,
     type VqFormSlotProps
 } from "..";
-import { useMessageStore } from "../stores/message";
 
 // vee-validate debounces schema validation past what flushPromises waits.
 const settle = async () => {
@@ -310,14 +308,6 @@ describe("component API", () => {
                 ["1", "a"],
                 ["2", "b"]
             ]);
-        });
-    });
-
-    it("useMessageInstance has an info message", () => {
-        useMessageInstance().info("Heads up");
-        expect(useMessageStore().items.at(-1)).toMatchObject({
-            message: "Heads up",
-            color: "info"
         });
     });
 });

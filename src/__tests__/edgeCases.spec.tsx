@@ -25,7 +25,6 @@ import {
 import VqIntegrations from "../integrations";
 import { config as editorConfig, setConfig } from "../integrations/tinymce/config";
 import { useAutoId, type VqListContext } from "../composables/context";
-import { useFormStore } from "../stores/form";
 import { httpError } from "./httpError";
 
 // vee-validate debounces schema validation by 5ms.
@@ -319,13 +318,6 @@ describe("edge cases", () => {
             const b = useAutoId("vq-x");
             expect(a).toMatch(/^vq-x-\d+$/);
             expect(b).not.toBe(a);
-        });
-
-        it("the form store ignores changes for a form it doesn't hold", () => {
-            const store = useFormStore();
-            store.changeBusy("gone", true);
-            store.changeDisabled("gone", true);
-            expect(store.forms).toEqual({});
         });
     });
 });

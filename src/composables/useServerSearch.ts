@@ -13,8 +13,8 @@ interface UseServerSearchOptions {
     options: () => unknown[];
     /** Options the app gave, such as those of saved values. */
     givenItems: () => unknown[];
-    /** A VAutocomplete prop the app set, by either spelling. */
-    attr: (name: string, kebab: string) => unknown;
+    /** A VAutocomplete prop the app set. */
+    given: (prop: string) => unknown;
     /** The text to search for changed; `params()` has it. */
     onSearch: () => void;
 }
@@ -25,15 +25,13 @@ interface UseServerSearchOptions {
  * server's answer doesn't have them.
  */
 export const useServerSearch = (options: UseServerSearchOptions) => {
-    const { attr } = options;
-    const flag = (name: string, kebab: string) =>
-        !!booleanAttr({ [name]: attr(name, kebab) }, name);
+    const { given } = options;
+    const flag = (prop: string) => !!booleanAttr({ [prop]: given(prop) }, prop);
 
     // As VAutocomplete reads them: an item without a value is its title, or itself.
-    const titleOf = (item: unknown) =>
-        readItemKey(item, attr("itemTitle", "item-title") ?? "title") ?? item;
+    const titleOf = (item: unknown) => readItemKey(item, given("itemTitle") ?? "title") ?? item;
     const valueOf = (item: unknown) =>
-        readItemKey(item, attr("itemValue", "item-value") ?? "value") ?? titleOf(item);
+        readItemKey(item, given("itemValue") ?? "value") ?? titleOf(item);
 
     const values = () => {
         const value = options.value();
@@ -50,7 +48,7 @@ export const useServerSearch = (options: UseServerSearchOptions) => {
                 return;
             }
             const known = [...options.options(), ...options.givenItems(), ...selected.value];
-            const returnObject = flag("returnObject", "return-object");
+            const returnObject = flag("returnObject");
             selected.value = values().flatMap((value) => {
                 const wanted = returnObject ? valueOf(value) : value;
                 const item = known.find((option) => isSameData(valueOf(option), wanted));
@@ -67,7 +65,7 @@ export const useServerSearch = (options: UseServerSearchOptions) => {
     // VAutocomplete also puts the selected title in its input, which is not a search.
     const shownTitle = () => {
         const [value] = values();
-        if (value === undefined || flag("multiple", "multiple")) return "";
+        if (value === undefined || flag("multiple")) return "";
         return String(selected.value.length ? titleOf(selected.value[0]) : value);
     };
     const typed = ref<string | null>("");

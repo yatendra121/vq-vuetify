@@ -4,18 +4,24 @@ import {
     mergeProps,
     onBeforeUnmount,
     onMounted,
+    provide,
+    reactive,
+    ref,
     watch,
+    type ExtractPropTypes,
     type PropType,
+    type Ref,
     type SetupContext,
+    type SlotsType,
     type VNodeChild
 } from "vue";
 import { VForm } from "vuetify/components";
 import { ApiResponse, objectToFormData, readErrorResponse, useAsyncAxios } from "@qnx/composables";
 import { isResponseBody, toApiResponse } from "../utils/apiResponse";
-import { buildListQuery, withQuery } from "../utils/query";
+import { withQuery } from "../utils/query";
 import { useReportError } from "../utils/reportError";
 import { useFormStore } from "../stores/form";
-import { provideFormId, provideFormValidateOn } from "./context";
+import { formIdKey, formValidateOnKey } from "./context";
 import type { VqValidateOn } from "./useVqField";
 
 import type {
@@ -82,20 +88,6 @@ export const submitProps = {
     }
 };
 
-export interface SubmitProps {
-    action: string;
-    method: HttpMethod;
-    disabled: boolean;
-    readonly: boolean;
-    validateOn?: VqValidateOn;
-    formData: boolean;
-    successResponseHandler?: (response: ApiResponseValue, actions: SubmissionContext) => void;
-    errorResponseHandler?: (
-        response: AxiosError<ApiResponseValue>,
-        actions: SubmissionContext
-    ) => void;
-}
-
 export const submitEmits = {
     /** The request succeeded (and no `successResponseHandler` is set). */
     success: (_response: ApiResponse) => true,
@@ -134,7 +126,9 @@ export interface VqFormSlotProps<TValues extends GenericObject = any> {
 }
 
 /** What a template ref to VqForm holds, besides the component instance. */
-export interface VqFormExposed<TValues extends GenericObject = any> {
+export interface VqFormExposed<
+    TValues extends GenericObject = any
+> extends VqFormSlotProps<TValues> {
     /** Validates and submits the form, as its submit button does. */
     submit: () => Promise<void>;
     /** Validates every field and shows their errors. */
@@ -146,52 +140,52 @@ export interface VqFormExposed<TValues extends GenericObject = any> {
     setValues: FormContext<TValues>["setValues"];
     setFieldValue: FormContext<TValues>["setFieldValue"];
     setErrors: FormContext<TValues>["setErrors"];
-    values: TValues;
-    errors: FormContext<TValues>["errors"]["value"];
-    meta: FormContext<TValues>["meta"]["value"];
-    /** The request is running. */
-    loading: boolean;
 }
 
-export interface SubmitEmit {
-    (event: "success", response: ApiResponse): void;
-    (event: "error", response: ApiResponse): void;
-    (event: "invalid", context: InvalidSubmissionContext): void;
-    (event: "requestError", error: Error): void;
-}
+/** Internal — the slots VqForm and useVqForm's form component share. */
+export type VqFormSlots<TValues extends GenericObject = any> = SlotsType<{
+    default?: (props: VqFormSlotProps<TValues>) => VNodeChild;
+}>;
 
 /**
- * Internal — what VqForm and useVqForm's form component share. It registers the form's
- * busy state (for `VqSubmitBtn`), provides the form id to the buttons inside it, and
- * returns the `<form>`'s submit handler: validation, the request, the busy state, and
- * routing the outcome to the handler props or the events.
+ * Internal — what VqForm and useVqForm's form component share: validation, the request, and
+ * routing its outcome to the handler props or the events. It provides the form's id to the
+ * buttons inside it, registers its state for `VqSubmitBtn`, sets what a template ref holds,
+ * and returns the render function.
  */
 export const useFormSubmit = <TValues extends GenericObject>(
     getFormId: () => string,
-    props: SubmitProps,
-    emit: SubmitEmit,
-    form: FormContext<TValues>
+    form: FormContext<TValues>,
+    // With the app's defaults: `defaults` are for the `<form>`, under its attrs.
+    {
+        props,
+        defaults
+    }: {
+        props: Readonly<ExtractPropTypes<typeof submitProps>>;
+        defaults: Readonly<Ref<Record<string, unknown>>>;
+    },
+    { attrs, emit, slots, expose }: SetupContext<typeof submitEmits, VqFormSlots<TValues>>
 ) => {
-    const formStore = useFormStore();
+    const { forms } = useFormStore();
     const reportError = useReportError("requestError");
     const reportUnshown = useReportError("error");
-    const loading = computed(() => !!formStore.forms[getFormId()]?.busy);
+    const loading = ref(false);
     // The same form, keyed by plain field names: the server's field errors and the
     // handler props name fields as strings, not as paths of `TValues`.
     const byName = form as unknown as FormContext;
 
-    provideFormId(computed(getFormId));
-    provideFormValidateOn(computed(() => props.validateOn));
-    onMounted(() => formStore.addForm(getFormId(), props.disabled));
-    watch(getFormId, (newId, oldId) => {
-        formStore.removeForm(oldId);
-        formStore.addForm(newId, props.disabled);
-    });
-    watch(
-        () => props.disabled,
-        (val) => formStore.changeDisabled(getFormId(), val)
+    provide(formIdKey, computed(getFormId));
+    provide(
+        formValidateOnKey,
+        computed(() => props.validateOn)
     );
-    onBeforeUnmount(() => formStore.removeForm(getFormId()));
+    const state = reactive({ busy: loading, disabled: computed(() => props.disabled) });
+    onMounted(() => (forms[getFormId()] = state));
+    watch(getFormId, (id, oldId) => {
+        delete forms[oldId];
+        forms[id] = state;
+    });
+    onBeforeUnmount(() => delete forms[getFormId()]);
 
     const onFailure = (failure: unknown, actions: SubmissionContext) => {
         // An interceptor can reject with anything; listeners get an Error either way.
@@ -236,18 +230,16 @@ export const useFormSubmit = <TValues extends GenericObject>(
     };
 
     const onSubmit: SubmissionHandler<Record<string, unknown>> = (values, actions) => {
-        const formId = getFormId();
-
         // Pressing Enter in a field submits implicitly, even while the submit
         // button shows its loading state.
-        if (formStore.forms[formId]?.busy || props.disabled) return;
+        if (loading.value || props.disabled) return;
 
         // Browsers drop the body of a GET, so its values go in the query, as a list's do.
         const isGet = /^get$/i.test(props.method);
-        const url = isGet ? withQuery(props.action, buildListQuery(values)) : props.action;
+        const url = isGet ? withQuery(props.action, values) : props.action;
         const data = props.formData ? objectToFormData(values) : values;
 
-        formStore.changeBusy(formId, true);
+        loading.value = true;
 
         return useAsyncAxios<ApiResponseValue>(url, {
             method: props.method,
@@ -264,7 +256,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
                 (failure: unknown) => onFailure(failure, actions)
             )
             .finally(() => {
-                formStore.changeBusy(formId, false);
+                loading.value = false;
             });
     };
 
@@ -274,7 +266,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
 
     // Getters, so the slot depends only on what it reads: `meta` and `errors` change with
     // nearly every keystroke, and reading them here would render the whole slot each time.
-    const slotProps = (): VqFormSlotProps<TValues> => ({
+    const slotProps: VqFormSlotProps<TValues> = {
         values: form.values,
         get errors() {
             return form.errors.value;
@@ -285,11 +277,11 @@ export const useFormSubmit = <TValues extends GenericObject>(
         get loading() {
             return loading.value;
         }
-    });
+    };
 
     // Refs here are unwrapped on the template ref, like a component's own state. Its
     // type for consumers is `VqFormExposed`.
-    const exposed: Record<string, unknown> = {
+    expose({
         submit: () => submit(),
         validate: form.validate,
         reset: form.resetForm,
@@ -305,17 +297,12 @@ export const useFormSubmit = <TValues extends GenericObject>(
         errors: form.errors,
         meta: form.meta,
         loading
-    };
+    });
 
-    /**
-     * Renders the form: a Vuetify VForm, so `disabled` and `readonly` reach every Vuetify
-     * input inside it. VForm's own reset empties its inputs; resetting the vee-validate
-     * form afterwards restores the initial values instead.
-     */
-    const render = (
-        attrs: SetupContext["attrs"],
-        slots: { default?: (props: VqFormSlotProps<TValues>) => VNodeChild }
-    ) =>
+    // A Vuetify VForm, so `disabled` and `readonly` reach every Vuetify input inside it.
+    // VForm's own reset empties its inputs; resetting the vee-validate form afterwards
+    // restores the initial values instead.
+    return () =>
         h(
             VForm,
             mergeProps(
@@ -326,10 +313,9 @@ export const useFormSubmit = <TValues extends GenericObject>(
                     onSubmit: submit,
                     onReset: () => form.resetForm()
                 },
+                defaults.value,
                 attrs
             ),
-            { default: () => slots.default?.(slotProps()) }
+            { default: () => slots.default?.(slotProps) }
         );
-
-    return { submit, slotProps, exposed, render };
 };

@@ -1,9 +1,10 @@
-import { defineComponent } from "vue";
+import { defineComponent, inject, provide, toRef } from "vue";
 import type { DataTableHeader } from "vuetify";
-import type { ComponentInstance, OwnComponent } from "../../types";
+import { rowNumberKey } from "../../composables/context";
+import type { ComponentInstance } from "../../types";
 
 /**
- * Prepends the `#` column that `VqSerialNo` renders. Each header is a Vuetify
+ * Prepends the `#` column that `VqSerialNo` renders, as the table's `serial-no` does. Each header is a Vuetify
  * `DataTableHeader`, so its options (`title`, `key`, `align`, `sortable`, ...) are
  * suggested and checked.
  *
@@ -16,25 +17,32 @@ export function collectVqHeaders<T extends DataTableHeader[]>(headers: T) {
     return [{ title: "#", sortable: false }, ...headers];
 }
 
-const serialNoProps = {
-    /**
-     * The number to show: `index + 1` in an `item` slot, whose `index` starts at 0 on every
-     * page. To number across pages, use the table's `serial-no` instead.
-     */
-    index: {
-        type: Number,
-        required: true as const
+/** Internal — a row of VqDataTable's `item` slot, which tells the VqSerialNo in it its number. */
+export const NumberedRow = defineComponent({
+    props: {
+        number: {
+            type: Number,
+            required: true
+        }
+    },
+    setup(props, { slots }) {
+        provide(rowNumberKey, toRef(props, "number"));
+        return () => slots.default?.();
     }
-};
+});
 
-/** A `<td>` with the row's serial number, for the column `collectVqHeaders` adds. */
+/**
+ * A `<td>` with the row's number, counted across pages, for a row in `VqDataTable`'s `item`
+ * slot. The table's `serial-no` adds its column.
+ */
 export const VqSerialNo = defineComponent({
     name: "VqSerialNo",
-    props: serialNoProps,
-    setup(props) {
-        return () => <td>{props.index}</td>;
+    setup() {
+        // Vue warns when it isn't in such a row.
+        const number = inject(rowNumberKey);
+        return () => <td>{number?.value}</td>;
     }
-}) as OwnComponent<typeof serialNoProps>;
+});
 
 /** The instance a template ref to `VqSerialNo` holds. */
 export type VqSerialNo = ComponentInstance<typeof VqSerialNo>;

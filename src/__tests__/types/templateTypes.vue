@@ -138,7 +138,7 @@ const users: User[] = [];
     <VqDataTable action="users" @error="(e) => e" />
     <!-- Numbers can be attributes, and a sort item leave out its order, as in Vuetify. -->
     <VqDataTable action="users" page="2" items-per-page="25" :sort-by="[{ key: 'name' }]" />
-    <VqList action="users" page-size="25" filter-debounce="300" />
+    <VqList action="users" items-per-page="25" filter-debounce="300" />
     <!-- @vue-expect-error load errors are unknown until narrowed -->
     <VqList action="users" @error="(e) => e.message" />
 </template>

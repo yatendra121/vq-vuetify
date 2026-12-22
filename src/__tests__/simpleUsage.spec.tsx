@@ -265,7 +265,7 @@ describe("simple usage", () => {
         it("shows one by default, loads the next page and hides when finished", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValue(page([{ id: 1 }, { id: 2 }], 3) as never);
             const wrapper = mount(VqList, {
-                props: { action: "posts", pageSize: 2 },
+                props: { action: "posts", itemsPerPage: 2 },
                 ...plugins()
             });
             await flushPromises();

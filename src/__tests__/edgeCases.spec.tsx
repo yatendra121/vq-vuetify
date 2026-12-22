@@ -168,10 +168,10 @@ describe("edge cases", () => {
         const items = (n: number, from = 1) =>
             Array.from({ length: n }, (_, i) => ({ id: from + i }));
 
-        it("pages by 10 when page-size is null", async () => {
+        it("pages by 10 when items-per-page is null", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValue(page(items(1)) as never);
             const size = ref<number | null>(null);
-            mount(() => <VqList action="posts" pageSize={size.value as number} />, plugins());
+            mount(() => <VqList action="posts" itemsPerPage={size.value as number} />, plugins());
             await settle();
             size.value = 5;
             await settle();
@@ -215,7 +215,7 @@ describe("edge cases", () => {
                     <VqList
                         ref={list}
                         action="posts"
-                        pageSize={2}
+                        itemsPerPage={2}
                         v-slots={{
                             default: ({ items, error }: { items: unknown[]; error: unknown }) => (
                                 <p>

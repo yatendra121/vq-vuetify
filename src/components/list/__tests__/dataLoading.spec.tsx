@@ -241,7 +241,7 @@ describe("data loading", () => {
             vi.mocked(useAsyncAxios).mockResolvedValue({
                 data: rows(2).data
             } as never);
-            const wrapper = mount(() => <VqList action="posts" pageSize={2} />, plugins());
+            const wrapper = mount(() => <VqList action="posts" itemsPerPage={2} />, plugins());
             await settle();
             const loadMore = () => wrapper.findAll(".v-btn").find((b) => b.text() === "Load more");
             expect(loadMore()).toBeTruthy();

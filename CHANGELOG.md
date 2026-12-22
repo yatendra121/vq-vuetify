@@ -13,6 +13,11 @@ Breaking
 - `VqList` sends its page size as `itemsPerPage`, as `VqDataTable` does, instead of `page_size`, so one endpoint can serve both. An endpoint that reads only `page_size` falls back to its own page size, and the list may end too early. Read `itemsPerPage` there, or have the list send both with `:params="{ page_size: 10 }"`
 - `VqForm` / `useVqForm`: `success-response-handler` is removed, use `@success`. An app that still sets it gets no error, but its handler no longer runs. `@success` passes an `ApiResponse` instead of the body, so `body.data` is `response.getData()`, and `body.total` is `response.getField('total')`. Instead of the handler's second argument, use the form's template ref: `reset()` for `resetForm()`, and `setErrors()`
 - `VqList`: `hide-no-data` is removed. An empty `<template #no-data />` in the list does the same
+- Names that differed between similar components are now the same. A template that still uses an old one gives no error, so search the app for them:
+    - `VqList`: `page-size` is `items-per-page`, as on `VqDataTable`. Left as it was, the list loads 10 items at a time. In Vuetify's defaults, `VqList: { pageSize: 25 }` is `VqList: { itemsPerPage: 25 }`
+    - `useVqForm`: the option `formId` is `id`, and `resetForm()` is `reset()`, as on `VqForm`. To keep a name of your own: `const { reset: resetForm } = useVqForm()`
+    - `VqDataTableItemAction`: `id` is `list-id`, the `id` of the table or list to reload. A button inside the table or list it reloads needs neither, so remove it there. An `id` is now the button's own HTML id, so left on a button outside the table, the table isn't reloaded
+- `VqSerialNo` numbers its row itself, across pages, and has no `index`: `<VqSerialNo :index="index + 1" />` is `<VqSerialNo />`. An `index` that is still there changes nothing, so rows that started again at 1 on every page now go on at 11. It works in `VqDataTable`'s `item` slot only; anywhere else, write `<td>{{ index + 1 }}</td>`
 - The names deprecated in 1.0.0-beta.0 are removed. The replacements work in the earlier betas too, so an app can switch before it updates:
     - `VqDatatableItemAction`: `VqDataTableItemAction`
     - `useFormFilterRepository('users_filter')`: `useVqListControls('users')`
@@ -48,9 +53,9 @@ Fixes
 - `VqForm` / `useVqForm` with `method="GET"` sends its values as the query. Before, they were in the body, which browsers drop
 - `VqAutocomplete` says "Loading items..." while its options load, and so does a server-rendered `VqDataTable`, instead of "No data available"
 - `useVqListControls(id)` and `VqDataTableItemAction` warn in the console when there is no mounted table or list with that `id`. Before, `reload()` and `reset()` did nothing, and `updateItem()` and `removeItem()` logged that the row was missing
-- Types: hovering a prop or event in an editor shows its description. Before, those of events and of every prop with a default, such as `method`, `serial-no` or `page-size`, were missing from the package
+- Types: hovering a prop or event in an editor shows its description. Before, those of events and of every prop with a default, such as `method`, `serial-no` or `items-per-page`, were missing from the package
 - `VqOtpInput` and `VqTextEditor` take the message props of the other fields: `hint`, `persistent-hint`, `messages` and `max-errors`, and their types know `hide-details`, `error-messages`, `disabled` and `readonly`. Before, a hint ended up as an attribute in the HTML
-- `page` and `items-per-page` of `VqDataTable`, `page-size` of `VqList`, `filter-debounce` and `VqTextEditor`'s `height` can be written as attributes, `items-per-page="25"`, as on Vuetify's components. Before, that gave a type error and a warning
+- `page`, `items-per-page`, `filter-debounce` and `VqTextEditor`'s `height` can be written as attributes, `items-per-page="25"`, as on Vuetify's components. Before, that gave a type error and a warning
 - `VqDataTable`'s `sort-by` takes a sort item without an `order`, as `VDataTableServer` does, and requests it ascending. Before, the header showed the column as sorted but the request left it out
 
 Performance

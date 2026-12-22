@@ -279,7 +279,7 @@ A search field or a fixed filter needs no `VqTableFilter`: `search` is sent as `
 <VqDataTable action="users" :headers="headers" :search="search" :params="{ status }" :filter-debounce="300" show-select v-model="selected" />
 ```
 
-For typed rows in slots, use `useVqDataTable<User>()`. With an `item` slot (a whole custom row), add the column with `collectVqHeaders(headers)` and render `<VqSerialNo :index="index + 1" />` in the row, with the `index` of the slot.
+For typed rows in slots, use `useVqDataTable<User>()`. With an `item` slot (a whole custom row), start the row with `<VqSerialNo />` for the `#` column.
 
 ### Infinite-scroll list
 
@@ -287,7 +287,7 @@ A "Load more" button below the list fetches the next page and hides once everyth
 
 ```vue
 <template>
-  <VqList action="posts" :page-size="10" v-slot="{ items }">
+  <VqList action="posts" :items-per-page="10" v-slot="{ items }">
     <v-list-item v-for="post in items" :key="post.id" :title="post.title" />
   </VqList>
 </template>
@@ -466,7 +466,7 @@ The components' own props can be set there too, for example 25 rows per page and
 createVuetify({
   defaults: {
     VqDataTable: { itemsPerPage: 25, serialNo: true, filterDebounce: 300 },
-    VqList: { pageSize: 25 },
+    VqList: { itemsPerPage: 25 },
     VqForm: { validateOn: 'blur' }, // the form of useVqForm too
     VqDatePicker: { dateOnly: false }
   }
@@ -717,7 +717,7 @@ const body = ref('<p>Hello</p>')
 | `search`       | `string`        | —                                 | Sent as `search`; a change refetches from page 1 |
 | `params`       | `object`        | —                                 | Extra query values; a change refetches from page 1 |
 | `filterDebounce` | `number`      | `0`                               | Delay (ms) before a filter or `search` change refetches. Also settable with `defaults: { VqDataTable: { filterDebounce } }` |
-| `serialNo`     | `boolean`       | `false`                           | Adds a first `#` column numbered across pages (needs `headers`) |
+| `serialNo`     | `boolean`       | `false`                           | Adds a first `#` column numbered across pages (needs `headers`). With an `item` slot, start its row with a `VqSerialNo` |
 | `modelValue`   | `array`         | —                                 | Selected rows' `item-value`s, for `v-model` with `show-select` |
 | `keepSelection` | `boolean`      | `false`                           | Keeps the selection when a filter, `search`, `params` or `action` changes the rows |
 | `loadingColor` | `string`        | `primary`                         | Colour of the progress bar while a page loads |
@@ -744,32 +744,17 @@ Requests send `page`, `itemsPerPage` and `sortBy`. `VqList` sends `page` and `it
 
 **`VqSerialNo`**
 
-A `<td>` showing exactly the number it is given, for the `#` column `collectVqHeaders` adds. Use it in an `item` slot (a whole custom row); without one, `serial-no` on the table does all of this.
-
-| Prop    | Type     | Default | Description |
-| ------- | -------- | ------- | ----------- |
-| `index` | `number` | —       | The number to show *(required)* |
+A `<td>` with the row's number, counted across pages, for a whole custom row in the `item` slot. `serial-no` adds its column. It has no props of its own.
 
 ```vue
-<script setup lang="ts">
-import { ref } from 'vue'
-import { collectVqHeaders } from '@qnx/vuetify'
-
-const headers = collectVqHeaders([{ title: 'Name', key: 'name' }])
-const page = ref(1)
-const itemsPerPage = ref(10)
-</script>
-
-<template>
-  <VqDataTable action="users" :headers="headers" v-model:page="page" v-model:items-per-page="itemsPerPage">
-    <template #item="{ item, index }">
-      <tr>
-        <VqSerialNo :index="(page - 1) * itemsPerPage + index + 1" />
-        <td>{{ item.name }}</td>
-      </tr>
-    </template>
-  </VqDataTable>
-</template>
+<VqDataTable action="users" :headers="[{ title: 'Name', key: 'name' }]" serial-no>
+  <template #item="{ item }">
+    <tr>
+      <VqSerialNo />
+      <td>{{ item.name }}</td>
+    </tr>
+  </template>
+</VqDataTable>
 ```
 
 **`VqDataTableItemAction`**
@@ -784,7 +769,7 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. It
 
 | Prop          | Type     | Default                           | Description                               |
 | ------------- | -------- | --------------------------------- | ----------------------------------------- |
-| `id`          | `string` | the enclosing table/list          | Table or list to reload after the action  |
+| `listId`      | `string` | the enclosing table/list          | `id` of the table or list to reload after the action |
 | `itemId`      | `string \| number` | —                      | Row ID, appended to `action` as a path *(required)* |
 | `action`      | `string` | —                                 | API endpoint *(required)*                 |
 | `method`      | `string` | `"DELETE"`                        | HTTP method                               |
@@ -814,7 +799,7 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. It
 | `id`       | `string` | generated | Links a `VqTableFilter` or `useVqListControls` |
 | `action`   | `string` | —       | Fetch endpoint *(required)*          |
 | `method`   | `string` | `"GET"` | HTTP method                          |
-| `pageSize` | `number \| string` | `10`    | Items per page                       |
+| `itemsPerPage` | `number \| string` | `10`    | Items per page                       |
 | `search`   | `string` | —       | Sent as `search`; a change starts over from page 1 |
 | `params`   | `object` | —       | Extra query values; a change starts over from page 1 |
 | `filterDebounce` | `number` | `0` | Delay (ms) before a filter or `search` change refetches. Also settable with `defaults: { VqList: { filterDebounce } }` |
@@ -824,7 +809,7 @@ By default it deletes the row: `DELETE {action}/{itemId}` after confirmation. It
 | `infinite` | `boolean` | `false` | Loads pages on scroll with `VInfiniteScroll` instead of the button |
 | `infiniteProps` | `object` | — | Props for that `VInfiniteScroll`, e.g. `{ height: 400 }` or `{ mode: "manual" }` |
 
-A response without a `total` still pages: a page shorter than `page-size` is the last one.
+A response without a `total` still pages: a page shorter than `items-per-page` is the last one.
 
 Without a `default` or `load-more` slot, `VList` renders the items itself, by `item-title` and `item-value`. Emits `error` when a fetch fails. The selection is cleared when a filter, `search`, `params` or `action` changes, unless `keep-selection` is set. A template ref has `reload()` (from the first page) and `loadMore()`.
 
@@ -866,10 +851,10 @@ It is a vee-validate form, so it also takes `initial-values` and `validation-sch
 
 | Composable             | Returns                                                            |
 | ---------------------- | ----------------------------------------------------------------- |
-| `useVqForm(options)`   | A form `wrapper` plus `resetForm`, `values`, `errors`, `meta`, `setFieldValue`, `setValues`, `setErrors`, `validate` |
+| `useVqForm(options)`   | A form `wrapper` plus `reset`, `values`, `errors`, `meta`, `setFieldValue`, `setValues`, `setErrors`, `validate` |
 | `useVqDataTable<T>()`  | A typed `VqDataTable` with inference for item slots               |
 | `useVqList<T>()`       | A typed `VqList` with inference for the default slot's `items`    |
-| `collectVqHeaders(h)`  | Prepends a `#` serial-number column to a headers array            |
+| `collectVqHeaders(h)`  | Prepends the `#` column to a headers array, as `serial-no` does  |
 | `useVqListControls<T>(id)` | `reload()`, `reset()`, `updateItem()`, `removeItem()` for the table or list with that `id` |
 | `useMessageInstance()` | `success()` / `info()` / `warning()` / `error()` snackbar helpers |
 
@@ -880,7 +865,7 @@ It is a vee-validate form, so it also takes `initial-values` and `validation-sch
 | `validationSchema` | schema                   | A yup/zod typed schema, or rules per field |
 | `initialValues`    | object, ref or getter    | Starting values. A ref or getter resets the form when its content changes |
 | `valuesSchema`     | `Record<string, string>` | Maps fields to paths in `initialValues`, e.g. `{ city: 'address.city' }` |
-| `formId`           | `string`                 | Id for a `VqSubmitBtn` outside the form. Generated when not set |
+| `id`               | `string`                 | Id for a `VqSubmitBtn` outside the form. Generated when not set |
 
 The `wrapper` takes `VqForm`'s props (`action`, `method`, `form-data`…) and emits its events.
 

@@ -21,7 +21,7 @@ import type { ComponentInstance, EmitsOf, OwnComponent, TemplateComponent } from
 
 const ownListProps = {
     /** Items fetched per page; changing it reloads from the first page. */
-    pageSize: {
+    itemsPerPage: {
         type: [Number, String] as PropType<number | string>,
         default: 10
     },
@@ -107,10 +107,10 @@ const VqListImpl = defineComponent({
         const { t } = useLocale();
 
         // A `null` prop gets no default from Vue; it means the default here.
-        const pageSizeProp = () => Number(props.pageSize ?? 10);
+        const itemsPerPageProp = () => Number(props.itemsPerPage ?? 10);
         const listOptions = reactive({
             page: 1,
-            itemsPerPage: pageSizeProp()
+            itemsPerPage: itemsPerPageProp()
         });
 
         // The latest page request, which a repeat loadMore waits for instead of sending another.
@@ -151,7 +151,7 @@ const VqListImpl = defineComponent({
             }
         };
 
-        watch(pageSizeProp, (val) => {
+        watch(itemsPerPageProp, (val) => {
             listOptions.itemsPerPage = val;
             load();
         });

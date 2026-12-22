@@ -93,7 +93,7 @@ describe("defaults for the components' own props", () => {
     });
 
     it("sets VqList's page size and load-more button", async () => {
-        const wrapper = render({ VqList: { pageSize: 25, loadMoreBtn: false } }, () => (
+        const wrapper = render({ VqList: { itemsPerPage: 25, loadMoreBtn: false } }, () => (
             <VqList action="users" itemTitle="name" />
         ));
         await settle();

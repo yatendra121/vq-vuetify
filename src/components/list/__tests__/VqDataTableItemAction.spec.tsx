@@ -42,7 +42,7 @@ describe("VqDataTableItemAction", () => {
 
     const mountAction = (props: Record<string, unknown> = {}) =>
         mount(VqDataTableItemAction, {
-            props: { id: "users", action: "users/delete", itemId: "7", ...props },
+            props: { listId: "users", action: "users/delete", itemId: "7", ...props },
             global: { plugins: [vuetify, pinia] }
         });
 
@@ -97,7 +97,7 @@ describe("VqDataTableItemAction", () => {
     it("puts attrs on the trigger button without a Vue warning", () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
         const wrapper = mount(VqDataTableItemAction, {
-            props: { id: "users", action: "users/delete", itemId: "7" },
+            props: { listId: "users", action: "users/delete", itemId: "7" },
             attrs: { class: "my-action" },
             global: { plugins: [vuetify, pinia] }
         });
@@ -335,17 +335,19 @@ describe("VqDataTableItemAction", () => {
         wrapper.unmount();
     });
 
-    it("reloads the list `id` names, and nothing without an id or an enclosing list", async () => {
+    it("reloads the list `list-id` names, and nothing without one or an enclosing list", async () => {
         const { table, reloads } = await mountTable("orders");
         vi.mocked(useAsyncAxios).mockResolvedValue({} as never);
 
-        const named = mountAction({ id: "orders" });
+        const named = mountAction({ listId: "orders" });
         await confirm(named);
         expect(table.emitted("update:modelValue")).toEqual([[[8]]]);
         expect(reloads()).toBe(1);
         named.unmount();
 
-        const loose = mountAction({ id: undefined });
+        // An `id` is the button's own, as on any component.
+        const loose = mountAction({ listId: undefined, id: "orders" });
+        expect(loose.find(".v-btn").attributes("id")).toBe("orders");
         await confirm(loose);
         expect(reloads()).toBe(1);
         table.unmount();

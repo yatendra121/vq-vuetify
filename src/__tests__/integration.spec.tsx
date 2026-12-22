@@ -477,7 +477,7 @@ describe("integration with @qnx/composables and @qnx/client", () => {
         server.handler = (r) =>
             r.url.includes("page=1") ? page([{ id: 1 }, { id: 2 }], 3) : page([{ id: 3 }], 3);
         const wrapper = mount(VqList, {
-            props: { action: "posts", pageSize: 2 },
+            props: { action: "posts", itemsPerPage: 2 },
             slots: {
                 default: ({ items }: { items: { id: number }[] }) => items.map((i) => <p>{i.id}</p>)
             },

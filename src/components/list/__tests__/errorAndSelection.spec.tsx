@@ -254,7 +254,7 @@ describe("load errors and selection", () => {
     describe("VqList after a failed load", () => {
         it("shows the error with a retry button in place of Load more", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValueOnce(rows(2, 4) as never);
-            const wrapper = mount(() => <VqList action="posts" pageSize={2} />, plugins());
+            const wrapper = mount(() => <VqList action="posts" itemsPerPage={2} />, plugins());
             await settle();
 
             vi.mocked(useAsyncAxios).mockRejectedValueOnce(new Error("boom") as never);

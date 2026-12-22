@@ -41,7 +41,7 @@ describe("list & table behaviour", () => {
         mount(VqDataTable, { props: { id: "t", action: "users", ...props }, ...plugins() });
     const mountList = (props: Record<string, unknown> = {}, slots: Record<string, any> = {}) =>
         mount(VqList, {
-            props: { id: "l", action: "posts", pageSize: 2, ...props },
+            props: { id: "l", action: "posts", itemsPerPage: 2, ...props },
             slots,
             ...plugins()
         });
@@ -118,7 +118,7 @@ describe("list & table behaviour", () => {
 
             vi.mocked(useAsyncAxios).mockResolvedValue({ message: "Done" } as never);
             const action = mount(VqDataTableItemAction, {
-                props: { id: "t", action: "users/delete", itemId: 7 },
+                props: { listId: "t", action: "users/delete", itemId: 7 },
                 ...plugins()
             });
             await action.find(".v-btn").trigger("click");
@@ -143,10 +143,10 @@ describe("list & table behaviour", () => {
 
             vi.mocked(useAsyncAxios).mockResolvedValue({ message: "Done" } as never);
             const action = mount(VqDataTableItemAction, {
-                props: { id: "t", action: "users/delete", itemId: 7 },
+                props: { listId: "t", action: "users/delete", itemId: 7 },
                 ...plugins()
             });
-            await action.setProps({ id: "other" });
+            await action.setProps({ listId: "other" });
             await action.find(".v-btn").trigger("click");
             await flushPromises();
 
@@ -429,18 +429,18 @@ describe("list & table behaviour", () => {
             expect(urls()).toHaveLength(1);
         });
 
-        it("takes page-size as an attribute, as the table's items-per-page", async () => {
-            mountList({ pageSize: "5" });
+        it("takes items-per-page as an attribute, as the table's items-per-page", async () => {
+            mountList({ itemsPerPage: "5" });
             await flushPromises();
             expect(urls()[0]).toContain("itemsPerPage=5");
         });
 
-        it("refetches from page 1 when pageSize changes", async () => {
+        it("refetches from page 1 when itemsPerPage changes", async () => {
             vi.mocked(useAsyncAxios).mockResolvedValue(page([{ id: 1 }, { id: 2 }], 9) as never);
             const wrapper = mountList();
             await flushPromises();
 
-            await wrapper.setProps({ pageSize: 5 });
+            await wrapper.setProps({ itemsPerPage: 5 });
             await flushPromises();
 
             expect(urls().at(-1)).toContain("page=1");

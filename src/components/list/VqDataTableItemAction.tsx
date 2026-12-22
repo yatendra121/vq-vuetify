@@ -90,7 +90,7 @@ const itemActionProps = {
      * `id` of the `VqDataTable` or `VqList` to reload once the request succeeds.
      * Defaults to the table or list the button is in.
      */
-    id: {
+    listId: {
         type: String,
         default: undefined
     },
@@ -168,8 +168,8 @@ const VqDataTableItemActionImpl = defineComponent({
                     const message = response.getMessage();
                     if (message) useMessage.success(message);
                     dialog.value = false;
-                    // Read now, so a changed `id` reloads the table it names today.
-                    const listId = props.id ?? enclosingListId?.value;
+                    // Read now, so a changed `list-id` reloads the table it names today.
+                    const listId = props.listId ?? enclosingListId?.value;
                     const isDelete = props.method.toUpperCase() === "DELETE";
                     for (const list of listId ? store.withId(listId) : []) {
                         // A deleted row can't stay selected.
@@ -266,7 +266,7 @@ const VqDataTableItemActionImpl = defineComponent({
 /**
  * An icon button for a table row that asks for confirmation, then sends a request for
  * the row (`{action}/{itemId}`), shows the response message and reloads the table it is
- * in (or the one `id` names).
+ * in (or the one `list-id` names).
  * Other attrs go to the button, so VBtn's props (`color`, `size`, `variant`, ...) are
  * suggested; it has no slots.
  */

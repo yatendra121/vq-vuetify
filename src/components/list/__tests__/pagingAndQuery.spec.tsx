@@ -159,7 +159,7 @@ describe("VqList after removeItem()", () => {
         let slotItems: { id: number }[] = [];
         const wrapper = mount(VqList, {
             ...plugins(),
-            props: { id: "posts", action: "posts", pageSize: 5 },
+            props: { id: "posts", action: "posts", itemsPerPage: 5 },
             slots: {
                 default: ({ items }: { items: { id: number }[] }) => {
                     slotItems = items;

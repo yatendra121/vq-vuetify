@@ -23,9 +23,9 @@ describe("VqList", () => {
         vi.mocked(useAsyncAxios).mockReset();
     });
 
-    const mountList = (id: string, pageSize = 2) =>
+    const mountList = (id: string, itemsPerPage = 2) =>
         mount(VqList, {
-            props: { id, action: "posts", pageSize },
+            props: { id, action: "posts", itemsPerPage },
             slots: {
                 default: (arg: any) => (
                     <div>

@@ -50,7 +50,7 @@ export interface VqFormOption<TValues extends GenericObject = any> extends FormO
      * Id of the form, needed only for a `VqSubmitBtn` outside the form, which targets it
      * with `form`. Generated when not set.
      */
-    formId?: string;
+    id?: string;
     /**
      * Maps form fields to paths in `initialValues`, as VqForm's `values-schema` does, e.g.
      * `{ city: "address.city" }`.
@@ -61,22 +61,17 @@ export interface VqFormOption<TValues extends GenericObject = any> extends FormO
 /** What `useVqForm` returns: the form component to render, and the form's values and helpers. */
 export interface UseVqFormReturn<TValues extends GenericObject = any> extends Pick<
     FormContext<TValues>,
-    | "resetForm"
-    | "values"
-    | "errors"
-    | "meta"
-    | "setFieldValue"
-    | "setValues"
-    | "setErrors"
-    | "validate"
+    "values" | "errors" | "meta" | "setFieldValue" | "setValues" | "setErrors" | "validate"
 > {
+    /** Restores the initial values (or the given ones) and clears the errors, as on a VqForm ref. */
+    reset: FormContext<TValues>["resetForm"];
     /** The form component to render; its fields read and write this form's values. */
     wrapper: VqFormWrapper<TValues>;
 }
 
 /**
  * Creates a form in script, for access to its values and helpers (`setFieldValue`,
- * `resetForm`, ...). Render the returned `wrapper` around the Vq* fields.
+ * `reset`, ...). Render the returned `wrapper` around the Vq* fields.
  *
  * @example
  * const { wrapper: Form, values } = useVqForm<{ email: string }>();
@@ -85,8 +80,8 @@ export interface UseVqFormReturn<TValues extends GenericObject = any> extends Pi
 export const useVqForm = <TValues extends GenericObject = any>(
     opts: VqFormOption<NoInfer<TValues>> = {}
 ): UseVqFormReturn<TValues> => {
-    const { formId: givenId, valuesSchema, ...formOptions } = opts;
-    const formId = givenId ?? useAutoId("vq-form");
+    const { id, valuesSchema, ...formOptions } = opts;
+    const formId = id ?? useAutoId("vq-form");
 
     const form = useForm<TValues>({
         ...formOptions,
@@ -110,7 +105,7 @@ export const useVqForm = <TValues extends GenericObject = any>(
 
     return {
         wrapper: defineFormWrapper(formId, form),
-        resetForm,
+        reset: resetForm,
         values: form.values,
         errors: form.errors,
         meta: form.meta,

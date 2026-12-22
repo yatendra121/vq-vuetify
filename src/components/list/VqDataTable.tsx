@@ -5,6 +5,7 @@ import type { DataTableHeader } from "vuetify";
 import { listProps, useList } from "../../composables/useList";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { useVqText } from "../../config/locale";
+import { NumberedRow } from "./VqSerialNo";
 import { renderLoadError, type VqLoadErrorSlotProps } from "../loadError";
 import type { ComponentInstance, EmitsOf, OwnComponent, TemplateComponent } from "../../types";
 
@@ -38,7 +39,7 @@ const dataTableProps = {
     },
     /**
      * Adds a first `#` column numbering the rows across pages (11, 12, ... on page 2
-     * of 10). Needs `headers`; with an `item` slot, render `VqSerialNo` in it instead.
+     * of 10). Needs `headers`. With an `item` slot, start its row with a `VqSerialNo`.
      */
     serialNo: {
         type: Boolean,
@@ -173,14 +174,21 @@ const VqDataTableImpl = defineComponent({
                 ? (defaultOptions.page - 1) * defaultOptions.itemsPerPage
                 : 0
         );
-        const serialSlot = {
-            [`item.${SERIAL_KEY}`]: ({ index }: { index: number }) => serialOffset.value + index + 1
-        };
+        const serialNumber = ({ index }: { index: number }) => serialOffset.value + index + 1;
+        const serialSlot = { [`item.${SERIAL_KEY}`]: serialNumber };
 
         return () => {
             const headers = attrs.headers as any[] | undefined;
             const serial = props.serialNo && headers;
-            const { error: errorSlot, ...tableSlots } = slots;
+            const { error: errorSlot, item: itemSlot, ...tableSlots } = slots;
+            const rowSlot = itemSlot && {
+                item: (row: { index: number }) => (
+                    <NumberedRow
+                        number={serialNumber(row)}
+                        v-slots={{ default: () => itemSlot(row) }}
+                    />
+                )
+            };
             // VDataTableServer shows `no-data` when there are no rows and nothing loading.
             const errorSlots = error.value
                 ? {
@@ -200,7 +208,12 @@ const VqDataTableImpl = defineComponent({
                     onUpdate:sortBy={(val: readonly SortItem[]) => (defaultOptions.sortBy = val)}
                     modelValue={selected.value}
                     onUpdate:modelValue={select}
-                    v-slots={{ ...(serial ? serialSlot : {}), ...tableSlots, ...errorSlots }}
+                    v-slots={{
+                        ...(serial && serialSlot),
+                        ...rowSlot,
+                        ...tableSlots,
+                        ...errorSlots
+                    }}
                     // Tells screen readers the rows are being replaced; VDataTableServer's
                     // progress bar is hidden from them.
                     {...{ "aria-busy": loading.value ? "true" : undefined }}

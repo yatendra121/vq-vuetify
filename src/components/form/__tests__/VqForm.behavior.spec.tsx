@@ -447,7 +447,7 @@ describe("useVqForm", () => {
         let form!: ReturnType<typeof useVqForm>;
         const Host = defineComponent({
             setup(_props, { attrs }) {
-                form = useVqForm({ formId: "edit", ...options });
+                form = useVqForm({ id: "edit", ...options });
                 const Wrapper = form.wrapper as any;
                 return () => (
                     <Wrapper action="users" {...attrs}>
@@ -509,6 +509,14 @@ describe("useVqForm", () => {
     it("sets the form id so an outside VqSubmitBtn can target it", () => {
         const { wrapper } = mountComposable({});
         expect(wrapper.find("form").attributes("id")).toBe("edit");
+    });
+
+    it("reset() restores the initial values, as on a VqForm ref", async () => {
+        const { wrapper, form } = mountComposable({ initialValues: { email: "a@b.c" } });
+        await wrapper.find("input").setValue("typed@b.c");
+        form.reset();
+        await flushPromises();
+        expect(wrapper.find("input").element.value).toBe("a@b.c");
     });
 
     it("emits success and exposes form state", async () => {

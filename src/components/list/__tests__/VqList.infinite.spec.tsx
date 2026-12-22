@@ -47,7 +47,7 @@ describe("VqList paging", () => {
         const mountList = async () => {
             let slot!: VqListSlotProps;
             const wrapper = mount(VqList, {
-                props: { action: "posts", pageSize: 2 },
+                props: { action: "posts", itemsPerPage: 2 },
                 slots: { default: (p: VqListSlotProps) => ((slot = p), []) },
                 global: global()
             });
@@ -98,7 +98,7 @@ describe("VqList paging", () => {
         const mountInfinite = async (props: Record<string, unknown> = {}, slots = {}) => {
             vi.mocked(useAsyncAxios).mockResolvedValue(page(2, 4) as never);
             const wrapper = mount(VqList, {
-                props: { action: "posts", pageSize: 2, infinite: true, ...props },
+                props: { action: "posts", itemsPerPage: 2, infinite: true, ...props },
                 slots,
                 global: global()
             });
@@ -146,7 +146,7 @@ describe("VqList paging", () => {
             const list = ref<VqList>();
             vi.mocked(useAsyncAxios).mockResolvedValue(page(2, 2) as never);
             const wrapper = mount(
-                () => <VqList ref={list} action="posts" pageSize={2} infinite />,
+                () => <VqList ref={list} action="posts" itemsPerPage={2} infinite />,
                 {
                     global: global()
                 }

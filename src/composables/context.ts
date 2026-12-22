@@ -29,6 +29,8 @@ export const formValidateOnKey = key<Readonly<Ref<string | undefined>>>("vqFormV
 export const formIdKey = key<Readonly<Ref<string | undefined>>>("formId");
 /** The id of the enclosing VqDataTable or VqList. */
 export const tableListIdKey = key<Readonly<Ref<string>>>("tableListId");
+/** The number of the enclosing row of VqDataTable's `item` slot. */
+export const rowNumberKey = key<Readonly<Ref<number>>>("vqRowNumber");
 export const vqListKey = key<VqListContext>("vqList");
 
 let fallbackId = 0;

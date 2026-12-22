@@ -67,7 +67,7 @@ describe("render counts", () => {
         });
         const { counts, plugin, reset } = renderCounter();
         const wrapper = mount(VqList, {
-            props: { id: "l", action: "posts", pageSize: 5, itemTitle: "name" } as never,
+            props: { id: "l", action: "posts", itemsPerPage: 5, itemTitle: "name" } as never,
             global: { plugins: [vuetify, pinia, plugin] }
         });
         await flushPromises();
@@ -87,7 +87,7 @@ describe("render counts", () => {
             () => new Promise((r) => (resolve = r)) as never
         );
         const wrapper = mount(VqList, {
-            props: { id: "l", action: "posts", pageSize: 5 },
+            props: { id: "l", action: "posts", itemsPerPage: 5 },
             slots: {
                 default: (arg: any) => <span class="state">{String(arg.loading)}</span>,
                 "load-more": (arg: any) => <span class="more">{String(arg.loading)}</span>

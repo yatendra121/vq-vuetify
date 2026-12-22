@@ -276,38 +276,68 @@ describe("component API", () => {
             expect(headers).toHaveLength(1);
         });
 
-        it("VqSerialNo renders its index in a cell, for a custom item slot", async () => {
+        const mountRows = async (props: Record<string, unknown>) => {
             vi.mocked(useAsyncAxios).mockResolvedValue({
                 data: [{ name: "a" }, { name: "b" }],
-                total: 2
+                total: 22
             } as never);
+            const suffix = ref("");
             const wrapper = mount(
-                () => (
+                (props: Record<string, unknown>) => (
                     <VqDataTable
                         action="users"
-                        headers={collectVqHeaders([{ title: "Name", key: "name" }])}
+                        {...props}
                         v-slots={{
-                            item: ({ item, index }: { item: { name: string }; index: number }) => (
+                            item: ({ item }: { item: { name: string } }) => (
                                 <tr>
-                                    <VqSerialNo index={index + 1} />
-                                    <td>{item.name}</td>
+                                    <VqSerialNo class="number" />
+                                    <td>{item.name + suffix.value}</td>
                                 </tr>
                             )
                         }}
                     />
                 ),
-                { global: global() }
+                { props, global: global() }
             );
             await flushPromises();
+            const rows = () =>
+                wrapper.findAll("tbody tr").map((tr) =>
+                    tr
+                        .findAll("td")
+                        .map((td) => td.text())
+                        .join(" ")
+                );
+            return { wrapper, rows, suffix };
+        };
 
+        it("VqSerialNo numbers the rows of an item slot across pages", async () => {
+            const headers = [{ title: "Name", key: "name" }];
+            const { wrapper, rows, suffix } = await mountRows({ headers, serialNo: true, page: 2 });
             expect(wrapper.findAll("thead th").map((th) => th.text())).toEqual(["#", "Name"]);
-            const rows = wrapper
-                .findAll("tbody tr")
-                .map((tr) => tr.findAll("td").map((td) => td.text()));
-            expect(rows).toEqual([
-                ["1", "a"],
-                ["2", "b"]
-            ]);
+            expect(rows()).toEqual(["11 a", "12 b"]);
+            expect(wrapper.find("td.number").text()).toBe("11");
+
+            await wrapper.setProps({ page: 3 });
+            await flushPromises();
+            expect(rows()).toEqual(["21 a", "22 b"]);
+            // The row still follows what the app's slot reads.
+            suffix.value = "!";
+            await flushPromises();
+            expect(rows()).toEqual(["21 a!", "22 b!"]);
+        });
+
+        it("counts from 1 with collectVqHeaders' column and every row on one page", async () => {
+            const headers = collectVqHeaders([{ title: "Name", key: "name" }]);
+            const { wrapper, rows } = await mountRows({ headers, itemsPerPage: -1 });
+            expect(wrapper.findAll("thead th").map((th) => th.text())).toEqual(["#", "Name"]);
+            expect(rows()).toEqual(["1 a", "2 b"]);
+        });
+
+        it("VqSerialNo warns when it isn't in a table's row", () => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+            expect(mount(VqSerialNo).text()).toBe("");
+            expect(warn.mock.calls.flat().join(" ")).toContain("vqRowNumber");
+            warn.mockRestore();
         });
     });
 });

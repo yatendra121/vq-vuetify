@@ -34,6 +34,8 @@ export interface VqTextEditorInit {
     statusbar?: boolean;
     /** Show the "Powered by TinyMCE" link. */
     branding?: boolean;
+    /** TinyMCE's licence: `"gpl"` to accept its open-source one, or your commercial key. */
+    license_key?: string;
     /** Runs before the editor renders, with the TinyMCE editor instance. */
     setup?: (editor: any) => void;
     [option: string]: unknown;
@@ -150,6 +152,8 @@ const VqTextEditorImpl = defineComponent({
                                         ...(props.label ? { iframe_aria_text: props.label } : {}),
                                         ...props.init
                                     }}
+                                    // tinymce-vue replaces the one in `init` with this prop.
+                                    license-key={props.init?.license_key}
                                     tinymce-script-src={props.tinymceScriptSrc}
                                     {...editorAttrs}
                                 ></TinyEditor>

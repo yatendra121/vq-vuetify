@@ -198,6 +198,8 @@ createVuetify({
 })
 ```
 
+TinyMCE 7 logs an evaluation notice until it has a licence key: `license-key="gpl"` on the editor, or `licenseKey: 'gpl'` in those `defaults`, accepts its open-source licence. With a commercial licence, use your own key.
+
 Import it where you use it, `import { VqTextEditor } from '@qnx/vuetify/integrations'`, or register it for the whole app with `app.use(VqIntegrations)`, that entry's default export.
 
 The editor switches to TinyMCE's dark skin when the current Vuetify theme is dark; pass `is-dark` to force one or the other. TinyMCE's skins are stylesheets for the whole page, so don't show a light and a dark editor together: both get the skin that loaded last. Its label and error use Vuetify's `VLabel` and `VMessages`.

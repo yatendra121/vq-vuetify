@@ -12,7 +12,8 @@ vi.mock("@tinymce/tinymce-vue", () => ({
         props: {
             modelValue: { type: String, default: "" },
             disabled: Boolean,
-            readonly: Boolean
+            readonly: Boolean,
+            licenseKey: String
         },
         emits: ["update:modelValue"],
         setup(props, { emit }) {
@@ -172,6 +173,25 @@ describe("VqTextEditor", () => {
         expect(init({ height: "60vh" })).toMatchObject({ height: "60vh" });
         expect(init({ height: "300" })).toMatchObject({ height: 300 });
         expect(init({ height: 400, init: { height: "50vh" } })).toMatchObject({ height: "50vh" });
+    });
+
+    // tinymce-vue replaces `init.license_key` with its own prop, set or not.
+    it("takes TinyMCE's license_key from init, as any other option", () => {
+        const key = (props: Record<string, unknown>, defaults = {}) =>
+            mount(VqTextEditor, {
+                props: { name: "body", ...props },
+                global: { plugins: [createVuetify({ defaults: { VqTextEditor: defaults } })] }
+            })
+                .findComponent({ name: "TinyEditorStub" })
+                .props("licenseKey");
+        const init = { license_key: "gpl" };
+        expect(key({})).toBeUndefined();
+        expect(key({ init })).toBe("gpl");
+        expect(key({}, { init })).toBe("gpl");
+        expect(key({}, { licenseKey: "mine" })).toBe("mine");
+        // The editor's own prop wins, as it always did.
+        expect(key({ init, "license-key": "mine" })).toBe("mine");
+        expect(key({ init, licenseKey: "mine" })).toBe("mine");
     });
 
     it("renders the label prop", () => {

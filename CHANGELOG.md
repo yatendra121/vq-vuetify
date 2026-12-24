@@ -1,3 +1,13 @@
+## Unreleased
+
+Deprecated, and still working
+
+- `collectVqHeaders`: use `VqDataTable`'s `serial-no`, which adds the same `#` column. `:headers="collectVqHeaders(headers)"` is `serial-no :headers="headers"`. An `item` slot stays as it is, with its `<VqSerialNo />`
+
+Fixes
+
+- `VqAutocomplete` doesn't fetch its options again when its `params` change but send the same query, such as `{ city: null }` becoming `{ city: '' }`. `VqDataTable` and `VqList` already did this
+
 ## 1.0.0-beta.2 (2026-12-22)
 
 Breaking

@@ -3,12 +3,10 @@ import type { DataTableHeader } from "vuetify";
 import { rowNumberKey } from "../../composables/context";
 
 /**
- * Prepends the `#` column that `VqSerialNo` renders, as the table's `serial-no` does. Each
- * header is a Vuetify `DataTableHeader`, so its options (`title`, `key`, `align`,
- * `sortable`, ...) are suggested and checked.
+ * Prepends the `#` column that `VqSerialNo` renders.
  *
- * @example
- * const headers = collectVqHeaders([{ title: "Name", key: "name", align: "start" }]);
+ * @deprecated Use the table's `serial-no`, which adds the same column:
+ * `<VqDataTable serial-no :headers="headers">`.
  */
 // A constraint rather than a parameter type: it suggests and checks the header
 // options, but still lets headers carry extra keys of the app's own.

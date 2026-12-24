@@ -182,7 +182,7 @@ const message = useMessageInstance();
 | [Data](https://qnx-vuetify-docs.vercel.app/components/data.html) | `VqDataTable`, `VqDataTableItemAction`, `VqSerialNo`, `VqList`, `VqListLoadMoreBtn`, `VqTableFilter` |
 | Feedback | `VqMessageQueue` |
 | [Rich text](https://qnx-vuetify-docs.vercel.app/components/integration/vq-text-editor.html) | `VqTextEditor`, from `@qnx/vuetify/integrations`. It needs `@tinymce/tinymce-vue`. |
-| [Functions](https://qnx-vuetify-docs.vercel.app/composables/) | `useVqForm`, `useVqDataTable`, `useVqList`, `useVqListControls`, `useMessageInstance`, `collectVqHeaders`, `setVqLocale`, `resetVqLocale` |
+| [Functions](https://qnx-vuetify-docs.vercel.app/composables/) | `useVqForm`, `useVqDataTable`, `useVqList`, `useVqListControls`, `useMessageInstance`, `setVqLocale`, `resetVqLocale` |
 
 The [documentation](https://qnx-vuetify-docs.vercel.app/components/) lists the props, events, and slots of each one, and the [requests and responses](https://qnx-vuetify-docs.vercel.app/guide/server-contract.html) your API should support.
 

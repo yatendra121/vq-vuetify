@@ -1,5 +1,6 @@
 import { computed, defineComponent, onMounted, shallowRef, watch, type PropType } from "vue";
 import { VAutocomplete } from "vuetify/components";
+import { objectToQueryString } from "@qnx/composables";
 import { useVqField, vqFieldProps, type VqFieldMethods } from "../../composables/useVqField";
 import { useVqDefaults } from "../../composables/useVqDefaults";
 import { useListFetch } from "../../composables/useListFetch";
@@ -109,7 +110,7 @@ const VqAutocompleteImpl = defineComponent({
 
         onMounted(fetchItems);
         // Another endpoint's options are not valid choices here, even if its fetch fails.
-        watch([() => props.action, () => JSON.stringify(props.params ?? {})], () => {
+        watch([() => props.action, () => objectToQueryString(props.params ?? {})], () => {
             fetchedItems.value = undefined;
             error.value = undefined;
             fetchItems();

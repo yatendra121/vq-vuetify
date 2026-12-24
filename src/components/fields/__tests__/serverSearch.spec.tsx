@@ -227,10 +227,15 @@ describe("VqAutocomplete server-search", () => {
         expect(field.menu()).toEqual([]);
     });
 
-    it("fetches again when `params` change, not for an equal object", async () => {
+    it("fetches again when `params` change the query, not for an equal or an empty one", async () => {
         const field = render({ serverSearch: false, params: { country: 1 } });
         await settle();
         await field.wrapper.setProps({ params: { country: 1 } });
+        await settle();
+        // Empty values aren't sent, so a cleared parent field asks for the same options.
+        await field.wrapper.setProps({ params: { country: 1, city: null } });
+        await settle();
+        await field.wrapper.setProps({ params: { country: 1, city: "" } });
         await settle();
         expect(urls()).toHaveLength(1);
         await field.wrapper.setProps({ params: { country: 2 }, action: "cities" });

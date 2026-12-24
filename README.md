@@ -175,6 +175,8 @@ const message = useMessageInstance();
 
 ## Components
 
+They add forms and API requests to Vuetify's components. For an input outside a form, or rows that your app already has, use Vuetify's own.
+
 | Group | Exports |
 | ----- | ------- |
 | [Form](https://qnx-vuetify-docs.vercel.app/components/form.html) | `VqForm`, `VqSubmitBtn` |

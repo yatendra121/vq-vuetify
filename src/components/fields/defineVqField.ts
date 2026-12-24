@@ -1,5 +1,6 @@
 import { defineComponent, h, mergeProps, type Component } from "vue";
 import {
+    useMenuFocus,
     useVqField,
     vqFieldEmits,
     vqFieldProps,
@@ -17,6 +18,8 @@ interface VqFieldOptions {
     emptyValue?: (attrs: Record<string, unknown>) => unknown;
     /** More props for the input, which the app's own win over. Gets the same as `emptyValue`. */
     inputProps?: (attrs: Record<string, unknown>) => Record<string, unknown>;
+    /** The input opens a menu that takes the focus, which isn't leaving the field. */
+    menu?: boolean;
 }
 
 /**
@@ -61,6 +64,7 @@ export const defineVqField = <Input extends Component>(
                 emptyValue: options.emptyValue && (() => options.emptyValue!(allAttrs()))
             });
             expose(field.exposed);
+            const menu = options.menu ? useMenuFocus(field.onFocused, defaults, attrs) : undefined;
 
             return () =>
                 h(
@@ -71,11 +75,12 @@ export const defineVqField = <Input extends Component>(
                         {
                             modelValue: field.value.value,
                             "onUpdate:modelValue": field.update,
-                            "onUpdate:focused": field.onFocused,
+                            "onUpdate:focused": menu?.onTextFocused ?? field.onFocused,
                             // Vuetify shows these in the field's message area, in error state.
                             errorMessages: field.errorMessages()
                         },
-                        field.inputAttrs()
+                        field.inputAttrs(),
+                        menu ? { menuProps: menu.menuProps() } : {}
                     ),
                     slots
                 );

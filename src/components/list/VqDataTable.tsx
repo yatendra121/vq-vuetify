@@ -1,4 +1,4 @@
-import { computed, defineComponent, reactive, watch, type PropType, type VNodeChild } from "vue";
+import { defineComponent, reactive, ref, watch, type PropType, type VNodeChild } from "vue";
 
 import { VDataTableServer } from "vuetify/components";
 import type { ComponentSlots, DataTableHeader, DataTableSortItem } from "vuetify";
@@ -153,6 +153,8 @@ const VqDataTableImpl = defineComponent({
                         (res) => {
                             items.value = res.items;
                             total.value = res.total ?? res.items.length;
+                            // itemsPerPage is -1 when one page shows every row.
+                            rowsBefore.value = (page - 1) * Math.max(itemsPerPage, 0);
                         }
                     );
                 },
@@ -169,13 +171,9 @@ const VqDataTableImpl = defineComponent({
         loading.value = true;
         expose({ reload });
 
-        // Rows on earlier pages; itemsPerPage is -1 when one page shows every row.
-        const serialOffset = computed(() =>
-            defaultOptions.itemsPerPage > 0
-                ? (defaultOptions.page - 1) * defaultOptions.itemsPerPage
-                : 0
-        );
-        const serialNumber = ({ index }: { index: number }) => serialOffset.value + index + 1;
+        // How many rows come before those on screen, which stay while another page loads.
+        const rowsBefore = ref(0);
+        const serialNumber = ({ index }: { index: number }) => rowsBefore.value + index + 1;
         const serialSlot = { [`item.${SERIAL_KEY}`]: serialNumber };
 
         return () => {

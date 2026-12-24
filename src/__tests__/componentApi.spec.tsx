@@ -342,6 +342,22 @@ describe("component API", () => {
             expect(rows()).toEqual(["21 a!", "22 b!"]);
         });
 
+        it("keeps the numbers of the rows on screen while another page loads", async () => {
+            const headers = [{ title: "Name", key: "name" }];
+            const { wrapper, rows } = await mountRows({ headers, serialNo: true });
+            let answer!: (value: unknown) => void;
+            vi.mocked(useAsyncAxios).mockReturnValueOnce(
+                new Promise((resolve) => (answer = resolve)) as never
+            );
+            await wrapper.setProps({ page: 2 });
+            await flushPromises();
+            expect(rows()).toEqual(["1 a", "2 b"]);
+
+            answer({ data: [{ name: "c" }], total: 22 });
+            await flushPromises();
+            expect(rows()).toEqual(["11 c"]);
+        });
+
         it("counts from 1 with collectVqHeaders' column and every row on one page", async () => {
             const headers = collectVqHeaders([{ title: "Name", key: "name" }]);
             const { wrapper, rows } = await mountRows({ headers, itemsPerPage: -1 });

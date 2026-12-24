@@ -7,6 +7,7 @@ Deprecated, and still working
 Fixes
 
 - `VqAutocomplete` doesn't fetch its options again when its `params` change but send the same query, such as `{ city: null }` becoming `{ city: '' }`. `VqDataTable` and `VqList` already did this
+- The numbers of `VqDataTable`'s `serial-no`, and of `VqSerialNo`, change together with the rows. Before, they changed as soon as another page was asked for, so on a slow connection the old rows had the new page's numbers until it arrived
 
 ## 1.0.0-beta.2 (2026-12-22)
 

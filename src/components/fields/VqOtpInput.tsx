@@ -50,11 +50,7 @@ export const VqOtpInput = defineComponent({
                                 aria-describedby={messagesId.value}
                                 disabled={isDisabled.value}
                                 {...{ readonly: isReadonly.value || undefined }}
-                                // VOtpInput splits a string: a number, such as `1234` from
-                                // the server, would show empty boxes.
-                                modelValue={
-                                    field.value.value == null ? "" : String(field.value.value)
-                                }
+                                modelValue={field.value.value}
                                 // VOtpInput handles paste and bulk delete itself, past `readonly`.
                                 onUpdate:modelValue={(value: string) =>
                                     isReadonly.value || field.update(value)

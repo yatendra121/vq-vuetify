@@ -104,10 +104,11 @@ describe("edge cases", () => {
         });
 
         it("shows empty boxes for a null value", () => {
-            const wrapper = inForm(() => <VqOtpInput name="otp" />, {
+            const wrapper = inForm(() => <VqOtpInput name="otp" length={4} />, {
                 initialValues: { otp: null }
             });
-            expect(wrapper.findComponent(VOtpInput).props("modelValue")).toBe("");
+            const boxes = wrapper.findAll(".v-otp-input__field").map((box) => box.text());
+            expect(boxes).toEqual(["", "", "", ""]);
         });
     });
 

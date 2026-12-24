@@ -238,5 +238,5 @@ export const useList = <TItem>(options: UseListOptions) => {
         store.mounted.delete(mounted);
     });
 
-    return { id, items, total, loading, error, fetchRows, selected, select, load, reload };
+    return { items, total, loading, error, fetchRows, selected, select, load, reload };
 };

@@ -96,15 +96,6 @@ export interface VqFieldMethods {
 export type VqFieldComponent<Input, OwnProps = VqFieldProps> = Input &
     TemplateComponent<OwnProps, None, VqFieldMethods>;
 
-/**
- * Internal — a boolean attr as the app set it: `disabled` and `disabled=""` are `true`,
- * `:disabled="false"` is `false`, and an unset attr is `undefined`, so the form decides.
- */
-export const booleanAttr = (attrs: Record<string, unknown>, name: string) => {
-    const value = attrs[name];
-    return value == null ? undefined : value !== false && value !== "false";
-};
-
 const vInputProps = [
     "disabled",
     "readonly",

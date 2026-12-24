@@ -630,6 +630,9 @@ describe("field wrappers behaviour", () => {
     });
 
     describe("VqOtpInput", () => {
+        const boxes = (wrapper: ReturnType<typeof inForm>) =>
+            wrapper.findAll(".v-otp-input__field").map((box) => box.text());
+
         it("keeps a value from initialValues", async () => {
             const wrapper = inForm(() => <VqOtpInput name="otp" />, {
                 initialValues: { otp: "123456" }
@@ -655,7 +658,7 @@ describe("field wrappers behaviour", () => {
                 initialValues: { otp: 1234 }
             });
             await flushPromises();
-            expect(wrapper.findComponent(VOtpInput).props("modelValue")).toBe("1234");
+            expect(boxes(wrapper)).toEqual(["1", "2", "3", "4"]);
         });
 
         it("keeps a message row like the other fields, so an error doesn't shift the layout", () => {
@@ -701,10 +704,16 @@ describe("field wrappers behaviour", () => {
             await wrapper.setProps({ disabled: false, readonly: true });
             expect(wrapper.findComponent(VOtpInput).props("disabled")).toBe(false);
             expect(wrapper.find(".v-otp-input__input").attributes()).toHaveProperty("readonly");
-            // A paste goes past `readonly`; the value still doesn't change.
-            wrapper.findComponent(VOtpInput).vm.$emit("update:modelValue", "1234");
-            await flushPromises();
-            expect(wrapper.findComponent(VOtpInput).props("modelValue")).toBe("");
+            // VOtpInput takes a paste even when read-only; the value still doesn't change.
+            const paste = () =>
+                wrapper.find(".v-otp-input__input").trigger("paste", {
+                    clipboardData: { getData: () => "1234" }
+                });
+            await paste();
+            expect(boxes(wrapper)).toEqual(["", "", "", ""]);
+            await wrapper.setProps({ readonly: false });
+            await paste();
+            expect(boxes(wrapper)).toEqual(["1", "2", "3", "4"]);
         });
 
         it("displays the validation message", async () => {

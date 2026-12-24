@@ -1,5 +1,4 @@
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
-import { booleanAttr } from "./useVqField";
 import { isSameData } from "../utils/equal";
 import { readItemKey } from "../utils/itemValue";
 
@@ -26,7 +25,8 @@ interface UseServerSearchOptions {
  */
 export const useServerSearch = (options: UseServerSearchOptions) => {
     const { given } = options;
-    const flag = (prop: string) => !!booleanAttr({ [prop]: given(prop) }, prop);
+    // `multiple` in a template comes as "".
+    const flag = (prop: string) => (given(prop) ?? false) !== false;
 
     // As VAutocomplete reads them: an item without a value is its title, or itself.
     const titleOf = (item: unknown) => readItemKey(item, given("itemTitle") ?? "title") ?? item;

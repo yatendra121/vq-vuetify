@@ -1,12 +1,4 @@
-import {
-    defineComponent,
-    provide,
-    reactive,
-    ref,
-    watch,
-    type PropType,
-    type VNodeChild
-} from "vue";
+import { defineComponent, provide, ref, watch, type PropType, type VNodeChild } from "vue";
 
 import { useLocale, type ComponentSlots } from "vuetify";
 import { VInfiniteScroll, VList, VListItem } from "vuetify/components";
@@ -93,7 +85,7 @@ const VqListImpl = defineComponent({
                 onSelect: (value) => emit("update:selected", value),
                 // Always from page 1: the pages after it are appended by `loadMore`.
                 load: async () => {
-                    listOptions.page = 1;
+                    nextPage = 1;
                     await fetchPage();
                     // An infinite scroll stops asking for pages once told "empty"; the list
                     // restarted. Not after a failure: a reset scroll whose end is in view asks
@@ -104,7 +96,7 @@ const VqListImpl = defineComponent({
                     // A failed first page leaves the rows of another filter, search or
                     // endpoint, which would pass for the requested ones. A later page keeps
                     // what is loaded.
-                    if (listOptions.page === 1) {
+                    if (nextPage === 1) {
                         items.value = [];
                         finished.value = false;
                     }
@@ -118,12 +110,11 @@ const VqListImpl = defineComponent({
         const { t } = useLocale();
 
         // A `null` prop gets no default from Vue; it means the default here.
-        const itemsPerPageProp = () => Number(props.itemsPerPage ?? 10);
-        const listOptions = reactive({
-            page: 1,
-            itemsPerPage: itemsPerPageProp()
-        });
+        const itemsPerPage = () => Number(props.itemsPerPage ?? 10);
+        watch(itemsPerPage, () => load());
 
+        /** The page to request next. */
+        let nextPage = 1;
         // The latest page request, which a repeat loadMore waits for instead of sending another.
         let pending: Promise<void> = Promise.resolve();
         const fetchPage = () => (pending = requestPage());
@@ -133,7 +124,8 @@ const VqListImpl = defineComponent({
         let loadedRows = 0;
         const rowId = (row: unknown) => readItemKey(row, itemValue()) ?? readItemKey(row, "id");
         const requestPage = async () => {
-            const { page: next, itemsPerPage: size } = listOptions;
+            const next = nextPage;
+            const size = itemsPerPage();
             // Rows removed with `removeItem()` are usually gone from the server too, where the
             // later ones moved up into the pages already loaded. Those pages are read again
             // for the rows not seen yet, or the next page would skip them.
@@ -156,16 +148,11 @@ const VqListImpl = defineComponent({
                         res.total !== undefined
                             ? size * page >= res.total
                             : res.items.length < size;
-                    if (page === next) listOptions.page++;
+                    if (page === next) nextPage++;
                 });
                 if (!loaded || finished.value) return;
             }
         };
-
-        watch(itemsPerPageProp, (val) => {
-            listOptions.itemsPerPage = val;
-            load();
-        });
 
         // Public: a repeat call (scroll handlers fire often) must not abort the
         // in-flight page or request past the end. Resolves once the page is in.
@@ -173,7 +160,7 @@ const VqListImpl = defineComponent({
             if (finished.value) return "empty";
             if (loading.value) await pending;
             // Nothing loaded yet: join the first load instead of sending another.
-            else if (listOptions.page === 1) await load();
+            else if (nextPage === 1) await load();
             else await fetchPage();
             return error.value !== undefined ? "error" : finished.value ? "empty" : "ok";
         };

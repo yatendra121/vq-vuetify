@@ -2,8 +2,9 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRulesPlugin, createVuetify } from "vuetify";
 import { createPinia, setActivePinia } from "pinia";
-import { ref } from "vue";
-import { VTextField } from "vuetify/components";
+import { defineComponent, ref } from "vue";
+import { useForm } from "vee-validate";
+import { VForm, VTextField } from "vuetify/components";
 import { object, string } from "yup";
 
 vi.mock("@qnx/composables", async (importOriginal) => ({
@@ -421,6 +422,28 @@ describe("field binding", () => {
         await type(wrapper, "Bob");
         await submit(wrapper);
         expect(sent()).toEqual([{ name: "Bob" }]);
+    });
+
+    it("works in a vee-validate form of the app's own, without a VqForm", async () => {
+        const onValid = vi.fn();
+        const Form = defineComponent(() => {
+            const { handleSubmit } = useForm({ initialValues: { name: "Asha" } });
+            const onSubmit = handleSubmit((values) => onValid(values));
+            return () => (
+                <VForm onSubmit={onSubmit}>
+                    <VqTextField name="name" rules={[required]} />
+                    <VqCheckbox name="agree" />
+                </VForm>
+            );
+        });
+        const wrapper = mount(Form, plugins());
+        await submit(wrapper);
+        expect(onValid.mock.calls).toEqual([[{ name: "Asha", agree: false }]]);
+
+        await type(wrapper, "");
+        await submit(wrapper);
+        expect(onValid).toHaveBeenCalledTimes(1);
+        expect(wrapper.text()).toContain("Name is required");
     });
 
     describe("VqCheckbox default", () => {

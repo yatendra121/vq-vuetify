@@ -194,7 +194,7 @@ describe("Vuetify defaults", () => {
 
         // Like VDialog's defaults for the row action's dialog.
         it("takes snackbar props from defaults.VSnackbarQueue, over the library's", () => {
-            const VSnackbarQueue = { location: "bottom", transition: "fade", closable: false };
+            const VSnackbarQueue = { location: "bottom", closable: false };
             expect(queue({ VSnackbarQueue }).props()).toMatchObject(VSnackbarQueue);
             expect(
                 queue({ VSnackbarQueue, VqMessageQueue: { location: "top end" } }).props("location")

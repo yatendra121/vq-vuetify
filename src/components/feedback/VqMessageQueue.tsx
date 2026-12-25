@@ -30,7 +30,6 @@ const VqMessageQueueImpl = defineComponent({
                     // The queue takes a message out as it shows it.
                     v-model={store.items}
                     location={set("location") ?? "top center"}
-                    transition={set("transition") ?? "scale-transition"}
                     closable={closable}
                     {...defaults.value}
                     {...attrs}

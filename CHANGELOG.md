@@ -10,6 +10,10 @@ Breaking
     - For field errors in a format of your own, read `error.response?.data` and call `setErrors()` on the form's template ref
 - `setConfig({ baseUrl })` and the `baseUrl` option of `app.use(VqIntegrations, { baseUrl })` are removed. Set the URL of the TinyMCE script instead: `tinymce-script-src` on the editor, or for every editor in Vuetify's defaults, `VqTextEditor: { tinymceScriptSrc: "/app/static/tinymce/tinymce.min.js" }`. That is the whole URL for `baseUrl: "/app"`. Both work from 1.0.0-beta.2, so an app can switch before it updates. An app that still passes `baseUrl` to `app.use()` gets no error, but its editors load the script from `/static/tinymce/tinymce.min.js`
 
+Changes in behaviour
+
+- `VqMessageQueue` shows and hides a message with Vuetify's own snackbar transition instead of `scale-transition`. It is shorter, and only fades where the user's system asks for less motion. `<VqMessageQueue transition="scale-transition" />` keeps the old one
+
 Fixes
 
 - `VqAutocomplete` doesn't fetch its options again when its `params` change but send the same query, such as `{ city: null }` becoming `{ city: '' }`. `VqDataTable` and `VqList` already did this

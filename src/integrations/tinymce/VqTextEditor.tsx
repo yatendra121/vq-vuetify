@@ -2,7 +2,7 @@ import { computed, defineComponent, mergeProps, type HTMLAttributes, type PropTy
 import TinyEditor from "@tinymce/tinymce-vue";
 import { useTheme } from "vuetify";
 import { VInput, VLabel } from "vuetify/components";
-import { defaultPlugins, defaultScriptSrc, defaultToolbar } from "./config";
+import { defaultPlugins, defaultToolbar } from "./config";
 import {
     splitInputAttrs,
     useVqField,
@@ -72,7 +72,7 @@ const textEditorProps = {
      */
     tinymceScriptSrc: {
         type: String,
-        default: defaultScriptSrc
+        default: "/static/tinymce/tinymce.min.js"
     },
     /** Extra TinyMCE options, merged over the defaults. */
     init: {

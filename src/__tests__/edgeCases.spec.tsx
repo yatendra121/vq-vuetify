@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVuetify } from "vuetify";
 import { VAutocomplete, VDataTableServer, VOtpInput } from "vuetify/components";
 import { createPinia, setActivePinia, type Pinia } from "pinia";
-import { createApp, defineComponent, h, ref } from "vue";
+import { defineComponent, h, ref } from "vue";
 
 vi.mock("@qnx/composables", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@qnx/composables")>()),
@@ -22,8 +22,6 @@ import {
     useVqForm,
     useVqListControls
 } from "..";
-import VqIntegrations from "../integrations";
-import { config as editorConfig, setConfig } from "../integrations/tinymce/config";
 import { useAutoId } from "../composables/context";
 import { httpError } from "./httpError";
 import { fakeTimers, wait } from "./timers";
@@ -275,19 +273,6 @@ describe("edge cases", () => {
     });
 
     describe("setup helpers", () => {
-        it("VqIntegrations without a baseUrl keeps the configured one", () => {
-            const before = editorConfig.baseUrl;
-            createApp({}).use(VqIntegrations);
-            createApp({}).use(VqIntegrations, {});
-            expect(editorConfig.baseUrl).toBe(before);
-        });
-
-        it("setConfig ignores an empty baseUrl", () => {
-            const before = editorConfig.baseUrl;
-            setConfig({ baseUrl: "" });
-            expect(editorConfig.baseUrl).toBe(before);
-        });
-
         it("useAutoId counts up outside a component, where useId has no instance", () => {
             vi.spyOn(console, "warn").mockImplementation(() => {});
             const a = useAutoId("vq-x");

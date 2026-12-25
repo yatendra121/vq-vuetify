@@ -8,6 +8,7 @@ Breaking
     - The form shows the field errors itself, so leave out the handler's `setErrors`
     - The handler's axios error is the second argument: `@error="(response, error) => ..."`, with the HTTP status in `error.response?.status`
     - For field errors in a format of your own, read `error.response?.data` and call `setErrors()` on the form's template ref
+- `setConfig({ baseUrl })` and the `baseUrl` option of `app.use(VqIntegrations, { baseUrl })` are removed. Set the URL of the TinyMCE script instead: `tinymce-script-src` on the editor, or for every editor in Vuetify's defaults, `VqTextEditor: { tinymceScriptSrc: "/app/static/tinymce/tinymce.min.js" }`. That is the whole URL for `baseUrl: "/app"`. Both work from 1.0.0-beta.2, so an app can switch before it updates. An app that still passes `baseUrl` to `app.use()` gets no error, but its editors load the script from `/static/tinymce/tinymce.min.js`
 
 Fixes
 

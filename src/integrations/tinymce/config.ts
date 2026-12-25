@@ -1,23 +1,3 @@
-import { reactive } from "vue";
-
-export const config = reactive({
-    /** The app's own origin by default, so the script loads from `/static/tinymce/...`. */
-    baseUrl: "/"
-});
-
-export const defaultScriptSrc = () =>
-    `${config.baseUrl.replace(/\/+$/, "")}/static/tinymce/tinymce.min.js`;
-
-/**
- * Sets the origin or folder that has `static/tinymce/tinymce.min.js`.
- *
- * @deprecated Set the script's URL in Vuetify's `defaults`:
- * `VqTextEditor: { tinymceScriptSrc: "/tinymce/tinymce.min.js" }`.
- */
-export const setConfig = (obj: { baseUrl: string }) => {
-    if (obj.baseUrl) config.baseUrl = obj.baseUrl;
-};
-
 // Free TinyMCE 7 plugins loaded by default. Override with `init.plugins`.
 // Plugin list: https://www.tiny.cloud/docs/tinymce/latest/plugins/
 export const defaultPlugins =

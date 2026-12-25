@@ -29,7 +29,6 @@ vi.mock("@tinymce/tinymce-vue", () => ({
 }));
 
 import { VqTextEditor } from "../VqTextEditor";
-import { config, setConfig } from "../config";
 import { VqForm } from "../../../components/form/VqForm";
 import { createPinia } from "pinia";
 
@@ -137,15 +136,6 @@ describe("VqTextEditor", () => {
         const url = "https://cdn.example.com/7.9.1/tinymce.min.js";
         const editor = mountEditor({ tinymceScriptSrc: url }).find("textarea");
         expect(editor.attributes("tinymce-script-src")).toBe(url);
-    });
-
-    it("still takes the folder of the script from setConfig", () => {
-        const before = config.baseUrl;
-        setConfig({ baseUrl: "https://app.example.com/" });
-        expect(mountEditor().find("textarea").attributes("tinymce-script-src")).toBe(
-            "https://app.example.com/static/tinymce/tinymce.min.js"
-        );
-        config.baseUrl = before;
     });
 
     it("names the editable area with its label, as the label can't name an iframe", () => {

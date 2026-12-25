@@ -21,7 +21,6 @@ import VqVuetify, {
     useVqListControls
 } from "..";
 import VqIntegrations, { VqTextEditor } from "../integrations";
-import { config as editorConfig } from "../integrations/tinymce/config";
 
 const page = (items: unknown[], total: number) => ({ data: items, total });
 const urls = () => vi.mocked(useAsyncAxios).mock.calls.map(([url]) => decodeURIComponent(url));
@@ -58,12 +57,9 @@ describe("simple usage", () => {
             expect(app.config.globalProperties.$pinia).toBe(own);
         });
 
-        it("integrations register VqTextEditor, with the TinyMCE base URL as an option", () => {
-            const before = editorConfig.baseUrl;
-            const app = createApp({}).use(VqIntegrations, { baseUrl: "/tinymce" });
+        it("integrations register VqTextEditor", () => {
+            const app = createApp({}).use(VqIntegrations);
             expect(app.component("VqTextEditor")).toBe(VqTextEditor);
-            expect(editorConfig.baseUrl).toBe("/tinymce");
-            editorConfig.baseUrl = before;
         });
     });
 

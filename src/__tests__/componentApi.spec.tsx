@@ -18,7 +18,6 @@ import {
     VqSerialNo,
     VqSubmitBtn,
     VqTextField,
-    collectVqHeaders,
     useVqDataTable,
     useVqForm,
     useVqList,
@@ -281,17 +280,7 @@ describe("component API", () => {
         });
     });
 
-    describe("VqSerialNo and collectVqHeaders", () => {
-        it("collectVqHeaders prepends an unsortable # column, keeping the app's keys", () => {
-            const headers = [{ title: "Name", key: "name", align: "end" as const, extra: 1 }];
-            expect(collectVqHeaders(headers)).toEqual([
-                { title: "#", sortable: false },
-                { title: "Name", key: "name", align: "end", extra: 1 }
-            ]);
-            // The app's array is left as it was.
-            expect(headers).toHaveLength(1);
-        });
-
+    describe("VqSerialNo", () => {
         const mountRows = async (props: Record<string, unknown>) => {
             vi.mocked(useAsyncAxios).mockResolvedValue({
                 data: [{ name: "a" }, { name: "b" }],
@@ -326,7 +315,7 @@ describe("component API", () => {
             return { wrapper, rows, suffix };
         };
 
-        it("VqSerialNo numbers the rows of an item slot across pages", async () => {
+        it("numbers the rows of an item slot across pages", async () => {
             const headers = [{ title: "Name", key: "name" }];
             const { wrapper, rows, suffix } = await mountRows({ headers, serialNo: true, page: 2 });
             expect(wrapper.findAll("thead th").map((th) => th.text())).toEqual(["#", "Name"]);
@@ -358,14 +347,13 @@ describe("component API", () => {
             expect(rows()).toEqual(["11 c"]);
         });
 
-        it("counts from 1 with collectVqHeaders' column and every row on one page", async () => {
-            const headers = collectVqHeaders([{ title: "Name", key: "name" }]);
-            const { wrapper, rows } = await mountRows({ headers, itemsPerPage: -1 });
-            expect(wrapper.findAll("thead th").map((th) => th.text())).toEqual(["#", "Name"]);
+        it("counts from 1 with every row on one page", async () => {
+            const headers = [{ title: "Name", key: "name" }];
+            const { rows } = await mountRows({ headers, serialNo: true, itemsPerPage: -1 });
             expect(rows()).toEqual(["1 a", "2 b"]);
         });
 
-        it("VqSerialNo warns when it isn't in a table's row", () => {
+        it("warns when it isn't in a table's row", () => {
             const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
             expect(mount(VqSerialNo).text()).toBe("");
             expect(warn.mock.calls.flat().join(" ")).toContain("vqRowNumber");

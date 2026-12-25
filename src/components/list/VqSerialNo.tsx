@@ -1,18 +1,5 @@
 import { defineComponent, inject, provide, toRef } from "vue";
-import type { DataTableHeader } from "vuetify";
 import { rowNumberKey } from "../../composables/context";
-
-/**
- * Prepends the `#` column that `VqSerialNo` renders.
- *
- * @deprecated Use the table's `serial-no`, which adds the same column:
- * `<VqDataTable serial-no :headers="headers">`.
- */
-// A constraint rather than a parameter type: it suggests and checks the header
-// options, but still lets headers carry extra keys of the app's own.
-export function collectVqHeaders<T extends DataTableHeader[]>(headers: T) {
-    return [{ title: "#", sortable: false }, ...headers];
-}
 
 /** Internal — a row of VqDataTable's `item` slot, which tells the VqSerialNo in it its number. */
 export const NumberedRow = defineComponent({

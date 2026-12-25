@@ -1,8 +1,8 @@
 ## Unreleased
 
-Deprecated, and still working
+Breaking
 
-- `collectVqHeaders`: use `VqDataTable`'s `serial-no`, which adds the same `#` column. `:headers="collectVqHeaders(headers)"` is `serial-no :headers="headers"`. An `item` slot stays as it is, with its `<VqSerialNo />`
+- `collectVqHeaders` is removed. `VqDataTable`'s `serial-no` adds the same `#` column: `:headers="collectVqHeaders(headers)"` is `serial-no :headers="headers"`. An `item` slot stays as it is, with its `<VqSerialNo />`. `serial-no` works in the earlier betas too, so an app can switch before it updates
 
 Fixes
 

@@ -31,7 +31,6 @@ const components = [
     "VqTimePicker"
 ];
 const helpers = [
-    "collectVqHeaders",
     "default",
     "resetVqLocale",
     "setVqLocale",

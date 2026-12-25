@@ -10,7 +10,6 @@ export * from "./components";
 export { useVqForm } from "./components/form/useVqForm";
 export { useVqList } from "./components/list/VqList";
 export { useVqDataTable } from "./components/list/VqDataTable";
-export { collectVqHeaders } from "./components/list/VqSerialNo";
 
 // Composables
 export * from "./composables";

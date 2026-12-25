@@ -60,7 +60,11 @@ describe("load errors and selection", () => {
     // The button of Vuetify's VEmptyState: it looks like the app's other buttons, and has a
     // colour of its own, without which a flat one would look like plain text.
     const all = { VBtn: { variant: "flat", size: "large" } } as const;
-    const own = { VBtn: { size: "small" }, VEmptyState: { color: "info" } } as const;
+    // Inside VEmptyState it is this button only, not the app's own ones in the rows.
+    const own = {
+        VBtn: { size: "small" },
+        VEmptyState: { color: "info", VBtn: { variant: "outlined" } }
+    } as const;
     describe.each<[string, () => JSX.Element, Defaults]>([
         [
             "VqDataTable",
@@ -79,7 +83,11 @@ describe("load errors and selection", () => {
         it.each<[string, Defaults, string[]]>([
             ["without defaults", {}, ["v-btn--variant-elevated", "bg-surface-variant"]],
             ["with the app's", all, [flat, "v-btn--size-large", "bg-surface-variant"]],
-            ["with its own", { ...all, ...nested }, [flat, "v-btn--size-small", "bg-info"]]
+            [
+                "with its own",
+                { ...all, ...nested },
+                ["v-btn--variant-outlined", "v-btn--size-small", "text-info"]
+            ]
         ])("%s", async (_with, defaults, look) => {
             vi.mocked(useAsyncAxios).mockRejectedValue(new Error("Network Error") as never);
             mount(render, plugins(defaults));

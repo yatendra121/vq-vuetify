@@ -3,6 +3,11 @@
 Breaking
 
 - `collectVqHeaders` is removed. `VqDataTable`'s `serial-no` adds the same `#` column: `:headers="collectVqHeaders(headers)"` is `serial-no :headers="headers"`. An `item` slot stays as it is, with its `<VqSerialNo />`. `serial-no` works in the earlier betas too, so an app can switch before it updates
+- `error-response-handler` of `VqForm` and `useVqForm` is removed. An app that still sets it gets no error, but its handler no longer runs. To update an app:
+    - Use `@error` for what the server answers and `@request-error` for any other failure, such as a network error. `@error` works like this from 1.0.0-beta.2, so an app can switch before it updates
+    - The form shows the field errors itself, so leave out the handler's `setErrors`
+    - The handler's axios error is the second argument: `@error="(response, error) => ..."`, with the HTTP status in `error.response?.status`
+    - For field errors in a format of your own, read `error.response?.data` and call `setErrors()` on the form's template ref
 
 Fixes
 

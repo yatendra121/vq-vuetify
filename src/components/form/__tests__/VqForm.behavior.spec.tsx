@@ -347,11 +347,9 @@ describe("VqForm behaviour", () => {
         const rejections: unknown[] = [];
         const onRejection = (reason: unknown) => rejections.push(reason);
         process.on("unhandledRejection", onRejection);
-        const errorResponseHandler = vi.fn();
-        const boom = new Error("handler bug");
+        const boom = new Error("listener bug");
 
         const wrapper = mountForm({
-            errorResponseHandler,
             onSuccess: () => {
                 throw boom;
             }
@@ -361,7 +359,8 @@ describe("VqForm behaviour", () => {
         await new Promise((r) => setTimeout(r));
         process.off("unhandledRejection", onRejection);
 
-        expect(errorResponseHandler).not.toHaveBeenCalled();
+        expect(wrapper.emitted("error")).toBeUndefined();
+        expect(wrapper.emitted("requestError")).toBeUndefined();
         expect(isBusy(wrapper)).toBe(false);
     });
 

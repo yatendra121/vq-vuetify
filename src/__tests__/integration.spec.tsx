@@ -282,18 +282,6 @@ describe("integration with @qnx/composables and @qnx/client", () => {
             expect(axios.isAxiosError(error)).toBe(true);
             expect(error.response).toMatchObject({ status: 409, data: { by: "Ann" } });
         });
-
-        it("passes the AxiosError to error-response-handler", async () => {
-            server.handler = () => ({ status: 422, data: { errorCode: "validation_failed" } });
-            const handler = vi.fn();
-            const wrapper = mountForm({ errorResponseHandler: handler });
-            await submit(wrapper);
-
-            const [error] = handler.mock.calls[0];
-            expect(axios.isAxiosError(error)).toBe(true);
-            expect(error.response.status).toBe(422);
-            expect(wrapper.emitted("error")).toBeUndefined();
-        });
     });
 
     describe("VqDataTable", () => {

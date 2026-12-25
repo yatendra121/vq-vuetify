@@ -69,18 +69,4 @@ describe("VqForm", () => {
         expect(wrapper.emitted("success")).toHaveLength(1);
         expect((wrapper.emitted("success")![0][0] as ApiResponse).getData()).toEqual({ id: 1 });
     });
-
-    it("routes rejections to the error handler", async () => {
-        const err = new Error("boom");
-        vi.mocked(useAsyncAxios).mockRejectedValue(err as never);
-        const errorResponseHandler = vi.fn();
-
-        const wrapper = mountForm({ errorResponseHandler });
-
-        await wrapper.find("form").trigger("submit");
-        await flushPromises();
-
-        expect(errorResponseHandler).toHaveBeenCalledTimes(1);
-        expect(errorResponseHandler.mock.calls[0][0]).toBe(err);
-    });
 });

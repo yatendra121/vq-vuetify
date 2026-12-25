@@ -28,7 +28,6 @@ import type {
     FormContext,
     GenericObject,
     InvalidSubmissionContext,
-    SubmissionContext,
     SubmissionHandler
 } from "vee-validate";
 import type { AxiosError } from "axios";
@@ -72,17 +71,6 @@ export const submitProps = {
     formData: {
         type: Boolean,
         default: false
-    },
-    /**
-     * Handles a failed request instead of the form, which then shows no field errors and
-     * emits neither `error` nor `requestError`.
-     *
-     * @deprecated Use `@error`, which also gets the axios error, and `@request-error`.
-     */
-    errorResponseHandler: {
-        type: Function as PropType<
-            (response: AxiosError<ApiResponseValue>, actions: SubmissionContext) => void
-        >
     }
 };
 
@@ -155,9 +143,8 @@ export type VqFormSlots<TValues extends GenericObject = any> = {
 
 /**
  * Internal — what VqForm and useVqForm's form component share: validation, the request, and
- * routing its outcome to the handler props or the events. It provides the form's id to the
- * buttons inside it, registers its state for `VqSubmitBtn`, sets what a template ref holds,
- * and returns the render function.
+ * the events with its outcome. It provides the form's id to the buttons inside it, registers
+ * its state for `VqSubmitBtn`, sets what a template ref holds, and returns the render function.
  */
 export const useFormSubmit = <TValues extends GenericObject>(
     getFormId: () => string,
@@ -181,8 +168,8 @@ export const useFormSubmit = <TValues extends GenericObject>(
     const reportError = useReportError("requestError");
     const reportUnshown = useReportError("error");
     const loading = ref(false);
-    // The same form, keyed by plain field names: the server's field errors and the
-    // handler props name fields as strings, not as paths of `TValues`.
+    // The same form, keyed by plain field names: the server's field errors name fields as
+    // strings, not as paths of `TValues`.
     const byName = form as unknown as FormContext;
 
     provide(formIdKey, computed(getFormId));
@@ -201,15 +188,10 @@ export const useFormSubmit = <TValues extends GenericObject>(
     });
     onBeforeUnmount(() => delete forms[getFormId()]);
 
-    const onFailure = (failure: unknown, actions: SubmissionContext) => {
+    const onFailure = (failure: unknown) => {
         // An interceptor can reject with anything; listeners get an Error either way.
         const response =
             failure instanceof Error ? failure : new Error(String(failure), { cause: failure });
-        if (props.errorResponseHandler) {
-            // Typed as axios rejects; the handler is the app's own reading of its API.
-            props.errorResponseHandler(response as AxiosError<ApiResponseValue>, actions);
-            return;
-        }
 
         // readErrorResponse throws when there is no error body to read: no response, or
         // a status other than 400/422 without a `@qnx/response` error body.
@@ -225,7 +207,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
         if (isResponseBody(error.data)) {
             const apiResponse = toApiResponse(error.data);
             const errors = apiResponse.getErrors();
-            actions.setErrors(errors);
+            byName.setErrors(errors);
             // A body without field errors, such as a 403's, or an error for a name no field
             // has (`tags.0`) is on screen only if the app puts it there.
             const names = Object.keys(errors);
@@ -243,7 +225,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
         emit("requestError", response);
     };
 
-    const onSubmit: SubmissionHandler<Record<string, unknown>> = (values, actions) => {
+    const onSubmit: SubmissionHandler<Record<string, unknown>> = (values) => {
         // Pressing Enter in a field submits implicitly, even while the submit
         // button shows its loading state.
         if (loading.value || props.disabled) return;
@@ -259,10 +241,7 @@ export const useFormSubmit = <TValues extends GenericObject>(
             method: props.method,
             ...(!isGet && { data })
         })
-            .then(
-                (response) => emit("success", toApiResponse(response)),
-                (failure: unknown) => onFailure(failure, actions)
-            )
+            .then((response) => emit("success", toApiResponse(response)), onFailure)
             .finally(() => {
                 loading.value = false;
             });

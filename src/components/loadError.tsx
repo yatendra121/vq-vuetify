@@ -1,4 +1,4 @@
-import { VBtn } from "vuetify/components";
+import { VEmptyState } from "vuetify/components";
 import type { Slot, VNodeChild } from "vue";
 import { useVqText } from "../config/locale";
 
@@ -13,29 +13,25 @@ export interface VqLoadErrorSlotProps {
 }
 
 /**
- * Internal — what VqDataTable, VqList and VqAutocomplete show when a page fails to load: the `error` slot,
- * else the request-failed message and a retry button. Call `useVqText()` in setup.
- * `button` are the `VBtn` defaults the app set inside the component's own. One for every button
- * of the app doesn't change the shape: a `flat` one without a colour looks like plain text here.
+ * Internal — what VqDataTable, VqList and VqAutocomplete show when a page fails to load: the
+ * `error` slot, else a VEmptyState with the request-failed message and a retry button. Call
+ * `useVqText()` in setup.
  */
 export const renderLoadError = (
     text: ReturnType<typeof useVqText>,
     slot: Slot | undefined,
     error: unknown,
-    retry: () => void,
-    button: Record<string, any>
+    retry: () => void
 ): VNodeChild => {
     const props: VqLoadErrorSlotProps = { error, retry, props: { onClick: retry } };
     if (slot) return slot(props);
     return (
-        <div class="d-flex flex-column align-center ga-2 pa-4 text-center" role="alert">
-            <div class="text-error">{text("requestErrorMessage")}</div>
-            <VBtn
-                variant={button.variant ?? "outlined"}
-                size={button.size ?? "small"}
-                text={text("retry")}
-                {...props.props}
-            />
-        </div>
+        <VEmptyState
+            class="text-error"
+            text={text("requestErrorMessage")}
+            actionText={text("retry")}
+            onClick:action={retry}
+            {...{ role: "alert" }}
+        />
     );
 };

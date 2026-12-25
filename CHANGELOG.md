@@ -12,6 +12,7 @@ Breaking
 
 Changes in behaviour
 
+- `VqDataTable`, `VqList` and `VqAutocomplete` show a failed load in Vuetify's `VEmptyState`. The message is the same. The Retry button is larger, has VEmptyState's colour, and takes the app's `VBtn` defaults. To style them in one component, set them inside its own defaults: `VqDataTable: { VEmptyState: { color: "primary" }, VBtn: { variant: "outlined" } }`. For `VqAutocomplete`, whose message is in its menu, set them inside `VMenu`: `VqAutocomplete: { VMenu: { VBtn: { variant: "outlined" } } }`
 - `VqMessageQueue` shows and hides a message with Vuetify's own snackbar transition instead of `scale-transition`. It is shorter, and only fades where the user's system asks for less motion. `<VqMessageQueue transition="scale-transition" />` keeps the old one
 
 Fixes

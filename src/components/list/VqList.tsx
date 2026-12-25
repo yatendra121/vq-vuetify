@@ -74,7 +74,7 @@ const VqListImpl = defineComponent({
     props: { ...listProps, ...ownListProps },
     emits: listEmits,
     setup(ownProps, { attrs, slots, emit, expose }) {
-        const { props, defaults, given, nested } = useVqDefaults(ownProps);
+        const { props, defaults, given } = useVqDefaults(ownProps);
         const itemValue = () => given("VList", "itemValue");
         const finished = ref(false);
         const { items, loading, error, fetchRows, selected, select, load, reload } =
@@ -208,7 +208,7 @@ const VqListImpl = defineComponent({
                 }
             };
             const showError = (retry: () => void) =>
-                renderLoadError(text, errorSlot, error.value, retry, nested("VBtn"));
+                renderLoadError(text, errorSlot, error.value, retry);
 
             // Loaded, and nothing came back.
             const noData =

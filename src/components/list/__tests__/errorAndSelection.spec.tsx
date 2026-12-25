@@ -57,19 +57,29 @@ describe("load errors and selection", () => {
         document.body.innerHTML = "";
     });
 
-    // Its shape comes from `VBtn` inside the component's own defaults, not from the app's `VBtn`:
-    // a flat button without a colour would look like plain text.
-    describe.each([
-        ["VqDataTable", () => <VqDataTable action="users" headers={headers} />],
-        ["VqList", () => <VqList action="users" />],
-        ["VqAutocomplete", () => <VqAutocomplete name="user" action="users" {...{ menu: true }} />]
-    ])("the Retry button of %s", (name, render) => {
-        const all = { VBtn: { variant: "flat", size: "large", rounded: "pill" } } as const;
-        const own = { [name]: { VBtn: { variant: "tonal", size: "default" } } } as const;
+    // The button of Vuetify's VEmptyState: it looks like the app's other buttons, and has a
+    // colour of its own, without which a flat one would look like plain text.
+    const all = { VBtn: { variant: "flat", size: "large" } } as const;
+    const own = { VBtn: { size: "small" }, VEmptyState: { color: "info" } } as const;
+    describe.each<[string, () => JSX.Element, Defaults]>([
+        [
+            "VqDataTable",
+            () => <VqDataTable action="users" headers={headers} />,
+            { VqDataTable: own }
+        ],
+        ["VqList", () => <VqList action="users" />, { VqList: own }],
+        [
+            "VqAutocomplete",
+            () => <VqAutocomplete name="user" action="users" {...{ menu: true }} />,
+            // Vuetify gives what is in a menu only the defaults inside VMenu's.
+            { VqAutocomplete: { VMenu: own } }
+        ]
+    ])("the Retry button of %s", (_name, render, nested) => {
+        const flat = "v-btn--variant-flat";
         it.each<[string, Defaults, string[]]>([
-            ["without defaults", {}, ["variant-outlined", "size-small"]],
-            ["with the app's VBtn", all, ["variant-outlined", "size-small", "pill"]],
-            ["with its own VBtn", { ...all, ...own }, ["variant-tonal", "size-default", "pill"]]
+            ["without defaults", {}, ["v-btn--variant-elevated", "bg-surface-variant"]],
+            ["with the app's", all, [flat, "v-btn--size-large", "bg-surface-variant"]],
+            ["with its own", { ...all, ...nested }, [flat, "v-btn--size-small", "bg-info"]]
         ])("%s", async (_with, defaults, look) => {
             vi.mocked(useAsyncAxios).mockRejectedValue(new Error("Network Error") as never);
             mount(render, plugins(defaults));
@@ -77,10 +87,7 @@ describe("load errors and selection", () => {
             const retry = [...document.querySelectorAll(".v-btn")].find(
                 (btn) => btn.textContent === "Retry"
             )!;
-            const classes = look.map((name) =>
-                name === "pill" ? "rounded-pill" : `v-btn--${name}`
-            );
-            expect([...retry.classList]).toEqual(expect.arrayContaining(classes));
+            expect([...retry.classList]).toEqual(expect.arrayContaining(look));
         });
     });
 

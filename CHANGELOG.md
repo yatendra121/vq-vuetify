@@ -1,4 +1,4 @@
-## Unreleased
+## 1.0.0-beta.3 (2026-12-25)
 
 Breaking
 
